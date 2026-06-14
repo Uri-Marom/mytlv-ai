@@ -118,7 +118,7 @@ def upsert_events(conn, events, source):
             d.get("category"), d.get("subcategory"), d.get("sta_category"),
             vid, d.get("venue_name"), d.get("neighborhood"),
             edate, d.get("start_time"), d.get("end_time"),
-            d.get("price_min",0), d.get("price_max"),
+            d.get("price_min"), d.get("price_max"),
             d.get("image_url"), d.get("ticket_url"), d.get("source_url"),
             tags,
         ))
@@ -314,7 +314,7 @@ def run(seed_only=False, similarity_only=False):
         ORDER BY event_date, start_time
     """).fetchall()
     for r in rows:
-        price = "Free" if r["price_min"]==0 else f"₪{r['price_min']}"
+        price = "Free" if r["price_min"]==0 else (f"₪{r['price_min']}" if r["price_min"] else "n/a")
         if r["price_max"] and r["price_max"] != r["price_min"]:
             price += f"-{r['price_max']}"
         print(f"  {r['event_date']} {r['start_time'] or '??:??'} | {r['title'][:45]:<45} | {r['venue_name'] or '?':<25} | {price:<10} | [{r['source']}]")

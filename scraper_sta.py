@@ -94,13 +94,37 @@ def _ticket_url(soup):
 
 def _extract_prices_from_text(text: str):
     """Extract price_min, price_max from page text. Returns (None, None) if not found."""
-    # Match ₪NN or NN₪ patterns
-    shekel_prices = [int(float(m)) for m in re.findall(r"(\d+(?:\.\d+)?)\s*[₪]", text) if 10 <= int(float(m)) <= 2000]
-    shekel_prices += [int(float(m)) for m in re.findall(r"[₪]\s*(\d+(?:\.\d+)?)", text) if 10 <= int(float(m)) <= 2000]
+    all_prices = []
+
+    def _add(n):
+        if 10 <= n <= 2000:
+            all_prices.append(n)
+
+    # Match NN/MM₪ or NN₪/MM₪ slash-range patterns (e.g. "36/50₪")
+    for lo, hi in re.findall(r"(\d+)\s*/\s*(\d+)\s*[₪]", text):
+        _add(int(lo)); _add(int(hi))
+    for lo, hi in re.findall(r"[₪]\s*(\d+)\s*/\s*(\d+)", text):
+        _add(int(lo)); _add(int(hi))
+    # Match ticket/price keyword lines — extract all numbers in range (e.g. "Tickets: 36 presale/50 at the door")
+    for line in text.split("\n"):
+        if re.search(r"\bticket|price|admission|donation|מחיר|כרטיס\b", line, re.I):
+            # Strip time patterns (HH:MM) to avoid false positives
+            stripped = re.sub(r"\b\d{1,2}:\d{2}\b", "", line)
+            for m in re.findall(r"\b(\d{2,4})\b", stripped):
+                _add(int(m))
+
+    # Match plain ₪NN or NN₪ patterns
+    for m in re.findall(r"(\d+(?:\.\d+)?)\s*[₪]", text):
+        _add(int(float(m)))
+    for m in re.findall(r"[₪]\s*(\d+(?:\.\d+)?)", text):
+        _add(int(float(m)))
     # Match "ILS NN" or "NN ILS"
-    ils_prices = [int(float(m)) for m in re.findall(r"(\d+)\s*ILS\b", text, re.I) if 10 <= int(float(m)) <= 2000]
-    ils_prices += [int(float(m)) for m in re.findall(r"\bILS\s*(\d+)", text, re.I) if 10 <= int(float(m)) <= 2000]
-    all_prices = sorted(set(shekel_prices + ils_prices))
+    for m in re.findall(r"(\d+)\s*ILS\b", text, re.I):
+        _add(int(float(m)))
+    for m in re.findall(r"\bILS\s*(\d+)", text, re.I):
+        _add(int(float(m)))
+
+    all_prices = sorted(set(all_prices))
     if not all_prices:
         return None, None
     return all_prices[0], (all_prices[-1] if len(all_prices) > 1 else None)

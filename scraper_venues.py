@@ -311,18 +311,32 @@ def _scrape_levontin7(page, cfg) -> list[VenueEvent]:
                 let node;
                 while (node = walker.nextNode()) {
                     const t = node.textContent;
-                    // Match "50₪", "₪50", "50 ₪", "מחיר: 50"
-                    const m1 = t.match(/(\\d{2,3})\\s*[₪]/g);
-                    const m2 = t.match(/[₪]\\s*(\\d{2,3})/g);
+                    // Match "50₪", "₪50", "50 ₪", "50/80₪", "₪50/80"
+                    const m1 = t.match(/(\\d{2,3})(?:\\s*\\/\\s*\\d{2,3})?\\s*[₪]/g);
+                    const m2 = t.match(/[₪]\\s*(\\d{2,3})(?:\\s*\\/\\s*\\d{2,3})?/g);
                     for (const m of [...(m1||[]), ...(m2||[])]) {
-                        const n = parseInt(m.replace(/[^0-9]/g,''), 10);
-                        if (n >= 10 && n <= 500) shekelMatches.push(n);
+                        // Extract all numbers from the match
+                        for (const nm of m.matchAll(/\\d{2,3}/g)) {
+                            const n = parseInt(nm[0], 10);
+                            if (n >= 10 && n <= 500) shekelMatches.push(n);
+                        }
                     }
-                    // Match price keyword context
-                    if (/מחיר|כרטיס|כניסה|entrance|price/i.test(t)) {
-                        const nums = [...t.matchAll(/\\b(\\d{2,3})\\b/g)]
+                    // Match price keyword context — strip time patterns first to avoid false positives
+                    if (/מחיר|כרטיס|entrance|price/i.test(t) && !/כניסה/i.test(t)) {
+                        const stripped = t.replace(/\\b\\d{1,2}:\\d{2}\\b/g, '');
+                        const nums = [...stripped.matchAll(/\\b(\\d{2,3})\\b/g)]
                             .map(m => parseInt(m[1], 10))
-                            .filter(n => n >= 10 && n <= 500);
+                            .filter(n => n >= 20 && n <= 500);
+                        shekelMatches.push(...nums);
+                    }
+                    // כניסה (entrance) gets extra filtering — strip times AND age restrictions
+                    if (/כניסה/i.test(t)) {
+                        const stripped = t.replace(/\\b\\d{1,2}:\\d{2}\\b/g, '')
+                                          .replace(/מגיל\\s*\\d+/g, '')
+                                          .replace(/גיל\\s*\\d+/g, '');
+                        const nums = [...stripped.matchAll(/\\b(\\d{2,3})\\b/g)]
+                            .map(m => parseInt(m[1], 10))
+                            .filter(n => n >= 30 && n <= 500);
                         shekelMatches.push(...nums);
                     }
                 }
@@ -532,7 +546,7 @@ def _scrape_hameretz2(page, cfg) -> list[VenueEvent]:
             txt = ticket_page.inner_text("body")
             lines = [l.strip() for l in txt.split('\n') if l.strip()]
 
-            start_time, price_min, price_max = None, 0, None
+            start_time, price_min, price_max = None, None, None
 
             # Parse time: look for "לייב ב-HH:MM" or standalone HH:MM after "התחלה"
             show_m = re.search(r"לייב\s+ב.?(\d{1,2}:\d{2})", txt)
@@ -557,7 +571,7 @@ def _scrape_hameretz2(page, cfg) -> list[VenueEvent]:
             return start_time, price_min, price_max
         except Exception as e:
             log.debug(f"  ticket page error {href}: {e}")
-            return None, 0, None
+            return None, None, None
 
     # Open a second tab for ticket detail pages
     ticket_page = page.context.new_page()
@@ -974,8 +988,8 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
     for lnk in links:
         href = lnk.get("href", "")
         text = lnk.get("text", "")
-        # Look for event/show/performance URL patterns
-        if re.search(r"/event|/show|/perf|\d{4}/\d{2}|/\d{5,}", href, re.I):
+        # Accept any link that's a sub-page of tmuna.co.il (not homepage/nav)
+        if re.search(r"tmuna\.co\.il/.+", href, re.I) and href.rstrip("/") != cfg["url"].rstrip("/"):
             event_links.append(lnk)
 
     log.info(f"Tmuna: {len(event_links)} event links after filter")
