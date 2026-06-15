@@ -288,68 +288,42 @@ def _scrape_levontin7(page, cfg) -> list[VenueEvent]:
     detail_page = page.context.new_page()
 
     def _fetch_levontin_price(slug_url):
-        """Visit a Levontin event page and extract ticket prices. Returns (min, max)."""
+        """Visit a Levontin event page, find the eventer.co.il iframe, fetch it
+        directly, and extract ticket prices. Returns (min, max)."""
         if slug_url in slug_price_cache:
             return slug_price_cache[slug_url]
         try:
             detail_page.goto(slug_url, timeout=12000, wait_until="domcontentloaded")
-            time.sleep(2.5)  # ticket widget needs time to render
-            prices = detail_page.evaluate("""() => {
-                // 1. Try .fat-event-fees / .fat-event-total-fees widget elements
-                const feeEls = document.querySelectorAll('.fat-event-fees, .fat-event-total-fees, .fat-ticket-price, .fat-price');
-                for (const el of feeEls) {
-                    const txt = (el.innerText || '') + ' ' + (el.nextSibling?.textContent || '') + ' ' + (el.parentElement?.innerText || '');
-                    const nums = [...txt.matchAll(/\\b(\\d{2,3})\\b/g)]
-                        .map(m => parseInt(m[1], 10))
-                        .filter(n => n >= 10 && n <= 500);
-                    if (nums.length) return nums;
-                }
+            time.sleep(1.5)
 
-                // 2. Look for ₪-adjacent numbers anywhere on page (most reliable)
-                const shekelMatches = [];
-                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-                let node;
-                while (node = walker.nextNode()) {
-                    const t = node.textContent;
-                    // Match "50₪", "₪50", "50 ₪", "50/80₪", "₪50/80"
-                    const m1 = t.match(/(\\d{2,3})(?:\\s*\\/\\s*\\d{2,3})?\\s*[₪]/g);
-                    const m2 = t.match(/[₪]\\s*(\\d{2,3})(?:\\s*\\/\\s*\\d{2,3})?/g);
-                    for (const m of [...(m1||[]), ...(m2||[])]) {
-                        // Extract all numbers from the match
-                        for (const nm of m.matchAll(/\\d{2,3}/g)) {
-                            const n = parseInt(nm[0], 10);
-                            if (n >= 10 && n <= 500) shekelMatches.push(n);
-                        }
-                    }
-                    // Match price keyword context — strip time patterns first to avoid false positives
-                    if (/מחיר|כרטיס|entrance|price/i.test(t) && !/כניסה/i.test(t)) {
-                        const stripped = t.replace(/\\b\\d{1,2}:\\d{2}\\b/g, '');
-                        const nums = [...stripped.matchAll(/\\b(\\d{2,3})\\b/g)]
-                            .map(m => parseInt(m[1], 10))
-                            .filter(n => n >= 20 && n <= 500);
-                        shekelMatches.push(...nums);
-                    }
-                    // כניסה (entrance) gets extra filtering — strip times AND age restrictions
-                    if (/כניסה/i.test(t)) {
-                        const stripped = t.replace(/\\b\\d{1,2}:\\d{2}\\b/g, '')
-                                          .replace(/מגיל\\s*\\d+/g, '')
-                                          .replace(/גיל\\s*\\d+/g, '');
-                        const nums = [...stripped.matchAll(/\\b(\\d{2,3})\\b/g)]
-                            .map(m => parseInt(m[1], 10))
-                            .filter(n => n >= 30 && n <= 500);
-                        shekelMatches.push(...nums);
-                    }
-                }
-                if (shekelMatches.length) return [...new Set(shekelMatches)];
-
-                return null;
+            # Find the eventer.co.il iframe src — this is where Levontin stores ticket prices
+            eventer_src = detail_page.evaluate("""() => {
+                const iframe = document.querySelector('iframe[src*="eventer.co.il"]');
+                return iframe ? iframe.src : null;
             }""")
-            result = (None, None)
-            if prices and len(prices) > 0:
-                unique = sorted(set(prices))
-                result = (unique[0], unique[-1] if len(unique) > 1 else None)
-            slug_price_cache[slug_url] = result
-            return result
+
+            if eventer_src:
+                detail_page.goto(eventer_src, timeout=12000, wait_until="domcontentloaded")
+                time.sleep(3)  # eventer ticket widget needs time to render
+                txt = detail_page.inner_text("body")
+                # eventer format: "רגיל ₪63" or "מוקדם ₪50 | רגיל ₪70"
+                prices = []
+                for m in re.findall(r"[₪]\s*(\d{2,4})", txt):
+                    n = int(m)
+                    if 10 <= n <= 2000:
+                        prices.append(n)
+                for m in re.findall(r"(\d{2,4})\s*[₪]", txt):
+                    n = int(m)
+                    if 10 <= n <= 2000:
+                        prices.append(n)
+                if prices:
+                    unique = sorted(set(prices))
+                    result = (unique[0], unique[-1] if len(unique) > 1 else None)
+                    slug_price_cache[slug_url] = result
+                    return result
+
+            slug_price_cache[slug_url] = (None, None)
+            return (None, None)
         except Exception as e:
             log.debug(f"Levontin price fetch error {slug_url}: {e}")
             slug_price_cache[slug_url] = (None, None)
