@@ -966,10 +966,10 @@ def _scrape_teder(cfg) -> list[VenueEvent]:
 # CategoryID in each card's link tells us the section.
 
 _TMUNA_CATS = {
-    "102": ("music",    "live"),      # מוסיקה
-    "220": ("cultural", "theater"),   # תיאטרון
-    "221": ("cultural", "dance"),     # מחול
-    "76":  ("cultural", "general"),   # ילדים
+    "102": ("music",    "live",    "Live Music"),  # מוסיקה
+    "220": ("cultural", "theater", "Theater"),      # תיאטרון
+    "221": ("cultural", "dance",   "Dance"),         # מחול
+    "76":  ("cultural", "general", "Kids"),          # ילדים
 }
 _TMUNA_LINE_RE = re.compile(
     r"^(\d{1,2}(?:\+\d{1,2})*)/(\d{1,2})\s+.+?\s+(\d{1,2}):(\d{2})\s+(\d{1,3})(?:/(\d{1,3}))?\s*₪"
@@ -1018,7 +1018,7 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
         if not href or not title or not summary: continue
 
         cat_m = re.search(r"CategoryID=(\d+)", href)
-        category, subcategory = _TMUNA_CATS.get(cat_m.group(1) if cat_m else "", ("cultural", "general"))
+        category, subcategory, tag = _TMUNA_CATS.get(cat_m.group(1) if cat_m else "", ("cultural", "general", "Cultural"))
 
         img = card.select_one("img")
         img_url = img.get("src") if img else None
@@ -1045,7 +1045,7 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
                 source_url=full_url,
                 price_min=price_min,
                 price_max=price_max,
-                tags=["Theater"],
+                tags=[tag],
             ))
 
     log.info(f"Tmuna: {len(events)} events parsed")
