@@ -69,8 +69,13 @@ def scrape():
 
     all_events, seen = [], set()
 
+    from proxy_util import playwright_proxy
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--disable-blink-features=AutomationControlled"])
+        launch_kwargs = {"headless": True, "args": ["--disable-blink-features=AutomationControlled"]}
+        if playwright_proxy():
+            launch_kwargs["proxy"] = playwright_proxy()
+        browser = p.chromium.launch(**launch_kwargs)
         ctx = browser.new_context(
             user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
             locale="he-IL",

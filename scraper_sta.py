@@ -58,8 +58,12 @@ class Event:
     price_max:    Optional[int] = None
 
 
+from proxy_util import requests_proxies, playwright_proxy
+
 session = requests.Session()
 session.headers.update(HEADERS)
+if requests_proxies():
+    session.proxies = requests_proxies()
 
 def _get(url, params=None, retries=3):
     for i in range(retries):
@@ -258,7 +262,10 @@ def _fetch_playwright(sta_cat, our_cat):
     today_str = date.today().isoformat()
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        launch_kwargs = {"headless": True, "args": ["--no-sandbox"]}
+        if playwright_proxy():
+            launch_kwargs["proxy"] = playwright_proxy()
+        browser = p.chromium.launch(**launch_kwargs)
         ctx = browser.new_context(
             user_agent=HEADERS["User-Agent"],
             locale="en-US",
