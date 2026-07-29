@@ -642,7 +642,8 @@ export default function App() {
       if (d.status === "done" || d.status === "error") {
         await loadEvents();
         setRefreshUI(d.status === "error" ? "error" : "done");
-        setTimeout(() => setRefreshUI(ui => (ui === "done" ? "idle" : ui)), 6000);
+        // Runs take ~5 min, so leave the result up long enough to be noticed.
+        setTimeout(() => setRefreshUI(ui => (ui === "done" ? "idle" : ui)), 30000);
         return;
       }
       setRefreshUI("running");
