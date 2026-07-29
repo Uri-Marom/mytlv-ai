@@ -55,6 +55,46 @@ psql $DATABASE_URL -f schema.sql
 DATABASE_URL=postgres://... python run_pipeline.py
 ```
 
+## "Update now" button (in-app refresh)
+
+The header button triggers a full re-scrape of every source into Neon and shows
+a live progress bar.
+
+```
+App  ──POST /api/refresh──▶  api/refresh.js
+                              ├─ inserts a row in `refresh_runs` (status=queued)
+                              └─ dispatches .github/workflows/refresh.yml (run_id input)
+                                        │
+                          refresh_all.py runs each source, upserting into Neon and
+                          updating `refresh_runs.steps` after every source
+                                        │
+App  ──GET /api/refresh (poll 2s)──▶  progress → bar + per-source chips
+                          on finish the app re-fetches /api/events
+```
+
+Scraping runs on a GitHub runner, not in a Vercel function, because Barby,
+Levontin 7, Hameretz 2, Beit Radical, Tmuna and Entrio need Playwright/Chromium
+and more than the function time limit.
+
+Required config:
+
+| Where  | Key                    | Value |
+|--------|------------------------|-------|
+| Vercel | `GITHUB_REPO`          | `Uri-Marom/mytlv-ai` |
+| Vercel | `GITHUB_REFRESH_TOKEN` | fine-grained PAT, Actions: read & write |
+| GitHub | `DATABASE_URL`         | Neon connection string (repo secret) |
+| GitHub | `FB_USER_TOKEN`        | optional — Facebook source is skipped without it |
+
+Run the same refresh from the CLI:
+
+```bash
+source .env.local && python refresh_all.py                 # all sources
+source .env.local && python refresh_all.py --only venue_ozen,secret_tel_aviv
+source .env.local && python refresh_all.py --http-only     # skip browser sources
+```
+
+The workflow also runs daily at 04:00 UTC.
+
 ## Updating the frontend with new events
 
 1. Run `python run_pipeline.py` to refresh the SQLite DB.

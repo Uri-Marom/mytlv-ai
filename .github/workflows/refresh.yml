@@ -1,0 +1,70 @@
+name: Refresh events
+
+# Triggered by the app's "Update now" button (via /api/refresh), on a schedule,
+# or manually from the Actions tab. Runs every source, including the
+# Playwright-based venue scrapers that can't run in a Vercel function.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "refresh_runs row to report progress into (blank = create one)"
+        required: false
+        default: ""
+      only:
+        description: "Comma-separated source ids (blank = all)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 4 * * *"   # 04:00 UTC daily
+
+concurrency:
+  group: refresh-events
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt playwright
+          playwright install --with-deps chromium
+
+      - name: Run refresh
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FB_USER_TOKEN: ${{ secrets.FB_USER_TOKEN }}
+          FB_APP_ID: ${{ secrets.FB_APP_ID }}
+          FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
+        run: |
+          ARGS="--trigger github"
+          if [ -n "${{ inputs.run_id }}" ]; then ARGS="$ARGS --run-id ${{ inputs.run_id }}"; fi
+          if [ -n "${{ inputs.only }}" ];   then ARGS="$ARGS --only ${{ inputs.only }}"; fi
+          python refresh_all.py $ARGS
+
+      - name: Mark run as failed
+        if: failure() && inputs.run_id != ''
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          python - <<'PY'
+          import os, psycopg2
+          conn = psycopg2.connect(os.environ["DATABASE_URL"])
+          with conn.cursor() as cur:
+              cur.execute("""UPDATE refresh_runs
+                             SET status='error', error=COALESCE(error,'workflow failed'),
+                                 finished_at=NOW()
+                             WHERE id=%s AND status IN ('queued','running')""",
+                          (int(os.environ["RUN_ID"]),))
+          conn.commit()
+          PY
