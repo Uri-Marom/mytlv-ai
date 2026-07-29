@@ -88,9 +88,10 @@ VENUES = {
         "strategy":     "html",
     },
     "tmuna": {
+        # tmuna.co.il's hosting lapsed (dead domain); moved to tmu-na.org.il.
         "label":        "Tmuna Theater",
-        "url":          "https://tmuna.co.il",
-        "events_url":   "https://tmuna.co.il/",
+        "url":          "https://www.tmu-na.org.il",
+        "events_url":   "https://www.tmu-na.org.il/",
         "neighborhood": "Jaffa",
         "category":     "cultural",
         "subcategory":  "general",
@@ -136,6 +137,53 @@ def _parse_price(text: str):
     nums = [int(n) for n in re.findall(r"\d+", text) if 5 < int(n) < 5000]
     if not nums: return None, None
     return min(nums), (max(nums) if len(set(nums)) > 1 else None)
+
+_HE_MONTHS = {
+    "ינואר": 1, "פברואר": 2, "מרץ": 3, "אפריל": 4, "מאי": 5, "יוני": 6,
+    "יולי": 7, "אוגוסט": 8, "ספטמבר": 9, "אוקטובר": 10, "נובמבר": 11, "דצמבר": 12,
+}
+
+def _parse_hebrew_full_date(text: str):
+    """'רביעי, 26 באוגוסט 2026 22:00' → (date, 'HH:MM'). Unlike
+    _parse_hebrew_date this expects an explicit year, as eventer.co.il's
+    widget gives (no rollover guessing needed)."""
+    if not text: return None, None
+    m = re.search(r"(\d{1,2})\s+ב?([א-ת]+)\s+(\d{4})", text)
+    if not m: return None, None
+    day, year = int(m.group(1)), int(m.group(3))
+    month = next((v for k, v in _HE_MONTHS.items() if m.group(2).startswith(k) or k in m.group(2)), None)
+    if not month: return None, None
+    try:
+        d = date(year, month, day)
+    except ValueError:
+        return None, None
+    tm = re.search(r"(\d{1,2}):(\d{2})", text[m.end():])
+    start_time = f"{tm.group(1).zfill(2)}:{tm.group(2)}" if tm else None
+    return d, start_time
+
+
+def _parse_hebrew_date(text: str):
+    """'יום שישי, 24 ביולי ב- 09:00' → (date, 'HH:MM'). Rolls over to next year
+    if the parsed date has already passed (the site omits the year)."""
+    if not text: return None, None
+    m = re.search(r"(\d{1,2})\s+ב?([א-ת]+)", text)
+    if not m: return None, None
+    day = int(m.group(1))
+    month = next((v for k, v in _HE_MONTHS.items() if m.group(2).startswith(k) or k in m.group(2)), None)
+    if not month: return None, None
+
+    year = date.today().year
+    try:
+        d = date(year, month, day)
+    except ValueError:
+        return None, None
+    if d < date.today() - timedelta(days=30):
+        d = date(year + 1, month, day)
+
+    tm = re.search(r"(\d{1,2}):(\d{2})", text)
+    start_time = f"{tm.group(1).zfill(2)}:{tm.group(2)}" if tm else None
+    return d, start_time
+
 
 def _derive_categories(category, subcategory):
     if category == "cultural" and subcategory == "exhibition": return ["art"]
@@ -274,119 +322,96 @@ def _scrape_levontin7(page, cfg) -> list[VenueEvent]:
     page.goto(cfg["events_url"], timeout=30000, wait_until="domcontentloaded")
     time.sleep(4)
 
-    # Get all event links with unix timestamps
-    links = page.eval_on_selector_all(
-        "a[href*='levontin7.com/events/'][href*='?sd=']",
-        "els => els.map(e => ({href: e.href, text: e.innerText.trim()}))"
-    )
-    log.info(f"Levontin 7: found {len(links)} event links")
+    # The site dropped the old ?sd=<timestamp> listing links; event cards are
+    # now <article class="type-fat-event"> with no date on the listing page
+    # at all — date, time and price all live on the eventer.co.il ticket
+    # widget linked from each event's detail page.
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(page.content(), "html.parser")
+
+    cards = []
+    for art in soup.select("article.type-fat-event"):
+        a = art.select_one("h2.entry-title a")
+        if not a: continue
+        href = a.get("href", "")
+        title = a.get_text(strip=True)
+        if not href or not title: continue
+        img = art.select_one("img")
+        img_url = (img.get("data-src") or img.get("src")) if img else None
+        cards.append({"href": href, "title": title, "image_url": img_url})
+
+    log.info(f"Levontin 7: found {len(cards)} event links")
 
     events = []
-    seen = set()
-    # Cache price by slug to avoid fetching the same slug twice (same show, different dates)
-    slug_price_cache = {}
     detail_page = page.context.new_page()
 
-    def _fetch_levontin_price(slug_url):
+    def _fetch_levontin_details(slug_url):
         """Visit a Levontin event page, find the eventer.co.il iframe, fetch it
-        directly, and extract ticket prices. Returns (min, max)."""
-        if slug_url in slug_price_cache:
-            return slug_price_cache[slug_url]
+        directly, and pull ticket prices + the show's date/time from its text."""
         try:
             detail_page.goto(slug_url, timeout=12000, wait_until="domcontentloaded")
             time.sleep(1.5)
 
-            # Find the eventer.co.il iframe src — this is where Levontin stores ticket prices
             eventer_src = detail_page.evaluate("""() => {
                 const iframe = document.querySelector('iframe[src*="eventer.co.il"]');
                 return iframe ? iframe.src : null;
             }""")
+            if not eventer_src:
+                return None, None, None, None
 
-            if eventer_src:
-                detail_page.goto(eventer_src, timeout=12000, wait_until="domcontentloaded")
-                time.sleep(3)  # eventer ticket widget needs time to render
-                txt = detail_page.inner_text("body")
-                # eventer format: "רגיל ₪63" or "מוקדם ₪50 | רגיל ₪70"
-                prices = []
-                for m in re.findall(r"[₪]\s*(\d{2,4})", txt):
-                    n = int(m)
-                    if 10 <= n <= 2000:
-                        prices.append(n)
-                for m in re.findall(r"(\d{2,4})\s*[₪]", txt):
-                    n = int(m)
-                    if 10 <= n <= 2000:
-                        prices.append(n)
-                if prices:
-                    unique = sorted(set(prices))
-                    result = (unique[0], unique[-1] if len(unique) > 1 else None)
-                    slug_price_cache[slug_url] = result
-                    return result
+            detail_page.goto(eventer_src, timeout=12000, wait_until="domcontentloaded")
+            time.sleep(3)  # eventer ticket widget needs time to render
+            txt = detail_page.inner_text("body")
 
-            slug_price_cache[slug_url] = (None, None)
-            return (None, None)
+            prices = []
+            for m in re.findall(r"[₪]\s*(\d{2,4})", txt) + re.findall(r"(\d{2,4})\s*[₪]", txt):
+                n = int(m)
+                if 10 <= n <= 2000:
+                    prices.append(n)
+            price_min, price_max = (None, None)
+            if prices:
+                unique = sorted(set(prices))
+                price_min, price_max = unique[0], (unique[-1] if len(unique) > 1 else None)
+
+            date_m = re.search(r"מועד התחלה:\s*([^\n]+\n[^\n]+)", txt)
+            ev_date, start_time = _parse_hebrew_full_date(date_m.group(1) if date_m else txt)
+
+            return price_min, price_max, ev_date, start_time
         except Exception as e:
-            log.debug(f"Levontin price fetch error {slug_url}: {e}")
-            slug_price_cache[slug_url] = (None, None)
-            return (None, None)
+            log.debug(f"Levontin details fetch error {slug_url}: {e}")
+            return None, None, None, None
 
-    for link in links:
-        href = link.get("href", "")
-        text = link.get("text", "").strip()
-        if not href or not text: continue
+    for card in cards:
+        slug_url = card["href"].split("?")[0]
+        slug_m = re.search(r"/events/([^/?]+)", slug_url)
+        slug = slug_m.group(1) if slug_m else _slugify(card["title"])
 
-        # Parse unix timestamp from ?sd=
-        m_sd = re.search(r"[?&]sd=(\d+)", href)
-        m_ed = re.search(r"[?&]ed=(\d+)", href)
-        if not m_sd: continue
+        price_min, price_max, ev_date, start_time = _fetch_levontin_details(slug_url)
+        if not ev_date: continue
 
-        sd = int(m_sd.group(1))
-        ed = int(m_ed.group(1)) if m_ed else None
-
-        # Use Israel timezone explicitly so dates are correct regardless of server TZ
-        dt_start = datetime.fromtimestamp(sd, tz=_IDT)
-        dt_end   = datetime.fromtimestamp(ed, tz=_IDT) if ed else None
-
-        ev_date   = dt_start.date()
-        start_time = dt_start.strftime("%H:%M")
-        end_time   = dt_end.strftime("%H:%M") if dt_end else None
-
-        # Title: strip trailing time from link text e.g. " 20:00"
-        title = re.sub(r"\s+\d{1,2}:\d{2}$", "", text).strip()
-        if not title: continue
-
-        # Slug from URL
-        slug_m = re.search(r"/events/([^/?]+)", href)
-        slug = slug_m.group(1) if slug_m else _slugify(title)
-        # Use sd timestamp to distinguish same show on different dates
-        source_id = f"{slug}-{sd}"
-        if source_id in seen: continue
-        seen.add(source_id)
-
-        # Fetch price from the detail page (cached per slug)
-        slug_url = href.split("?")[0]
-        price_min, price_max = _fetch_levontin_price(slug_url)
+        source_id = f"{slug}-{ev_date.isoformat()}"
 
         events.append(VenueEvent(
             source="venue_levontin7",
             source_id=source_id,
-            title=title,
+            title=card["title"],
             venue_name=cfg["label"],
             neighborhood=cfg["neighborhood"],
             category=cfg["category"],
             subcategory=cfg["subcategory"],
             event_date=ev_date,
             start_time=start_time,
-            end_time=end_time,
-            image_url=None,
+            end_time=None,
+            image_url=card["image_url"],
             ticket_url=slug_url,
-            source_url=href,
+            source_url=card["href"],
             price_min=price_min,
             price_max=price_max,
             tags=["Live Music"],
         ))
 
     detail_page.close()
-    log.info(f"Levontin 7: {len(events)} events parsed (price cache: {len(slug_price_cache)} slugs)")
+    log.info(f"Levontin 7: {len(events)} events parsed")
     return events
 
 # ── Hangar 11 scraper (static HTML) ──────────────────────────────────────────
@@ -407,27 +432,23 @@ def _scrape_hangar11(cfg) -> list[VenueEvent]:
     soup = BeautifulSoup(r.text, "html.parser")
     events = []
 
-    # Tribe Events Calendar HTML pattern: .tribe-event-url or article.type-tribe_events
-    for article in soup.select("article.type-tribe_events, .tribe_events_cat"):
-        title_el = article.select_one(".tribe-events-list-event-title a, h2 a, h3 a")
+    # Site runs the Avada "Fusion Events" shortcode now (no <article> tags,
+    # Hebrew relative dates like "יום שישי, 24 ביולי ב- 09:00").
+    for post in soup.select(".fusion-events-post"):
+        title_el = post.select_one(".fusion-events-meta h2 a, h2 a")
         if not title_el: continue
         title = title_el.get_text(strip=True)
         url   = title_el.get("href", "")
 
-        # Date
-        date_el = article.select_one("abbr.tribe-events-abbr, time, .tribe-event-date-start")
-        ev_date = None
-        start_time = None
-        if date_el:
-            dt_str = date_el.get("title") or date_el.get("datetime") or date_el.get_text(strip=True)
-            for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%B %d, %Y"):
-                try:
-                    ev_date = datetime.strptime(dt_str[:10], fmt[:len(dt_str)]).date()
-                    break
-                except: pass
+        date_el = post.select_one(".tribe-event-date-start")
+        ev_date, start_time = _parse_hebrew_date(date_el.get_text(strip=True) if date_el else None)
 
-        img_el = article.select_one("img")
-        img_url = img_el.get("src") if img_el else None
+        img_el = post.select_one(".tribe-events-event-image, img")
+        img_url = None
+        if img_el:
+            style = img_el.get("style", "")
+            m = re.search(r"url\(([^)]+)\)", style)
+            img_url = m.group(1) if m else img_el.get("src")
 
         if not title or not ev_date: continue
         source_id = f"hangar11-{ev_date.isoformat()}-{_slugify(title)}"
@@ -939,7 +960,41 @@ def _scrape_teder(cfg) -> list[VenueEvent]:
     return events
 
 
-# ── Tmuna Theater scraper (Playwright, expired SSL) ──────────────────────────
+# ── Tmuna Theater scraper (Playwright) ────────────────────────────────────────
+# New site is a legacy CMS: the homepage carousels list every upcoming show —
+# title, date(s), time and price — right there, no detail page visit needed.
+# CategoryID in each card's link tells us the section.
+
+_TMUNA_CATS = {
+    "102": ("music",    "live"),      # מוסיקה
+    "220": ("cultural", "theater"),   # תיאטרון
+    "221": ("cultural", "dance"),     # מחול
+    "76":  ("cultural", "general"),   # ילדים
+}
+_TMUNA_LINE_RE = re.compile(
+    r"^(\d{1,2}(?:\+\d{1,2})*)/(\d{1,2})\s+.+?\s+(\d{1,2}):(\d{2})\s+(\d{1,3})(?:/(\d{1,3}))?\s*₪"
+)
+
+def _parse_tmuna_card(summary_text):
+    """One card's summary can list several dates (e.g. '12+13/08 ... 20:00
+    120 ₪'); yields (date, start_time, price_min, price_max) per date."""
+    today = date.today()
+    for line in summary_text.split("\n"):
+        m = _TMUNA_LINE_RE.match(line.strip())
+        if not m: continue
+        days_str, month_str, hh, mm, p1, p2 = m.groups()
+        month = int(month_str)
+        start_time = f"{hh.zfill(2)}:{mm}"
+        price_min, price_max = int(p1), (int(p2) if p2 else None)
+        for day_str in days_str.split("+"):
+            try:
+                d = date(today.year, month, int(day_str))
+            except ValueError:
+                continue
+            if d < today - timedelta(days=30):
+                d = date(today.year + 1, month, int(day_str))
+            yield d, start_time, price_min, price_max
+
 
 def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
     log.info("Tmuna: loading page...")
@@ -950,62 +1005,29 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
         log.warning(f"Tmuna load error: {e}")
         return []
 
-    # Extract all event-like links: look for patterns with dates
-    links = page.eval_on_selector_all(
-        "a[href]",
-        "els => els.map(e => ({href: e.href, text: (e.innerText||'').trim()})).filter(x => x.text.length > 3 && x.href.includes('tmuna'))"
-    )
-    log.info(f"Tmuna: {len(links)} links found")
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(page.content(), "html.parser")
 
-    # Identify event links by checking for date patterns in text or href
-    event_links = []
-    for lnk in links:
-        href = lnk.get("href", "")
-        text = lnk.get("text", "")
-        # Accept any link that's a sub-page of tmuna.co.il (not homepage/nav)
-        if re.search(r"tmuna\.co\.il/.+", href, re.I) and href.rstrip("/") != cfg["url"].rstrip("/"):
-            event_links.append(lnk)
+    events = []
+    for card in soup.select(".HpGalleryContainer"):
+        a = card.select_one("h4 a")
+        if not a: continue
+        href = a.get("href", "")
+        title = a.get_text(strip=True)
+        summary = card.select_one(".HpGallerySummary")
+        if not href or not title or not summary: continue
 
-    log.info(f"Tmuna: {len(event_links)} event links after filter")
-    events, seen, today = [], set(), date.today()
-    detail_page = page.context.new_page()
+        cat_m = re.search(r"CategoryID=(\d+)", href)
+        category, subcategory = _TMUNA_CATS.get(cat_m.group(1) if cat_m else "", ("cultural", "general"))
 
-    for lnk in event_links[:40]:  # cap at 40 to avoid excessive scraping
-        href = lnk["href"]
-        if href in seen: continue
-        seen.add(href)
-        try:
-            detail_page.goto(href, timeout=15000, wait_until="domcontentloaded")
-            time.sleep(1)
-            txt = detail_page.inner_text("body")
-            lines = [l.strip() for l in txt.split("\n") if l.strip()]
-            title = detail_page.title().split("|")[0].split("-")[0].strip()
-            if not title or len(title) < 3: continue
+        img = card.select_one("img")
+        img_url = img.get("src") if img else None
+        if img_url and not img_url.startswith("http"):
+            img_url = cfg["url"].rstrip("/") + "/" + img_url.lstrip("/")
 
-            ev_date, start_time = None, None
-            for line in lines:
-                if not ev_date:
-                    # DD.MM.YYYY or DD/MM/YYYY or written Hebrew date
-                    m = re.search(r"(\d{1,2})[./](\d{2})[./](\d{4})", line)
-                    if m:
-                        try: ev_date = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
-                        except ValueError: pass
-                if not start_time:
-                    m = re.search(r"\b(\d{1,2}:\d{2})\b", line)
-                    if m: start_time = m.group(1)
+        full_url = cfg["url"].rstrip("/") + "/" + href.lstrip("/")
 
-            if not ev_date or ev_date < today: continue
-
-            prices = [int(m) for m in re.findall(r"(\d{2,3})\s*[₪]", txt) if 10 <= int(m) <= 500]
-            prices += [int(m) for m in re.findall(r"[₪]\s*(\d{2,3})", txt) if 10 <= int(m) <= 500]
-            prices += [int(m) for m in re.findall(r"מחיר[:\s]+(\d+)", txt) if 10 <= int(m) <= 500]
-            prices = sorted(set(prices))
-            price_min = prices[0] if prices else None
-            price_max = prices[-1] if len(prices) > 1 else None
-
-            img_el = detail_page.query_selector("img[src*='tmuna'], .event-image img, article img, .wp-post-image")
-            img_url = img_el.get_attribute("src") if img_el else None
-
+        for ev_date, start_time, price_min, price_max in _parse_tmuna_card(summary.get_text("\n", strip=True)):
             source_id = f"tmuna-{ev_date.isoformat()}-{_slugify(title)}"
             events.append(VenueEvent(
                 source="venue_tmuna",
@@ -1013,23 +1035,19 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
                 title=title,
                 venue_name=cfg["label"],
                 neighborhood=cfg["neighborhood"],
-                category="cultural",
-                subcategory="theater",
+                category=category,
+                subcategory=subcategory,
                 event_date=ev_date,
                 start_time=start_time,
                 end_time=None,
                 image_url=img_url,
-                ticket_url=href,
-                source_url=href,
+                ticket_url=full_url,
+                source_url=full_url,
                 price_min=price_min,
                 price_max=price_max,
                 tags=["Theater"],
             ))
-            time.sleep(0.5)
-        except Exception as e:
-            log.debug(f"Tmuna {href}: {e}")
 
-    detail_page.close()
     log.info(f"Tmuna: {len(events)} events parsed")
     return events
 
