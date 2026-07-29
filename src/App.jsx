@@ -920,8 +920,10 @@ export default function App() {
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:9 }}>
                   {refresh.steps.map(s => {
                     const icon = s.status === "ok" ? "✓" : s.status === "error" ? "✕"
-                               : s.status === "skipped" ? "–" : s.status === "running" ? "⟳" : "·";
+                               : s.status === "empty" ? "!" : s.status === "skipped" ? "–"
+                               : s.status === "running" ? "⟳" : "·";
                     const col  = s.status === "ok" ? T.green : s.status === "error" ? "#e88"
+                               : s.status === "empty" ? "#d8a24a"
                                : s.status === "running" ? T.amber : T.textDim;
                     return (
                       <span key={s.id} title={s.note || ""}

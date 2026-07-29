@@ -229,7 +229,7 @@ def create_run(conn, sources, trigger="cli", mode="inline"):
 
 def save_progress(conn, run_id, steps, status=None, current=None,
                   error=None, finished=False):
-    done = sum(1 for s in steps if s["status"] in ("ok", "skipped", "error"))
+    done = sum(1 for s in steps if s["status"] in ("ok", "empty", "skipped", "error"))
     total_events = sum(s.get("count") or 0 for s in steps)
     with conn.cursor() as cur:
         cur.execute("""
@@ -294,7 +294,10 @@ def run(conn, run_id=None, only=None, http_only=False, budget=None, trigger="cli
                       if e["event_date"] and e["event_date"] >= TODAY.isoformat()]
             n = upsert_events(conn, events)
             total += n
-            step.update(status="ok", count=n)
+            # A source that returns nothing is usually blocked or has changed
+            # its markup — flag it rather than reporting a clean success.
+            step.update(status="ok" if n else "empty", count=n,
+                        note=None if n else "no events returned")
             log.info(f"{src['label']}: {n} events upserted")
         except SkipSource as e:
             step.update(status="skipped", note=str(e))
