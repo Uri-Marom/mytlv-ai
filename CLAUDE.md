@@ -20,6 +20,9 @@ tlv-events/
 ├── scraper_sta.py       # Secret Tel Aviv scraper
 ├── scraper_entrio.py    # Entrio scraper
 ├── scraper_bandsintown.py # Bandsintown scraper
+├── scraper_goout.py     # go-out.co JSON API — parties/clubs (Moonchild, Jimmy Who, Art Club…)
+├── scraper_tickchak.py  # Tickchak LIVE — shows from most Israeli box offices (Zappa, Shablul…)
+├── venues.py            # Canonical venue registry: aliases → name, hood, style (kind/vibes/size)
 ├── seed_data.py         # 27 real TLV events seeded into SQLite
 ├── schema.sql           # Postgres schema (used when DATABASE_URL is set)
 └── mytlv.db             # SQLite database with live event data
@@ -84,6 +87,13 @@ Required config:
 | Vercel | `GITHUB_REFRESH_TOKEN` | fine-grained PAT, Actions: read & write |
 | GitHub | `DATABASE_URL`         | Neon connection string (repo secret) |
 | GitHub | `FB_USER_TOKEN`        | optional — Facebook source is skipped without it |
+
+Every source's `venue_name` goes through `venues.canonical_venue()` in
+`refresh_all._norm`, so "מועדון הבארבי", "Barby" and "Kibbutz Galuyot Rd 52" all
+become `Barby` — api/events.js dedups on date + venue_name. Add a venue (or an
+alias) to `venues.py` when a new raw name shows up. The scheduled run also
+re-enables the workflow, because GitHub disables cron workflows after 60 days
+without a commit.
 
 Run the same refresh from the CLI:
 

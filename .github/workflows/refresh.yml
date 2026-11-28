@@ -26,7 +26,19 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write   # keepalive below
     steps:
+      # GitHub disables scheduled workflows after 60 days without a commit —
+      # that silently stopped refreshes from Sep 28 to Nov 28 2026. Re-enabling
+      # the workflow through the API resets that timer on every run.
+      - name: Keep workflow enabled
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/refresh.yml/enable" || true
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5

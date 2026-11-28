@@ -38,6 +38,8 @@ const SOURCE_META = {
   venue_teder:          { label: "Teder.fm",     color: "#34d399" },
   venue_tmuna:          { label: "Tmuna",        color: "#c084fc" },
   facebook:             { label: "Facebook",     color: "#1877F2" },
+  goout:                { label: "go-out",       color: "#f43f5e" },
+  tickchak:             { label: "Tickchak",     color: "#eab308" },
 };
 
 const CAT_EMOJI = {

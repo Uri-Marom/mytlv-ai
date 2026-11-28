@@ -22,6 +22,8 @@ from datetime import date, datetime
 import psycopg2
 from psycopg2.extras import execute_values, Json
 
+from venues import canonical_venue
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("refresh")
 
@@ -37,6 +39,8 @@ SOURCES = [
     {"id": "venue_hangar11",  "label": "Hangar 11",       "browser": False, "venue": "hangar11"},
     {"id": "venue_ozen",      "label": "Ozen Bar",        "browser": False, "venue": "ozen"},
     {"id": "venue_teder",     "label": "Teder",           "browser": False, "venue": "teder"},
+    {"id": "goout",           "label": "go-out (parties)", "browser": False},
+    {"id": "tickchak",        "label": "Tickchak (shows)", "browser": False},
     {"id": "facebook",        "label": "Facebook Pages",  "browser": False},
     {"id": "venue_barby",        "label": "Barby",        "browser": True, "venue": "barby"},
     {"id": "venue_levontin7",    "label": "Levontin 7",   "browser": True, "venue": "levontin7"},
@@ -65,6 +69,12 @@ def _norm(ev, source):
         ev_date = ev_date.isoformat()[:10]
     category    = g("category")
     subcategory = g("subcategory")
+    # Same club, same name, whichever site it came from (api/events.js
+    # dedups on date + venue_name).
+    venue_name, neighborhood = g("venue_name"), g("neighborhood")
+    v = canonical_venue(venue_name)
+    if v:
+        venue_name, neighborhood = v["name"], neighborhood or v["hood"]
     return {
         "source":       g("source") or source,
         "source_id":    g("source_id"),
@@ -73,8 +83,8 @@ def _norm(ev, source):
         "category":     category,
         "subcategory":  subcategory,
         "sta_category": g("sta_category"),
-        "venue_name":   g("venue_name"),
-        "neighborhood": g("neighborhood"),
+        "venue_name":   venue_name,
+        "neighborhood": neighborhood,
         "event_date":   ev_date,
         "start_time":   g("start_time"),
         "end_time":     g("end_time"),
@@ -153,6 +163,14 @@ def _scrape_source(src):
                 (os.environ.get("FB_APP_ID") and os.environ.get("FB_APP_SECRET"))):
             raise SkipSource("no Facebook token configured")
         from scraper_facebook import scrape
+        return [_norm(e, sid) for e in scrape()]
+
+    if sid == "goout":
+        from scraper_goout import scrape
+        return [_norm(e, sid) for e in scrape()]
+
+    if sid == "tickchak":
+        from scraper_tickchak import scrape
         return [_norm(e, sid) for e in scrape()]
 
     if sid == "entrio":
@@ -309,6 +327,14 @@ def run(conn, run_id=None, only=None, http_only=False, budget=None, trigger="cli
             log.debug(traceback.format_exc())
 
         save_progress(conn, run_id, steps)
+
+    # Keyword fixes (classical, stand-up, film…) — see refresh_pipeline.py.
+    try:
+        from refresh_pipeline import apply_category_rules
+        apply_category_rules(conn)
+    except Exception as e:
+        conn.rollback()
+        log.warning(f"category rules failed: {e}")
 
     failed = [s for s in steps if s["status"] == "error"]
     save_progress(conn, run_id, steps,
