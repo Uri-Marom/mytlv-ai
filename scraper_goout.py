@@ -3,7 +3,8 @@ mytlv.ai — go-out.co scraper (Israel's main party / club ticketing platform).
 
 go-out's own web app loads its listings from a public JSON endpoint:
     POST https://www.go-out.co/endOne/getEventsByTypeNew
-    {"skip": N, "limit": 100, "Types": [...], "recivedDate": ISO, "location": {}}
+    {"skip": N, "limit": 100, "Types": [...], "recivedDate": ISO, "location": "IL"}
+(without "IL" the server geolocates the caller — US runners get US events)
 It returns every upcoming public event (≈600 nationwide, ≈370 in Tel Aviv),
 but only a street address. The event page's __NEXT_DATA__ carries the
 producer's short venue label ("Hilton Bayz") and ticket prices, so we fetch it
@@ -83,7 +84,7 @@ def _list_all(sess, max_events=3000):
     while skip < max_events:
         r = sess.post(API, json={"skip": skip, "limit": 100,
                                  "Types": ["אירועים", "מועדוני לילה"],
-                                 "recivedDate": now, "location": {}}, timeout=30)
+                                 "recivedDate": now, "location": "IL"}, timeout=30)
         r.raise_for_status()
         batch = r.json().get("events") or []
         if not batch:
