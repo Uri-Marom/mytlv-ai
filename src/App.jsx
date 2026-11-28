@@ -148,7 +148,7 @@ function ScoreBar({ label, value, color }) {
   );
 }
 
-function EventCard({ ev, onLike, onDislike, isLiked, compact }) {
+function EventCard({ ev, onLike, onDislike, isLiked, compact, reason, dim, lang = "en" }) {
   const isToday = ev.event_date === TODAY;
   const emoji = getEmoji(ev);
   const [hover, setHover] = useState(false);
@@ -164,7 +164,8 @@ function EventCard({ ev, onLike, onDislike, isLiked, compact }) {
         border: `1px solid ${isLiked ? "rgba(245,166,35,0.5)" : isToday ? "rgba(245,166,35,0.25)" : hover ? T.borderHover : T.border}`,
         cursor:"pointer", position:"relative", overflow:"hidden",
         transform: hover ? "translateY(-2px)" : "none",
-        transition:"transform 0.15s, border-color 0.15s",
+        transition:"transform 0.15s, border-color 0.15s, opacity 0.15s",
+        opacity: dim && !hover ? 0.55 : 1,
       }}
     >
       {isToday && (
@@ -189,7 +190,13 @@ function EventCard({ ev, onLike, onDislike, isLiked, compact }) {
         </button>
       </div>
 
-      <div style={{ fontSize: compact ? 24 : 30, marginBottom:10 }}>{emoji}</div>
+      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10, paddingRight: isToday ? 70 : 0 }}>
+        <span style={{ fontSize: compact ? 24 : 30 }}>{emoji}</span>
+        {reason && (
+          <span style={{ fontSize:10, fontFamily:T.font, fontWeight:700, color: dim ? T.textDim : T.amber,
+                         overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{reason}</span>
+        )}
+      </div>
 
       <div style={{ fontFamily:T.font, fontSize: compact ? 14 : 15, fontWeight:700, color:T.text, lineHeight:1.3, marginBottom:4, paddingRight: isToday ? 70 : 0 }}>
         {ev.title}
@@ -206,9 +213,11 @@ function EventCard({ ev, onLike, onDislike, isLiked, compact }) {
         </div>
       )}
 
-      {!compact && ev.tags?.length > 0 && (
+      {!compact && (ev.tags?.length > 0 || STYLE_BY_ID[ev.style]) && (
         <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginBottom:10 }}>
-          {ev.tags.slice(0,3).map(t => <Tag key={t} label={t} />)}
+          {STYLE_BY_ID[ev.style] && !(reason || "").includes(STYLE_BY_ID[ev.style][lang]) &&
+            <Tag label={`${STYLE_BY_ID[ev.style].emoji} ${STYLE_BY_ID[ev.style][lang]}`} />}
+          {(ev.tags || []).slice(0,3).map(t => <Tag key={t} label={t} />)}
         </div>
       )}
 
@@ -419,6 +428,24 @@ const I18N = {
     updateFailed:  "Update failed",
     updateCooldown:s => `Just updated — try again in ${s}s`,
     updateSkipped: "skipped",
+    picksToday:  n => `${n} picks today`,
+    viewPicks: "✦ My picks", viewAll: "All events",
+    myTaste: "My taste",
+    tasteTitleFirst: "Make it yours", tasteTitle: "My taste",
+    tasteIntro: "Pick what you're into and your favourite places. You'll see up to a set number of picks a day — ♥ and ✕ on any card teach it more.",
+    tasteStyles: "WHAT ARE YOU INTO", tasteVenues: "FAVOURITE PLACES — ALWAYS SHOWN",
+    tasteVenueSearch: "Find a venue…", tasteHidden: "HIDDEN VENUES — TAP TO UNHIDE", unhide: "Unhide",
+    tasteCap: "PICKS PER DAY", tasteCapHint: "the rest stays one tap away",
+    tasteStart: "Show my picks", tasteSave: "Save", tasteSkip: "Not now",
+    dayPicks: (k, n) => `${k} of ${n}`,
+    showMore: n => `+ ${n} more`, showLess: "Show fewer",
+    nothingForYou: n => `Nothing for you · show all ${n}`,
+    reason: { liked:"♥ You liked this", fav: v => `★ ${v}`, similar: w => `♥ Like “${w}”`,
+              likeVenue: v => `♥ You like ${v}`, style: s => `${STYLE_BY_ID[s]?.emoji || ""} ${STYLE_BY_ID[s]?.en || s}` },
+    toastLiked: "Saved — you'll see more like this.",
+    toastDisliked: "Hidden — you'll see less like this.",
+    favVenueQ: v => `★ Favourite ${v}`, hideVenueQ: v => `Hide all ${v}`,
+    lessStyleQ: s => `Less ${STYLE_BY_ID[s]?.en || s}`, undo: "Undo",
   },
   he: {
     langToggle: "EN",
@@ -457,6 +484,24 @@ const I18N = {
     updateFailed:  "העדכון נכשל",
     updateCooldown:s => `עודכן זה עתה — נסה שוב בעוד ${s} שניות`,
     updateSkipped: "דולג",
+    picksToday:  n => `${n} בשבילך היום`,
+    viewPicks: "✦ בשבילי", viewAll: "כל האירועים",
+    myTaste: "הטעם שלי",
+    tasteTitleFirst: "בוא נתאים לך", tasteTitle: "הטעם שלי",
+    tasteIntro: "בחרו מה אתם אוהבים ואת המקומות האהובים. תראו עד מספר קבוע של המלצות ביום — ♥ ו-✕ על כל כרטיס ילמדו את האפליקציה עוד.",
+    tasteStyles: "מה אתם אוהבים", tasteVenues: "מקומות אהובים — תמיד מוצגים",
+    tasteVenueSearch: "חיפוש מקום…", tasteHidden: "מקומות מוסתרים — לחצו להחזרה", unhide: "החזר",
+    tasteCap: "המלצות ליום", tasteCapHint: "השאר במרחק לחיצה",
+    tasteStart: "הצג המלצות", tasteSave: "שמור", tasteSkip: "לא עכשיו",
+    dayPicks: (k, n) => `${k} מתוך ${n}`,
+    showMore: n => `+ עוד ${n}`, showLess: "הצג פחות",
+    nothingForYou: n => `אין המלצות · הצג את כל ה-${n}`,
+    reason: { liked:"♥ אהבת", fav: v => `★ ${v}`, similar: w => `♥ דומה ל-“${w}”`,
+              likeVenue: v => `♥ אוהבים את ${v}`, style: s => `${STYLE_BY_ID[s]?.emoji || ""} ${STYLE_BY_ID[s]?.he || s}` },
+    toastLiked: "נשמר — נציג עוד כאלה.",
+    toastDisliked: "הוסתר — נציג פחות כאלה.",
+    favVenueQ: v => `★ ${v} למועדפים`, hideVenueQ: v => `הסתר את ${v}`,
+    lessStyleQ: s => `פחות ${STYLE_BY_ID[s]?.he || s}`, undo: "ביטול",
   },
 };
 
@@ -594,6 +639,236 @@ const CATEGORIES = [
   { id:"cultural", emoji:"✨" },
 ];
 
+// ── Taste: styles, scoring, learning ───────────────────────────────────────
+// Every event arrives from /api/events with a `style` (see styleOf in
+// api/events.js). The user picks styles + favourite venues once; likes and
+// dislikes on cards then shift the weights. All of it lives in localStorage.
+
+const STYLES = [
+  { id:"indie",       emoji:"🎸", en:"Indie & live",           he:"אינדי והופעות" },
+  { id:"underground", emoji:"🎧", en:"Underground electronic", he:"אלקטרוני מחתרתי" },
+  { id:"jazz",        emoji:"🎷", en:"Jazz",                   he:"ג׳אז" },
+  { id:"bars",        emoji:"🍸", en:"Bars & DJs",             he:"ברים ודיג׳יים" },
+  { id:"concerts",    emoji:"🏟️", en:"Big concerts",           he:"הופעות גדולות" },
+  { id:"mainstream",  emoji:"🍾", en:"Mainstream parties",     he:"מסיבות מיינסטרים" },
+  { id:"standup",     emoji:"🎤", en:"Stand-up",               he:"סטנד-אפ" },
+  { id:"stage",       emoji:"🎭", en:"Theatre & dance",        he:"תיאטרון ומחול" },
+  { id:"talks",       emoji:"💬", en:"Talks, film & culture",  he:"הרצאות, קולנוע ותרבות" },
+];
+const STYLE_BY_ID = Object.fromEntries(STYLES.map(s => [s.id, s]));
+
+const DEFAULT_TASTE = {
+  styles:    ["indie", "underground", "jazz"],
+  favVenues: ["Hameretz 2", "Radical – HaMartef", "Jazz Kissa", "Audiophil", "Collabo", "Teder", "Rafi"],
+  cap: 10,
+};
+const CAP_OPTIONS = [5, 8, 10, 15];
+
+// Distinctive title words (artist / series names) — used to learn "more like this".
+const STOP_WORDS = new Set(("the and with for live show party night tel aviv tlv של עם את " +
+  "sunday monday tuesday wednesday thursday friday saturday special edition presents " +
+  "מופע הופעה בהופעה מסיבת מסיבה ערב השקת אלבום חדש להקה תל אביב").split(" "));
+function titleWords(title) {
+  return [...new Set((title || "").toLowerCase()
+    .replace(/[^a-z֐-׿]+/g, " ").split(" ")
+    .filter(w => w.length >= 3 && !STOP_WORDS.has(w)))];
+}
+
+function signalOf(ev, v) {
+  return { v, venue: ev.venue_name || null, style: ev.style || null,
+           tags: ev.tags || [], words: titleWords(ev.title), t: Date.now() };
+}
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+function buildModel(prefs) {
+  const venue = {}, style = {}, tag = {}, word = {};
+  for (const s of Object.values(prefs.signals || {})) {
+    if (s.venue) venue[s.venue] = (venue[s.venue] || 0) + s.v * 3;
+    if (s.style) style[s.style] = (style[s.style] || 0) + s.v * 1.5;
+    for (const t of s.tags || [])  tag[t]  = (tag[t]  || 0) + s.v * 0.5;
+    for (const w of s.words || []) word[w] = (word[w] || 0) + s.v * 2;
+  }
+  return {
+    venue, style, tag, word,
+    styles:  new Set(prefs.styles || []),
+    favs:    new Set(prefs.favVenues || []),
+    hidden:  new Set(prefs.hiddenVenues || []),
+    liked:   new Set(prefs.liked || []),
+  };
+}
+
+// → { score, reason } ; score > 0 means "a pick". Reasons are [key, arg].
+function scoreEvent(e, m) {
+  if (e.venue_name && m.hidden.has(e.venue_name)) return { score: -99, reason: null };
+  if (m.liked.has(e.id)) return { score: 100, reason: ["liked"] };
+  let score = 0, reason = null;
+  const styleOn = m.styles.has(e.style);
+  score += styleOn ? 4 : -4;
+  const fav = e.venue_name && m.favs.has(e.venue_name);
+  if (fav) score += 6;
+  const vw = clamp(m.venue[e.venue_name] || 0, -6, 6);
+  const sw = clamp(m.style[e.style] || 0, -4, 4);
+  let tw = 0; for (const t of e.tags || []) tw += m.tag[t] || 0;
+  let ww = 0, wordHit = null;
+  for (const w of titleWords(e.title)) {
+    const x = m.word[w] || 0;
+    ww += x; if (x > 0 && !wordHit) wordHit = w;
+  }
+  score += vw + sw + clamp(tw, -2, 2) + clamp(ww, -4, 4);
+  if (fav)                 reason = ["fav", e.venue_name];
+  else if (ww >= 2)        reason = ["similar", wordHit];
+  else if (vw > 0)         reason = ["likeVenue", e.venue_name];
+  else if (styleOn)        reason = ["style", e.style];
+  else if (sw > 0)         reason = ["style", e.style];
+  // Small tie-breakers: a card with an image and a known venue reads better.
+  score += (e.image_url ? 0.3 : 0) + (e.venue_kind ? 0.2 : 0);
+  return { score, reason };
+}
+
+function Chip({ on, onClick, children, title }) {
+  return (
+    <button onClick={onClick} title={title} style={{
+      display:"inline-flex", alignItems:"center", gap:5, padding:"6px 12px", borderRadius:100,
+      border:"none", cursor:"pointer", whiteSpace:"nowrap",
+      background: on ? T.amberDim : "transparent",
+      outline: `1.5px solid ${on ? T.amber : T.border}`,
+      color: on ? T.amber : T.textMid,
+      fontFamily:T.font, fontSize:12, fontWeight: on ? 700 : 500,
+    }}>{children}</button>
+  );
+}
+
+function TastePanel({ prefs, events, onSave, onClose, lang, first }) {
+  const L = I18N[lang];
+  const [styles, setStyles] = useState(new Set(prefs.styles || DEFAULT_TASTE.styles));
+  const [favs,   setFavs]   = useState(new Set(prefs.favVenues || DEFAULT_TASTE.favVenues));
+  const [hidden, setHidden] = useState(new Set(prefs.hiddenVenues || []));
+  const [cap,    setCap]    = useState(prefs.cap ?? DEFAULT_TASTE.cap);
+  const [q,      setQ]      = useState("");
+  const toggle = (set, setter, x) => { const n = new Set(set); n.has(x) ? n.delete(x) : n.add(x); setter(n); };
+
+  // Upcoming 30 days: how many events per style, and per known venue.
+  const { styleCount, venues } = useMemo(() => {
+    const end = new Date(TODAY + "T00:00:00"); end.setDate(end.getDate() + 30);
+    const endKey = end.toISOString().slice(0, 10);
+    const styleCount = {}, vc = {};
+    for (const e of events) {
+      if (e.event_date < TODAY || e.event_date > endKey) continue;
+      styleCount[e.style] = (styleCount[e.style] || 0) + 1;
+      if (!e.venue_name || !e.venue_kind) continue;
+      const v = vc[e.venue_name] ||= { name: e.venue_name, n: 0, styles: {} };
+      v.n++; v.styles[e.style] = (v.styles[e.style] || 0) + 1;
+    }
+    const venues = Object.values(vc).map(v => ({
+      ...v, top: Object.entries(v.styles).sort((a, b) => b[1] - a[1])[0][0] }));
+    return { styleCount, venues };
+  }, [events]);
+
+  const shownVenues = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    const known = new Set(venues.map(v => v.name));
+    const extra = [...favs].filter(n => !known.has(n)).map(n => ({ name: n, n: 0, top: null }));
+    return [...venues, ...extra]
+      .filter(v => ql ? v.name.toLowerCase().includes(ql) : (favs.has(v.name) || styles.has(v.top)))
+      .sort((a, b) => (favs.has(b.name) - favs.has(a.name)) || b.n - a.n)
+      .slice(0, ql ? 40 : 28);
+  }, [venues, favs, styles, q]);
+
+  const sectionTitle = t => (
+    <div style={{ fontFamily:T.font, fontSize:11, fontWeight:700, color:T.textMid, letterSpacing:"0.08em", margin:"18px 0 10px" }}>{t}</div>
+  );
+
+  return (
+    <div style={{ background:T.bg1, border:`1px solid ${T.amber}55`, borderRadius:14, padding:"20px 20px 18px", marginBottom:28 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:12 }}>
+        <div>
+          <div style={{ fontFamily:T.font, fontSize:18, fontWeight:800, color:T.text }}>{first ? L.tasteTitleFirst : L.tasteTitle}</div>
+          <div style={{ fontSize:12, color:T.textMid, marginTop:4, lineHeight:1.5 }}>{L.tasteIntro}</div>
+        </div>
+        {!first && <button onClick={onClose} style={{ background:"none", border:"none", color:T.textDim, fontSize:16, cursor:"pointer" }}>✕</button>}
+      </div>
+
+      {sectionTitle(L.tasteStyles)}
+      <div style={{ display:"flex", flexWrap:"wrap", gap:7 }}>
+        {STYLES.map(s => (
+          <Chip key={s.id} on={styles.has(s.id)} onClick={() => toggle(styles, setStyles, s.id)}>
+            <span>{s.emoji}</span>{s[lang]}
+            <span style={{ fontSize:10, color:T.textDim, fontWeight:500 }}>{styleCount[s.id] || 0}</span>
+          </Chip>
+        ))}
+      </div>
+
+      {sectionTitle(L.tasteVenues)}
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder={L.tasteVenueSearch}
+        style={{ width:"100%", maxWidth:320, background:T.bg0, border:`1px solid ${T.border}`, borderRadius:8,
+                 padding:"7px 11px", color:T.text, fontFamily:T.body, fontSize:12, outline:"none", marginBottom:10 }} />
+      <div style={{ display:"flex", flexWrap:"wrap", gap:7 }}>
+        {shownVenues.map(v => (
+          <Chip key={v.name} on={favs.has(v.name)} onClick={() => toggle(favs, setFavs, v.name)}>
+            {favs.has(v.name) ? "★" : "☆"} {v.name}
+            {v.n > 0 && <span style={{ fontSize:10, color:T.textDim, fontWeight:500 }}>{v.n}</span>}
+          </Chip>
+        ))}
+      </div>
+
+      {hidden.size > 0 && <>
+        {sectionTitle(L.tasteHidden)}
+        <div style={{ display:"flex", flexWrap:"wrap", gap:7 }}>
+          {[...hidden].map(n => (
+            <Chip key={n} on={false} onClick={() => toggle(hidden, setHidden, n)} title={L.unhide}>⊘ {n} ✕</Chip>
+          ))}
+        </div>
+      </>}
+
+      {sectionTitle(L.tasteCap)}
+      <div style={{ display:"flex", flexWrap:"wrap", gap:7, alignItems:"center" }}>
+        {CAP_OPTIONS.map(c => <Chip key={c} on={cap === c} onClick={() => setCap(c)}>{c}</Chip>)}
+        <span style={{ fontSize:11, color:T.textDim, marginInlineStart:6 }}>{L.tasteCapHint}</span>
+      </div>
+
+      <div style={{ display:"flex", gap:10, marginTop:22, flexWrap:"wrap" }}>
+        <button onClick={() => onSave({ styles:[...styles], favVenues:[...favs], hiddenVenues:[...hidden], cap })}
+          style={{ padding:"9px 20px", borderRadius:8, border:"none", background:T.amber, color:T.bg0,
+                   fontFamily:T.font, fontWeight:800, fontSize:13, cursor:"pointer" }}>
+          {first ? L.tasteStart : L.tasteSave}
+        </button>
+        {first && (
+          <button onClick={onClose} style={{ padding:"9px 16px", borderRadius:8, border:`1px solid ${T.border}`,
+                   background:"none", color:T.textMid, fontFamily:T.font, fontSize:12, cursor:"pointer" }}>
+            {L.tasteSkip}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Toast({ toast, onClose }) {
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(onClose, 7000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  if (!toast) return null;
+  return (
+    <div style={{ position:"fixed", left:"50%", bottom:20, transform:"translateX(-50%)", zIndex:300,
+                  maxWidth:"calc(100vw - 32px)", background:T.bg2, border:`1px solid ${T.borderHover}`,
+                  borderRadius:12, padding:"10px 12px", display:"flex", alignItems:"center", gap:8,
+                  flexWrap:"wrap", boxShadow:"0 8px 30px rgba(0,0,0,0.5)" }}>
+      <span style={{ fontSize:12, color:T.text, fontFamily:T.body, marginInlineEnd:4 }}>{toast.text}</span>
+      {toast.actions.map(a => (
+        <button key={a.label} onClick={() => { a.run(); onClose(); }}
+          style={{ padding:"5px 10px", borderRadius:6, border:`1px solid ${T.amber}66`, background:T.amberDim,
+                   color:T.amber, fontFamily:T.font, fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
+          {a.label}
+        </button>
+      ))}
+      <button onClick={onClose} style={{ background:"none", border:"none", color:T.textDim, cursor:"pointer", fontSize:13 }}>✕</button>
+    </div>
+  );
+}
+
 // ── Main App ───────────────────────────────────────────────────────────────
 export default function App() {
   const [events,     setEvents]     = useState(DB.events);
@@ -610,10 +885,15 @@ export default function App() {
     catch { return {}; }
   });
 
+  const [tasteOpen, setTasteOpen] = useState(false);
+  const [toast,     setToast]     = useState(null);
+  const [expanded,  setExpanded]  = useState(new Set());   // days showing everything
+
   const L = I18N[lang];
   const isRTL = lang === "he";
   const liked    = useMemo(() => new Set(prefs.liked    || []), [prefs]);
   const disliked = useMemo(() => new Set(prefs.disliked || []), [prefs]);
+  const view = prefs.setup ? (prefs.view || "picks") : "all";
 
   // ── Live data + "Update now" refresh ──────────────────────────────────────
   const [refresh,   setRefresh]   = useState(null);   // latest run from /api/refresh
@@ -698,23 +978,55 @@ export default function App() {
     localStorage.setItem("mytlv_prefs", JSON.stringify(next));
   }
 
-  function toggleLike(ev, e) {
-    e.stopPropagation();
-    const next = { ...prefs,
-      liked:    [...(liked.has(ev.id)
-        ? new Set([...liked].filter(x => x !== ev.id))
-        : new Set([...liked, ev.id]))],
-      venues:   [...new Set([...(prefs.venues||[]), ...(liked.has(ev.id)?[]:[ev.venue_name].filter(Boolean))])],
-      cats:     [...new Set([...(prefs.cats||[]),   ...(liked.has(ev.id)?[]:[ev.category, ev.subcategory].filter(Boolean))])],
-    };
+  // ♥ / ✕ record the event's features (venue, style, tags, title words) so the
+  // taste model keeps learning after the event itself has passed.
+  function mark(ev, v) {
+    const L2 = new Set(prefs.liked || []), D2 = new Set(prefs.disliked || []);
+    const signals = { ...(prefs.signals || {}) };
+    const was = L2.has(ev.id) ? 1 : D2.has(ev.id) ? -1 : 0;
+    L2.delete(ev.id); D2.delete(ev.id); delete signals[ev.id];
+    if (was !== v) {
+      (v > 0 ? L2 : D2).add(ev.id);
+      signals[ev.id] = signalOf(ev, v);
+    }
+    const next = { ...prefs, liked:[...L2], disliked:[...D2], signals };
     savePrefs(next);
+    return { next, prev: prefs, on: was !== v };
+  }
+
+  function toggleLike(ev, e) {
+    e.preventDefault(); e.stopPropagation();
+    const { next, prev, on } = mark(ev, 1);
+    if (!on) return setToast(null);
+    const actions = [];
+    if (ev.venue_name && !(next.favVenues || []).includes(ev.venue_name))
+      actions.push({ label: L.favVenueQ(ev.venue_name),
+        run: () => savePrefs({ ...next, setup:true, favVenues:[...(next.favVenues || DEFAULT_TASTE.favVenues), ev.venue_name] }) });
+    actions.push({ label: L.undo, run: () => savePrefs(prev) });
+    setToast({ text: L.toastLiked, actions });
   }
 
   function toggleDislike(ev, e) {
-    e.stopPropagation();
-    const d = new Set(prefs.disliked || []);
-    disliked.has(ev.id) ? d.delete(ev.id) : d.add(ev.id);
-    savePrefs({ ...prefs, disliked: [...d] });
+    e.preventDefault(); e.stopPropagation();
+    const { next, prev, on } = mark(ev, -1);
+    if (!on) return setToast(null);
+    const actions = [];
+    if (ev.venue_name)
+      actions.push({ label: L.hideVenueQ(ev.venue_name),
+        run: () => savePrefs({ ...next, hiddenVenues:[...new Set([...(next.hiddenVenues || []), ev.venue_name])],
+                               favVenues:(next.favVenues || []).filter(v => v !== ev.venue_name) }) });
+    if (prefs.setup && ev.style && (next.styles || []).includes(ev.style))
+      actions.push({ label: L.lessStyleQ(ev.style),
+        run: () => savePrefs({ ...next, styles: next.styles.filter(x => x !== ev.style) }) });
+    actions.push({ label: L.undo, run: () => savePrefs(prev) });
+    setToast({ text: L.toastDisliked, actions });
+  }
+
+  function saveTaste(t) {
+    savePrefs({ ...prefs, ...t, setup:true, view:"picks" });
+    setTasteOpen(false);
+    setExpanded(new Set());
+    window.scrollTo({ top:0, behavior:"smooth" });
   }
 
   function toggleCat(id) {
@@ -796,27 +1108,38 @@ export default function App() {
     return byDate;
   }, [filtered]);
 
-  // "For You" recommendations
-  const forMe = useMemo(() => {
-    if (liked.size === 0 && !(prefs.venues||[]).length && !(prefs.cats||[]).length) return [];
-    const likedVenues = new Set(prefs.venues || []);
-    const likedCats   = new Set(prefs.cats   || []);
-    return events
-      .filter(e => !liked.has(e.id) && !disliked.has(e.id) && e.event_date >= TODAY)
-      .map(e => {
-        let score = 0;
-        for (const lid of liked) {
-          const sim = SIM_INDEX[lid]?.[e.id] ?? SIM_INDEX[e.id]?.[lid] ?? null;
-          if (sim) score += (sim.score_composite || 0) * 8;
-        }
-        if (e.venue_name && likedVenues.has(e.venue_name)) score += 5;
-        if (likedCats.has(e.category) || likedCats.has(e.subcategory))  score += 3;
-        return { ...e, _score: score };
-      })
-      .filter(e => e._score > 0.5)
-      .sort((a, b) => b._score - a._score)
-      .slice(0, 8);
-  }, [events, liked, disliked, prefs]);
+  // ── Personal ranking ─────────────────────────────────────────────────────
+  const model  = useMemo(() => buildModel(prefs), [prefs]);
+  const scores = useMemo(() => {
+    const m = new Map();
+    for (const e of events) m.set(e.id, scoreEvent(e, model));
+    return m;
+  }, [events, model]);
+
+  // Explicit search / category filters show everything that matches.
+  const personal = view === "picks" && !search && activeCats.size === 0;
+  const cap = prefs.cap ?? DEFAULT_TASTE.cap;
+
+  // Per day: the top `cap` events that score > 0, shown in time order.
+  const days = useMemo(() => Object.entries(grouped).map(([dateKey, evs]) => {
+    if (!personal) return { dateKey, evs, shown: evs, picks: null };
+    const picks = new Set(
+      evs.filter(e => scores.get(e.id).score > 0)
+         .sort((a, b) => scores.get(b.id).score - scores.get(a.id).score)
+         .slice(0, cap).map(e => e.id));
+    const shown = expanded.has(dateKey) ? evs : evs.filter(e => picks.has(e.id));
+    return { dateKey, evs, shown, picks };
+  }), [grouped, personal, scores, cap, expanded]);
+
+  function reasonText(ev) {
+    const r = scores.get(ev.id)?.reason;
+    if (!r || !prefs.setup) return null;
+    const f = L.reason[r[0]];
+    return typeof f === "function" ? f(r[1]) : f;
+  }
+
+  const picksToday = Math.min(cap, events.filter(e =>
+    e.event_date === TODAY && !disliked.has(e.id) && scores.get(e.id)?.score > 0).length);
 
   const todayCount = events.filter(e => e.event_date === TODAY).length;
 
@@ -846,7 +1169,8 @@ export default function App() {
                   my<span style={{ color:T.amber }}>tlv</span><span style={{ color:T.textDim, fontSize:17 }}>.ai</span>
                 </div>
                 <div style={{ fontSize:10, color:T.textDim, fontFamily:T.body, marginTop:3 }}>
-                  Tel Aviv · <span style={{ color:T.amber }}>{L.eventsToday(todayCount)}</span> · {L.total(events.length)}
+                  Tel Aviv · <span style={{ color:T.amber }}>{view === "picks" ? L.picksToday(picksToday) : L.eventsToday(todayCount)}</span>
+                  {view === "picks" ? <> · {L.eventsToday(todayCount)}</> : <> · {L.total(events.length)}</>}
                 </div>
               </div>
               {/* Language toggle */}
@@ -948,6 +1272,27 @@ export default function App() {
             </div>
           )}
 
+          {/* Picks / all + taste */}
+          <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:12, flexWrap:"wrap" }}>
+            {prefs.setup && (
+              <div style={{ display:"inline-flex", background:T.bg2, borderRadius:8, padding:2 }}>
+                {["picks", "all"].map(v => (
+                  <button key={v} onClick={() => { savePrefs({ ...prefs, view:v }); setExpanded(new Set()); }} style={{
+                    padding:"5px 12px", borderRadius:6, border:"none", cursor:"pointer",
+                    background: view === v ? T.bg0 : "transparent",
+                    color: view === v ? (v === "picks" ? T.amber : T.text) : T.textDim,
+                    fontFamily:T.font, fontSize:11, fontWeight:700, whiteSpace:"nowrap",
+                  }}>{v === "picks" ? L.viewPicks : L.viewAll}</button>
+                ))}
+              </div>
+            )}
+            <button onClick={() => setTasteOpen(o => !o)} style={{
+              padding:"5px 11px", borderRadius:8, cursor:"pointer", whiteSpace:"nowrap",
+              border:`1px solid ${tasteOpen ? T.amber : T.border}`, background: tasteOpen ? T.amberDim : "none",
+              color: tasteOpen ? T.amber : T.textMid, fontFamily:T.font, fontSize:11, fontWeight:700,
+            }}>🎛 {L.myTaste}</button>
+          </div>
+
           {/* Date strip */}
           <div style={{ display:"flex", gap:5, alignItems:"center", overflowX:"auto", paddingBottom:12, scrollbarWidth:"none" }}>
             {DATE_FILTERS.map(df => (
@@ -1017,27 +1362,12 @@ export default function App() {
       {/* ── Main content ── */}
       <main style={{ maxWidth:1100, margin:"0 auto", padding:"24px 24px 60px" }}>
 
-        {/* ── For You ── */}
-        {forMe.length > 0 && (
-          <div style={{ marginBottom:36 }}>
-            <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:14 }}>
-              <div style={{ fontFamily:T.font, fontSize:13, fontWeight:700, color:"#a78bfa", letterSpacing:"0.06em" }}>
-                ✦ {L.forMe}
-              </div>
-              <div style={{ flex:1, height:1, background:T.border }} />
-            </div>
-            <div style={{ display:"flex", gap:10, overflowX:"auto", paddingBottom:4, scrollbarWidth:"none" }}>
-              {forMe.map(ev => (
-                <div key={ev.id} style={{ minWidth:220, maxWidth:220, flexShrink:0 }}>
-                  <EventCard ev={ev} compact
-                    isLiked={liked.has(ev.id)}
-                    onLike={e=>toggleLike(ev,e)}
-                    onDislike={e=>toggleDislike(ev,e)} />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* ── Taste setup (first visit) / editor ── */}
+        {tasteOpen || (!prefs.setup && !prefs.tasteSkipped) ? (
+          <TastePanel prefs={prefs} events={events} lang={lang} first={!prefs.setup}
+            onSave={saveTaste}
+            onClose={() => { setTasteOpen(false); if (!prefs.setup) savePrefs({ ...prefs, tasteSkipped:true }); }} />
+        ) : null}
 
         {filtered.length === 0 ? (
           <div style={{ textAlign:"center", padding:"80px 0", color:T.textDim, fontFamily:T.font, fontSize:15 }}>
@@ -1045,7 +1375,7 @@ export default function App() {
             {L.emptyState}
           </div>
         ) : (
-          Object.entries(grouped).map(([dateKey, evs]) => (
+          days.map(({ dateKey, evs, shown, picks }) => (
             <div key={dateKey} style={{ marginBottom:32 }}>
               <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:14 }}>
                 <div style={{ fontFamily:T.font, fontSize:13, fontWeight:700, color:T.amber, letterSpacing:"0.06em" }}>
@@ -1060,16 +1390,31 @@ export default function App() {
                   })()}
                 </div>
                 <div style={{ flex:1, height:1, background:T.border }} />
-                <div style={{ fontFamily:T.body, fontSize:10, color:T.textDim }}>{L.eventCount(evs.length)}</div>
+                <div style={{ fontFamily:T.body, fontSize:10, color:T.textDim }}>
+                  {picks ? L.dayPicks(picks.size, evs.length) : L.eventCount(evs.length)}
+                </div>
               </div>
-              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))", gap:12 }}>
-                {evs.map(ev => (
-                  <EventCard key={ev.id} ev={ev}
-                    isLiked={liked.has(ev.id)}
-                    onLike={e=>toggleLike(ev,e)}
-                    onDislike={e=>toggleDislike(ev,e)} />
-                ))}
-              </div>
+              {shown.length > 0 && (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))", gap:12 }}>
+                  {shown.map(ev => (
+                    <EventCard key={ev.id} ev={ev} lang={lang}
+                      reason={reasonText(ev)}
+                      dim={picks && !picks.has(ev.id)}
+                      isLiked={liked.has(ev.id)}
+                      onLike={e=>toggleLike(ev,e)}
+                      onDislike={e=>toggleDislike(ev,e)} />
+                  ))}
+                </div>
+              )}
+              {picks && evs.length > picks.size && (
+                <button onClick={() => setExpanded(x => { const n = new Set(x); n.has(dateKey) ? n.delete(dateKey) : n.add(dateKey); return n; })}
+                  style={{ marginTop:10, padding:"6px 12px", borderRadius:8, border:`1px dashed ${T.border}`,
+                           background:"none", color:T.textMid, fontFamily:T.font, fontSize:11, fontWeight:600, cursor:"pointer" }}>
+                  {expanded.has(dateKey) ? L.showLess
+                    : picks.size === 0 ? L.nothingForYou(evs.length)
+                    : L.showMore(evs.length - picks.size)}
+                </button>
+              )}
             </div>
           ))
         )}
@@ -1091,6 +1436,7 @@ export default function App() {
           </div>
         </div>
       </main>
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

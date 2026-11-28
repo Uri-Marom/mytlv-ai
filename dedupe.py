@@ -20,7 +20,7 @@ import os, re, sys, logging
 from collections import defaultdict
 from difflib import SequenceMatcher
 
-from venues import venue_meta
+from venues import venue_meta, canonical_venue
 
 log = logging.getLogger("dedupe")
 
@@ -121,8 +121,9 @@ def _nightlife(e):
 
 
 def _priority(src):
-    # STA has editorial descriptions and images; venue sites are authoritative
-    return 0 if src == "secret_tel_aviv" else 1 if src.startswith("venue_") else 2
+    # The venue's own site is authoritative (category, time, price, image);
+    # STA next for its editorial descriptions; then the aggregators.
+    return 0 if src.startswith("venue_") else 1 if src == "secret_tel_aviv" else 2
 
 
 def _quality(e):
@@ -212,9 +213,33 @@ COLS = ("id, source, title, description, category, subcategory, venue_name, "
         "event_date, start_time, price_max, image_url, ticket_url, tags")
 
 
+def recanonicalize(conn, since="CURRENT_DATE - 1"):
+    """Apply the current venues.py registry to rows already in the DB, so a new
+    alias takes effect without waiting for every source to re-scrape."""
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT DISTINCT venue_name FROM events
+                        WHERE venue_name IS NOT NULL AND event_date >= {since}""")
+        fixes = []
+        for (raw,) in cur.fetchall():
+            v = canonical_venue(raw)
+            if v and v["name"] != raw:
+                fixes.append((raw, v["name"], v["hood"]))
+        for raw, name, hood in fixes:
+            cur.execute(f"""UPDATE events SET venue_name = %s,
+                                neighborhood = COALESCE(neighborhood, %s)
+                            WHERE venue_name = %s AND event_date >= {since}""",
+                        (name, hood, raw))
+    conn.commit()
+    if fixes:
+        log.info(f"recanonicalize: {len(fixes)} raw venue names mapped")
+    return len(fixes)
+
+
 def dedupe(conn, dry_run=False, since="CURRENT_DATE - 1"):
     """Recompute events.duplicate_of for events from `since` on (an SQL date
     expression). Returns ({dup_id: kept_id}, clusters)."""
+    if not dry_run:
+        recanonicalize(conn, since)
     with conn.cursor() as cur:
         cur.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS duplicate_of INTEGER")
         cur.execute(f"""SELECT {COLS} FROM events

@@ -95,7 +95,23 @@ become `Barby`. At the end of every refresh `dedupe.py` groups listings of the
 same night (same venue + close time, or a near-identical title when the venue
 differs or is missing) and sets `duplicate_of` on all but the best row;
 api/events.js serves only `duplicate_of IS NULL`. Inspect with
-`python dedupe.py --dry-run`. Add a venue (or an
+`python dedupe.py --dry-run`. The same step re-applies the venue registry to
+rows already in the DB, so a new alias takes effect on the next refresh.
+
+## Taste / personal picks
+
+`venues.py` is exported to `api/_venues.js` (run `python venues.py` after
+editing the registry). `api/events.js` tags each event with `venue_kind`,
+`vibes` and one user-facing `style` (`styleOf`): indie · underground · jazz ·
+bars · concerts · mainstream · standup · stage · talks.
+
+In the app (`src/App.jsx`, all in localStorage `mytlv_prefs`):
+- first visit shows the taste panel: styles, favourite venues, picks per day;
+- "My picks" shows the top-N events per day that score > 0 (`scoreEvent`),
+  with "+ N more" to expand a day; search or a category pill shows everything;
+- ♥ / ✕ store a signal (venue, style, tags, title words) per event and
+  `buildModel` turns them into weights, so learning outlives the event;
+  the toast offers "★ favourite venue", "hide venue", "less <style>", undo. Add a venue (or an
 alias) to `venues.py` when a new raw name shows up. The scheduled run also
 re-enables the workflow, because GitHub disables cron workflows after 60 days
 without a commit.
