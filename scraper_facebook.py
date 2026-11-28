@@ -51,7 +51,9 @@ FB_PAGES = {
     # ── Promoters / Collectives ──────────────────────────────────────────────
     "alphabettelaviv":      ("Alphabet",           "Tel Aviv",       "music",    "dj-set"),
     "mazkekatlv":           ("Mazkeka",            "Tel Aviv",       "music",    "dj-set"),
-    "thetederstation":      ("Teder",              "Tel Aviv Port",  "music",    "live"),
+    "teder.fm":             ("Teder",              "Florentin",      "music",    "live"),
+    "collabotlv":           ("Collabo",            "Jaffa",          "music",    "dj-set"),
+    "TheAudioPhil":         ("Audiophil",          "Florentin",      "music",    "dj-set"),
     # ── Cultural ─────────────────────────────────────────────────────────────
     "tmunatheatre":         ("Tmuna Theater",      "Jaffa",          "cultural", "theater"),
     "beitradical":          ("Beit Radical",       "Herzl Hill",     "cultural", "talk"),

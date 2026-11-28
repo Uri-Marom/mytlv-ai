@@ -72,6 +72,14 @@ def _get(url, params=None, retries=3):
             r.raise_for_status()
             time.sleep(1.2)
             return r
+        except requests.exceptions.ProxyError as e:
+            # A broken SCRAPER_PROXY (e.g. 407 auth) shouldn't sink the whole
+            # source — drop it and go direct for the rest of the run.
+            if session.proxies:
+                log.warning(f"  proxy failed ({e.__class__.__name__}) — retrying without SCRAPER_PROXY")
+                session.proxies = {}
+                continue
+            log.warning(f"  attempt {i+1}: {e}")
         except Exception as e:
             log.warning(f"  attempt {i+1}: {e}")
             time.sleep(2 * (i+1))
@@ -514,6 +522,91 @@ def _scrape_listing_table():
     log.info(f"STA: {len(events)} future events parsed from listing table")
     return events
 
+# ── Venue search ────────────────────────────────────────────────────────────
+# Some venues (Teder and its Rafi club, Jazz Kissa, Collabo) only announce on
+# Instagram; STA republishes those posts as /tickets/ pages, but they rarely
+# reach the /tickets listing table. STA's site search finds them by venue.
+
+VENUE_SEARCHES = ["jazz kissa", "teder", "rafi", "collabo"]
+
+_STA_DATE = re.compile(r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})")
+_STA_TIME = re.compile(r"(\d{1,2}:\d{2}\s*[ap]m)(?:\s*-\s*(\d{1,2}:\d{2}\s*[ap]m))?", re.I)
+
+
+def _detail_event(url):
+    r = _get(url)
+    if not r or BASE not in r.url:
+        return None
+    soup = BeautifulSoup(r.text, "html.parser")
+    txt = soup.get_text("\n")
+    m = _STA_DATE.search(txt)
+    if not m:
+        return None
+    try:
+        ev_date = datetime.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%d %B %Y").date()
+    except ValueError:
+        return None
+    tm = _STA_TIME.search(txt, m.end(), m.end() + 80)
+    start_time = _parse_sta_time(tm.group(1)) if tm else None
+    end_time = _parse_sta_time(tm.group(2)) if tm and tm.group(2) else None
+
+    title = _og(soup, "og:title") or (soup.h1.get_text(strip=True) if soup.h1 else "")
+    title = re.sub(r"\s*[|–-]\s*Secret Tel Aviv.*$", "", title)
+    venue_name, venue_address = _venue_from_html(soup)
+    m_at = re.search(r"\s@\s+(.+)$", title)
+    if m_at:
+        venue_name = venue_name or m_at.group(1).strip()
+        title = title[:m_at.start()].strip()
+    if not venue_name:
+        loc = re.search(r"Location:\s*\n\s*([^\n]+)", txt)
+        venue_name = loc.group(1).strip() if loc else None
+
+    description = (_og(soup, "og:description") or "")[:400]
+    original = soup.find("a", string=re.compile("Original Event", re.I))
+    category, subcategory = _infer_sta_cat(title, description)
+    pmin, pmax = _prices_from_soup(soup)
+    return Event(
+        source_id=url.rstrip("/").rsplit("/", 1)[-1], title=title, description=description,
+        category=category, subcategory=subcategory, sta_category="",
+        event_date=ev_date, start_time=start_time, end_time=end_time,
+        venue_name=venue_name, venue_address=venue_address,
+        image_url=_og(soup, "og:image"),
+        ticket_url=_ticket_url(soup) or (original.get("href") if original else None),
+        source_url=url, price_min=pmin, price_max=pmax,
+    )
+
+
+def _scrape_venue_searches(seen, max_pages=3):
+    """Upcoming events for VENUE_SEARCHES. Ordered by post date (newest first),
+    so stop paging once a whole page is in the past."""
+    today, out = date.today(), []
+    for kw in VENUE_SEARCHES:
+        for page in range(1, max_pages + 1):
+            path = f"{BASE}/page/{page}/" if page > 1 else f"{BASE}/"
+            r = _get(path, {"s": kw, "post_type": "tribe_events",
+                            "orderby": "date", "order": "desc"})
+            if not r:
+                break
+            links = list(dict.fromkeys(re.findall(
+                r'href="(https://www\.secrettelaviv\.com/tickets/[a-z0-9-]+)/?"', r.text)))
+            if not links:
+                break
+            future = 0
+            for url in links:
+                slug = url.rstrip("/").rsplit("/", 1)[-1]
+                if slug in seen:
+                    continue
+                seen.add(slug)
+                ev = _detail_event(url)
+                if ev and ev.event_date >= today:
+                    out.append(ev)
+                    future += 1
+            if not future:
+                break
+        log.info(f"STA search '{kw}': {len(out)} upcoming so far")
+    return out
+
+
 # ── Public entry point ──────────────────────────────────────────────────────
 
 def scrape(use_api=True):
@@ -536,7 +629,10 @@ def scrape(use_api=True):
             log.info(f"  -> {len(evs)} events ({len(all_events)} total)")
         return all_events
     else:
-        return _scrape_listing_table()
+        events = _scrape_listing_table()
+        seen = {e.source_id for e in events}
+        events += _scrape_venue_searches(seen)
+        return events
 
 if __name__ == "__main__":
     evs = scrape()

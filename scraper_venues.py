@@ -58,7 +58,7 @@ VENUES = {
         "neighborhood": "Herzl Hill",
         "category":     "cultural",
         "subcategory":  "talk",
-        "strategy":     "playwright",
+        "strategy":     "html",
     },
     "hameretz2": {
         "label":        "Hameretz 2",
@@ -67,7 +67,18 @@ VENUES = {
         "neighborhood": "South TLV",
         "category":     "cultural",
         "subcategory":  "general",
-        "strategy":     "playwright",
+        "strategy":     "html",
+    },
+    "audiophil": {
+        # Tickets on partiq.co, which has a public JSON API per brand.
+        "label":        "Audiophil",
+        "url":          "https://audiophil.co.il",
+        "events_url":   "https://partiq.co/?brand=audiophil",
+        "partiq_brand": "audiophil",
+        "neighborhood": "Florentin",
+        "category":     "music",
+        "subcategory":  "dj-set",
+        "strategy":     "html",
     },
     "ozen": {
         "label":        "Ozen Bar",
@@ -483,293 +494,341 @@ def _scrape_hangar11(cfg) -> list[VenueEvent]:
     log.info(f"Hangar 11: {len(events)} events parsed")
     return events
 
-# ── Playwright runner ────────────────────────────────────────────────────────
+# ── Shared HTTP helpers ──────────────────────────────────────────────────────
 
-def _scrape_hameretz2(page, cfg) -> list[VenueEvent]:
-    log.info("Hameretz 2: loading page...")
-    page.goto(cfg["events_url"], timeout=25000, wait_until="domcontentloaded")
-    time.sleep(3)
+_UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                     "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"}
 
-    # DOM structure: [link][img?][date text DD.MM][title][description…][next link]
-    # Walk the DOM in document order to collect (link, img, text_after) tuples.
-    dom_items = page.evaluate("""() => {
-        const out = [];
-        const walker = document.createTreeWalker(
-            document.body,
-            NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
-        );
-        let node;
-        while (node = walker.nextNode()) {
-            if (node.nodeType === 3) {
-                const t = node.textContent.trim();
-                if (t && t.length < 500 && !t.startsWith('//') && !t.includes('{')) {
-                    out.push({type:'text', val:t});
-                }
-            } else if (node.nodeType === 1) {
-                if (node.tagName === 'A' && (node.href||'').includes('tickets.hameretz2.org/event/'))
-                    out.push({type:'link', href:node.href});
-                else if (node.tagName === 'IMG' && node.src && node.src.includes('http'))
-                    out.push({type:'img', src:node.src});
-            }
-        }
-        return out;
-    }""")
 
-    # Group: each link starts a new event; collect text until the next link
-    raw_groups = []
-    current = None
-    for item in dom_items:
-        if item['type'] == 'link':
-            if current: raw_groups.append(current)
-            current = {'href': item['href'], 'texts': [], 'img': None}
-        elif current is not None:
-            if item['type'] == 'img' and not current['img']:
-                current['img'] = item['src']
-            elif item['type'] == 'text':
-                current['texts'].append(item['val'])
-    if current: raw_groups.append(current)
-
-    items = [{'href': g['href'], 'lines': g['texts'][:8], 'img': g['img']}
-             for g in raw_groups if g['texts']]
-
-    log.info(f"Hameretz 2: found {len(items)} items")
-    events = []
-    seen = set()
-
-    FILM_KEYWORDS = re.compile(
-        r"סרט|קולנוע|film|screening|cinema|movie|🎬|🎞|director|הקרנה", re.I)
-    STANDUP_KEYWORDS = re.compile(
-        r"stand.?up|קומדי|ערסים|comedy|comedian|סטנד", re.I)
-    CLASSICAL_KEYWORDS = re.compile(
-        r"quartet|orchestra|symphon|classical|philharmon|רביעייה|תזמורת", re.I)
-
-    def _fetch_ticket_details(ticket_page, href):
-        """Fetch individual ticket page for start time, doors time, and price."""
+def _ld_events(html_text):
+    """All schema.org Event-like objects in a page's JSON-LD blocks."""
+    import json
+    out = []
+    for raw in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html_text, re.S):
         try:
-            ticket_page.goto(href, timeout=12000, wait_until="domcontentloaded")
-            time.sleep(1.5)
-            txt = ticket_page.inner_text("body")
-            lines = [l.strip() for l in txt.split('\n') if l.strip()]
+            j = json.loads(raw)
+        except ValueError:
+            continue
+        stack = j if isinstance(j, list) else [j]
+        while stack:
+            o = stack.pop()
+            if isinstance(o, list):
+                stack.extend(o)
+                continue
+            if not isinstance(o, dict):
+                continue
+            stack.extend(o.get("@graph") or [])
+            stack.extend(o.get("subEvent") or [])
+            t = o.get("@type")
+            t = t if isinstance(t, list) else [t]
+            if any(isinstance(x, str) and x.endswith("Event") for x in t) and o.get("startDate"):
+                out.append(o)
+    return out
 
-            start_time, price_min, price_max = None, None, None
 
-            # Parse time: look for "לייב ב-HH:MM" or standalone HH:MM after "התחלה"
-            show_m = re.search(r"לייב\s+ב.?(\d{1,2}:\d{2})", txt)
-            if not show_m:
-                # fallback: find "התחלה" then next HH:MM
-                for i, l in enumerate(lines):
-                    if "התחלה" in l:
-                        for l2 in lines[i:i+3]:
-                            m = re.search(r"\b(\d{1,2}:\d{2})\b", l2)
-                            if m: show_m = m; break
-                        break
-            if show_m:
-                t = show_m.group(1) if hasattr(show_m, 'group') else show_m
-                h, mi = map(int, t.split(':'))
-                start_time = f"{h:02d}:{mi:02d}"
+def _local_dt(iso):
+    """'2026-12-11T22:00:00+02:00' → (date, 'HH:MM') in Israel time."""
+    from zoneinfo import ZoneInfo
+    dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    if dt.tzinfo:
+        dt = dt.astimezone(ZoneInfo("Asia/Jerusalem"))
+    return dt.date(), dt.strftime("%H:%M")
 
-            # Parse price: look for NN.00₪ or ₪NN patterns
-            prices = [int(float(m)) for m in re.findall(r"(\d+)(?:\.\d+)?₪", txt) if 10 < int(float(m)) < 1000]
-            if prices:
-                price_min, price_max = min(prices), (max(prices) if len(prices) > 1 and max(prices) != min(prices) else None)
 
-            return start_time, price_min, price_max
+# ── Hameretz 2 (static HTML + JSON-LD) ───────────────────────────────────────
+# 2026 redesign: every show has its own /e/<slug>/ page with a schema.org Event
+# (start/end, price, image). Section pages tell us the kind of show.
+
+_H2_DEPT = {
+    "dept-music":   ("music",    "live"),
+    "dept-night":   ("music",    "dj-set"),
+    "dept-theatre": ("cultural", "theater"),
+    "dept-cinema":  ("cultural", "film"),
+}
+_H2_KW = [
+    (re.compile(r"מסיב|party|rave|רייב|דיג'?יי|dj", re.I),        ("music",    "dj-set")),
+    (re.compile(r"הצג|תיאטר|theat|שייקספיר|מחזה", re.I),          ("cultural", "theater")),
+    (re.compile(r"סרט|הקרנ|קולנוע|screening|film|לימבו", re.I),   ("cultural", "film")),
+    (re.compile(r"מחול|dance", re.I),                             ("dance",    "show")),
+    (re.compile(r"סטנד.?אפ|stand.?up|קומדי", re.I),               ("standup",  "show")),
+]
+
+
+def _h2_key(name):
+    return re.sub(r"[^\w]+", "", (name or "").lower())
+
+
+def _scrape_hameretz2(cfg) -> list[VenueEvent]:
+    import html, requests
+    s = requests.Session(); s.headers.update(_UA)
+    base = cfg["url"].rstrip("/")
+
+    # Every show page is linked from the site-wide footer list.
+    try:
+        home = s.get(f"{base}/schedule/", timeout=25).text
+    except Exception as e:
+        log.warning(f"Hameretz 2: {e}")
+        return []
+    links = sorted(set(re.findall(r'https://hameretz2\.org/e/[^"\'/?#]+/', home)))
+
+    # Store products carry the department (music / night / theatre / cinema).
+    dept, dept_by_id = {}, {}
+    for page in range(1, 6):
+        try:
+            batch = s.get(f"{base}/wp-json/wc/store/v1/products",
+                          params={"per_page": 100, "page": page}, timeout=25).json()
+        except Exception:
+            break
+        for prod in batch or []:
+            cats = [c["slug"] for c in prod.get("categories") or [] if c["slug"] in _H2_DEPT]
+            if cats:
+                dept.setdefault(_h2_key(html.unescape(prod.get("name") or "")), _H2_DEPT[cats[0]])
+                dept_by_id[prod["id"]] = _H2_DEPT[cats[0]]
+        if len(batch or []) < 100:
+            break
+    log.info(f"Hameretz 2: {len(links)} show pages, {len(dept)} categorised products")
+
+    events, today = [], date.today()
+    for url in links:
+        try:
+            page = s.get(url, timeout=20).text
         except Exception as e:
-            log.debug(f"  ticket page error {href}: {e}")
-            return None, None, None
+            log.debug(f"Hameretz 2 {url}: {e}")
+            continue
+        for o in _ld_events(page):
+            d, t = _local_dt(o["startDate"])
+            if d < today:
+                continue
+            name = html.unescape(o.get("name") or "").strip()
+            desc = re.sub(r"\s+", " ", html.unescape(o.get("description") or ""))
+            cat = dept.get(_h2_key(name))
+            if not cat:
+                k = _h2_key(name)
+                cat = next((v for pk, v in dept.items() if k and (k in pk or pk in k)), None)
+            if not cat:
+                cat = next((v for rx, v in _H2_KW if rx.search(name + " " + desc[:300])), ("music", "live"))
+            offers = o.get("offers") or {}
+            offers = offers[0] if isinstance(offers, list) and offers else offers
+            try:
+                price = int(float(offers.get("price"))) if offers.get("price") not in (None, "") else None
+            except (TypeError, ValueError):
+                price = None
+            img = o.get("image")
+            img = img[0] if isinstance(img, list) and img else img
+            img = img.get("url") if isinstance(img, dict) else img
+            end = _local_dt(o["endDate"])[1] if o.get("endDate") else None
+            slug = url.rstrip("/").rsplit("/", 1)[-1]
+            events.append(VenueEvent(
+                source="venue_hameretz2",
+                source_id=f"hameretz2-{slug}-{d.isoformat()}-{t.replace(':', '')}",
+                title=name or slug,
+                venue_name=cfg["label"], neighborhood=cfg["neighborhood"],
+                category=cat[0], subcategory=cat[1],
+                event_date=d, start_time=t, end_time=end,
+                image_url=img, ticket_url=offers.get("url") or url, source_url=url,
+                price_min=price, price_max=None,
+                description=desc[:600],
+                tags=[],
+            ))
+        time.sleep(0.3)
 
-    # Open a second tab for ticket detail pages
-    ticket_page = page.context.new_page()
+    # Festival lineups list repeat sessions the /e/ pages don't.
+    have = {(_h2_key(e.title), e.event_date, e.start_time) for e in events}
+    try:
+        fests = s.get(f"{base}/wp-json/hm2/v1/festivals", timeout=20).json()
+        fests = fests.get("festivals", fests) if isinstance(fests, dict) else fests
+        for f in fests or []:
+            if not isinstance(f, dict) or f.get("state") != "live":
+                continue
+            members = s.get(f"{base}/wp-json/hm2/v1/festivals/events",
+                            params={"slug": f["slug"]}, timeout=20).json().get("members") or []
+            for m in members:
+                if not m.get("start"):
+                    continue
+                d, t = date.fromisoformat(m["start"][:10]), m["start"][11:16]
+                name = html.unescape(m.get("name") or "").strip()
+                if d < today or (_h2_key(name), d, t) in have:
+                    continue
+                have.add((_h2_key(name), d, t))
+                cat = dept_by_id.get(m.get("product_id")) or dept.get(_h2_key(name)) or ("music", "live")
+                events.append(VenueEvent(
+                    source="venue_hameretz2",
+                    source_id=f"hameretz2-{m.get('event_code') or _h2_key(name)}-{d.isoformat()}-{t.replace(':', '')}",
+                    title=name, venue_name=cfg["label"], neighborhood=cfg["neighborhood"],
+                    category=cat[0], subcategory=cat[1],
+                    event_date=d, start_time=t, end_time=None,
+                    image_url=None, ticket_url=f"{base}/special/{f.get('path') or 'festival2'}/",
+                    source_url=f"{base}/special/{f.get('path') or 'festival2'}/",
+                    tags=[f.get("tag") or f.get("name") or "Festival"],
+                ))
+    except Exception as e:
+        log.warning(f"Hameretz 2 festivals: {e}")
 
-    for item in items:
-        href = item.get("href", "")
-        lines = item.get("lines", [])
-        if not lines: continue
-
-        # Extract ticket ID as source_id
-        m_id = re.search(r"/event/(\d+)", href)
-        source_id = m_id.group(1) if m_id else _slugify(lines[0] if lines else "")
-        if source_id in seen: continue
-        seen.add(source_id)
-
-        # Date: look for DD.MM pattern
-        ev_date, title, description = None, "", ""
-        for i, line in enumerate(lines):
-            m_date = re.search(r"(\d{1,2})\.(\d{2})", line)
-            if m_date and not ev_date:
-                day, month = int(m_date.group(1)), int(m_date.group(2))
-                year = date.today().year
-                if month < date.today().month - 1:
-                    year += 1
-                try:
-                    ev_date = date(year, month, day)
-                    for j in range(i + 1, min(i + 4, len(lines))):
-                        if lines[j] and not re.search(r"^\d{1,2}\.\d{2}", lines[j]):
-                            title = lines[j]
-                            desc_parts = [l for l in lines[j+1:j+3] if l and len(l) > 5]
-                            description = " ".join(desc_parts)[:300]
-                            break
-                except ValueError:
-                    pass
-
-        if not ev_date or not title: continue
-
-        # Fetch ticket page for time + price
-        start_time, price_min, price_max = _fetch_ticket_details(ticket_page, href)
-
-        # Category inference from title + description
-        combined = f"{title} {description}"
-        if FILM_KEYWORDS.search(combined):
-            category, subcategory = "cultural", "film"
-        elif STANDUP_KEYWORDS.search(combined):
-            category, subcategory = "standup", "standup"
-        elif CLASSICAL_KEYWORDS.search(combined):
-            category, subcategory = "music", "classical"
-        else:
-            category, subcategory = "music", "live"
-
-        categories = _derive_categories(category, subcategory)
-
-        events.append(VenueEvent(
-            source="venue_hameretz2",
-            source_id=source_id,
-            title=title,
-            venue_name=cfg["label"],
-            neighborhood=cfg["neighborhood"],
-            category=category,
-            subcategory=subcategory,
-            event_date=ev_date,
-            start_time=start_time,
-            end_time=None,
-            image_url=item.get("img"),
-            ticket_url=href,
-            source_url=href,
-            description=description,
-            price_min=price_min,
-            price_max=price_max,
-            tags=[subcategory.title()] if subcategory not in ("general", "live") else ["Live Music"],
-        ))
-
-    ticket_page.close()
     log.info(f"Hameretz 2: {len(events)} events parsed")
     return events
 
 
-# ── Playwright runner ────────────────────────────────────────────────────────
+# ── Beit Radical + HaMartef (WooCommerce) ────────────────────────────────────
+# Events are WooCommerce products. The /calendar/ cards carry date + time and
+# the product categories (basement = HaMartef, auditorium = main hall); the
+# public Store API adds price and image.
 
-def _scrape_beit_radical(page, cfg) -> list[VenueEvent]:
-    log.info("Beit Radical: loading events listing...")
-    page.goto(cfg["events_url"], timeout=20000, wait_until="domcontentloaded")
-    time.sleep(2)
+_RADICAL_TYPE = [
+    ("party",          ("music",    "dj-set")),
+    ("concert",        ("music",    "live")),
+    ("film-screening", ("cultural", "film")),
+    ("workshop",       ("cultural", "general")),
+    ("lecture",        ("cultural", "talk")),
+    ("speaker-panel",  ("cultural", "talk")),
+    ("book-club",      ("cultural", "talk")),
+    ("social-evening", ("cultural", "meetup")),
+]
 
-    # Collect all unique event slugs
-    links = page.eval_on_selector_all(
-        "a[href*='/events/']",
-        "els => [...new Set(els.map(e => e.href))].filter(h => h.split('/').filter(Boolean).length >= 4)"
-    )
-    log.info(f"Beit Radical: {len(links)} event links found")
 
-    FILM_KW     = re.compile(r"סרט|הקרנה|film|cinema|🎬", re.I)
-    STANDUP_KW  = re.compile(r"סטנד.?אפ|stand.?up|comedy|קומדי", re.I)
-    CLASSICAL_KW= re.compile(r"קלאסי|orchestra|symphon|quartet", re.I)
-    MUSIC_KW    = re.compile(r"מופע|הופעה|להקה|לייב|concert|live", re.I)
+def _scrape_beit_radical(cfg) -> list[VenueEvent]:
+    import html, requests
+    s = requests.Session(); s.headers.update(_UA)
+    base = cfg["url"].rstrip("/")
 
-    events = []
-    seen = set()
-    detail_page = page.context.new_page()
-
-    for href in links:
-        slug = href.rstrip("/").rsplit("/", 1)[-1]
-        if slug in seen or slug in ("events",): continue
-        seen.add(slug)
-
+    cards = {}
+    for path in ("calendar/", "calendar/hamartef/", "calendar/auditorium/"):
         try:
-            detail_page.goto(href, timeout=15000, wait_until="domcontentloaded")
-            time.sleep(1)
-            txt = detail_page.inner_text("body")
-            lines = [l.strip() for l in txt.split('\n') if l.strip()]
-            title = detail_page.title().replace(" - רדיקל","").replace(" | Radical","").strip()
-            if not title: continue
-
-            # Date: "ראשון, 14/06/2026" or "שני | 15.06 | 19:00"
-            ev_date, start_time, end_time = None, None, None
-            for l in lines:
-                m = re.search(r"(\d{1,2})[./](\d{2})[./](\d{4})", l)
-                if m:
-                    d, mo, yr = int(m.group(1)), int(m.group(2)), int(m.group(3))
-                    try: ev_date = date(yr, mo, d)
-                    except ValueError: pass
-                elif not ev_date:
-                    m2 = re.search(r"(\d{1,2})\.(\d{2})\b", l)
-                    if m2:
-                        d, mo = int(m2.group(1)), int(m2.group(2))
-                        yr = date.today().year
-                        if mo < date.today().month - 1: yr += 1
-                        try: ev_date = date(yr, mo, d)
-                        except ValueError: pass
-                if ev_date: break
-
-            # Time: "התחלה: 20:00" or "| 19:00"
-            for l in lines:
-                m = re.search(r"(?:התחלה|לייב|Begin)[:\s]*(\d{1,2}:\d{2})", l)
-                if m: start_time = m.group(1); break
-                m2 = re.search(r"\|\s*(\d{1,2}:\d{2})\b", l)
-                if m2: start_time = m2.group(1); break
-
-            # Price
-            price_min, price_max = None, None
-            for l in lines:
-                if "מחיר" in l or "₪" in l:
-                    pm, px = _parse_price(l)
-                    if pm is not None:
-                        price_min, price_max = pm, px
-                        break
-
-            if not ev_date: continue
-
-            # Category inference
-            combined = f"{title} {' '.join(lines[:20])}"
-            if STANDUP_KW.search(combined):
-                category, subcategory = "standup", "standup"
-            elif FILM_KW.search(combined):
-                category, subcategory = "cultural", "film"
-            elif CLASSICAL_KW.search(combined):
-                category, subcategory = "music", "classical"
-            elif MUSIC_KW.search(combined):
-                category, subcategory = "music", "live"
-            else:
-                category, subcategory = "cultural", "talk"
-
-            # Description: longest paragraph-like line
-            desc = next((l for l in lines if len(l) > 80), "")[:400]
-
-            events.append(VenueEvent(
-                source="venue_beit_radical",
-                source_id=slug,
-                title=title,
-                venue_name=cfg["label"],
-                neighborhood=cfg["neighborhood"],
-                category=category,
-                subcategory=subcategory,
-                event_date=ev_date,
-                start_time=start_time,
-                end_time=end_time,
-                image_url=None,
-                ticket_url=href,
-                source_url=href,
-                description=desc,
-                price_min=price_min,
-                price_max=price_max,
-                tags=[],
-            ))
-            time.sleep(0.5)
+            t = s.get(f"{base}/{path}", timeout=25).text
         except Exception as e:
-            log.debug(f"Beit Radical {href}: {e}")
+            log.warning(f"Radical /{path}: {e}")
+            continue
+        for item in re.split(r'(?=<div data-elementor-type="loop-item")', t)[1:]:
+            pid = re.search(r"e-loop-item-(\d+)", item)
+            href = re.search(r'href="(https://radical\.org\.il/product/[^"]+)"', item)
+            title = re.search(r"<h3[^>]*>(.*?)</h3>", item, re.S)
+            when = re.search(r"(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\s*<", item)
+            hhmm = re.search(r">\s*(\d{1,2}:\d{2})\s*<", item)
+            if not (pid and href and title and when):
+                continue
+            cats = set(re.findall(r"product_cat-([\w-]+)", item[:2000]))
+            cards[pid.group(1)] = dict(
+                url=href.group(1), cats=cats,
+                title=html.unescape(re.sub(r"<[^>]+>", "", title.group(1))).strip(),
+                day=int(when.group(1)), month=int(when.group(2)),
+                year=int(when.group(3)) if when.group(3) else None,
+                time=hhmm.group(1).zfill(5) if hhmm else None,
+            )
+    log.info(f"Radical: {len(cards)} calendar cards")
 
-    detail_page.close()
-    log.info(f"Beit Radical: {len(events)} events parsed")
+    store = {}
+    try:
+        for p in range(1, 6):
+            r = s.get(f"{base}/wp-json/wc/store/v1/products",
+                      params={"per_page": 100, "page": p, "category": "events"}, timeout=25)
+            batch = r.json() if r.ok else []
+            for prod in batch:
+                store[str(prod["id"])] = prod
+            if len(batch) < 100:
+                break
+    except Exception as e:
+        log.warning(f"Radical store API: {e}")
+
+    today, events = date.today(), []
+    for pid, c in cards.items():
+        year = c["year"] or today.year
+        if year < 100: year += 2000
+        try:
+            d = date(year, c["month"], c["day"])
+        except ValueError:
+            continue
+        if not c["year"] and d < today - timedelta(days=30):
+            d = date(year + 1, c["month"], c["day"])
+        if d < today:
+            continue
+        category, subcategory = cfg["category"], cfg["subcategory"]
+        for key, cat in _RADICAL_TYPE:
+            if any(x == key or x.startswith(key + "-") for x in c["cats"]):
+                category, subcategory = cat
+                break
+        basement = "basement" in c["cats"]
+        prod = store.get(pid) or {}
+        pr = (prod.get("prices") or {})
+        rng = pr.get("price_range") or {}
+        def _p(v):
+            try: return int(float(v)) if v not in (None, "") else None
+            except (TypeError, ValueError): return None
+        pmin = _p(rng.get("min_amount")) if rng else _p(pr.get("price"))
+        pmax = _p(rng.get("max_amount")) if rng else None
+        imgs = prod.get("images") or []
+        desc = re.sub(r"<[^>]+>", " ", html.unescape(prod.get("short_description") or prod.get("description") or ""))
+        events.append(VenueEvent(
+            source="venue_beit_radical",
+            source_id=f"radical-{pid}-{d.isoformat()}",
+            title=c["title"],
+            venue_name="Radical – HaMartef" if basement else cfg["label"],
+            neighborhood=cfg["neighborhood"],
+            category=category, subcategory=subcategory,
+            event_date=d, start_time=c["time"], end_time=None,
+            image_url=imgs[0]["src"] if imgs else None,
+            ticket_url=c["url"], source_url=c["url"],
+            price_min=pmin, price_max=pmax if pmax and pmax != pmin else None,
+            description=re.sub(r"\s+", " ", desc).strip()[:600],
+            tags=["HaMartef"] if basement else [],
+        ))
+    log.info(f"Radical: {len(events)} events parsed "
+             f"({sum(e.venue_name != cfg['label'] for e in events)} in HaMartef)")
     return events
 
+
+# ── partiq.co brands (Audiophil) ─────────────────────────────────────────────
+
+def _scrape_partiq(cfg, vid) -> list[VenueEvent]:
+    import html, requests
+    from zoneinfo import ZoneInfo
+    s = requests.Session()
+    s.headers.update({**_UA, "Origin": "https://partiq.co", "Referer": "https://partiq.co/"})
+    api = "https://api.partiq.co/api/brands"
+    try:
+        bid = s.get(f"{api}/slug/{cfg['partiq_brand']}", timeout=20).json()["brand"]["id"]
+    except Exception as e:
+        log.warning(f"{cfg['label']}: partiq brand lookup failed: {e}")
+        return []
+    parties, page = [], 1
+    while page <= 10:
+        try:
+            d = s.get(f"{api}/{bid}/parties/published", params={"page": page}, timeout=20).json()["data"]
+        except Exception as e:
+            log.warning(f"{cfg['label']}: partiq page {page}: {e}")
+            break
+        parties += d.get("parties") or []
+        pg = d.get("pagination") or {}
+        if not pg or page >= (pg.get("totalPages") or pg.get("total_pages") or 1):
+            break
+        page += 1
+
+    tz, today, events = ZoneInfo("Asia/Jerusalem"), date.today(), []
+    for p in parties:
+        if not p.get("event_date"):
+            continue
+        start = datetime.fromisoformat(p["event_date"].replace("Z", "+00:00")).astimezone(tz)
+        if start.date() < today:
+            continue
+        end = (datetime.fromisoformat(p["end_date"].replace("Z", "+00:00")).astimezone(tz).strftime("%H:%M")
+               if p.get("end_date") else None)
+        pr = p.get("ticket_price_range") or {}
+        nums = sorted(int(float(v)) for v in (pr.values() if isinstance(pr, dict) else [])
+                      if isinstance(v, (int, float, str)) and re.fullmatch(r"\d+(\.\d+)?", str(v)))
+        url = f"https://partiq.co/e/{p.get('slug_id') or p['id']}"
+        desc = re.sub(r"<[^>]+>", " ", html.unescape(p.get("description") or ""))
+        events.append(VenueEvent(
+            source=f"venue_{vid}", source_id=f"{vid}-{p['id']}",
+            title=html.unescape(p.get("name") or "").strip(),
+            venue_name=cfg["label"], neighborhood=cfg["neighborhood"],
+            category=cfg["category"], subcategory=cfg["subcategory"],
+            event_date=start.date(), start_time=start.strftime("%H:%M"), end_time=end,
+            image_url=p.get("cover_image_url"), ticket_url=url, source_url=url,
+            price_min=nums[0] if nums else None,
+            price_max=nums[-1] if len(nums) > 1 else None,
+            description=re.sub(r"\s+", " ", desc).strip()[:600],
+            tags=["Party"],
+        ))
+    log.info(f"{cfg['label']}: {len(events)} events parsed")
+    return events
 
 # ── Ozen Bar scraper (static HTML) ──────────────────────────────────────────
 
@@ -1116,8 +1175,6 @@ def _scrape_tmuna(page, cfg) -> list[VenueEvent]:
 PW_SCRAPERS = {
     "barby":        _scrape_barby,
     "levontin7":    _scrape_levontin7,
-    "hameretz2":    _scrape_hameretz2,
-    "beit_radical": _scrape_beit_radical,
     "tmuna":        _scrape_tmuna,
 }
 
@@ -1211,6 +1268,9 @@ def scrape_all_venues(venue_filter=None) -> list[VenueEvent]:
         "ozen":     _scrape_ozen,
         "teder":    _scrape_teder,
         "gagarin":  lambda cfg: _scrape_tribe(cfg, "gagarin"),
+        "hameretz2":    _scrape_hameretz2,
+        "beit_radical": _scrape_beit_radical,
+        "audiophil":    lambda cfg: _scrape_partiq(cfg, "audiophil"),
     }
     for vid in targets:
         if VENUES[vid]["strategy"] != "html": continue

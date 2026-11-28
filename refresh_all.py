@@ -45,8 +45,9 @@ SOURCES = [
     {"id": "facebook",        "label": "Facebook Pages",  "browser": False},
     {"id": "venue_barby",        "label": "Barby",        "browser": True, "venue": "barby"},
     {"id": "venue_levontin7",    "label": "Levontin 7",   "browser": True, "venue": "levontin7"},
-    {"id": "venue_hameretz2",    "label": "Hameretz 2",   "browser": True, "venue": "hameretz2"},
-    {"id": "venue_beit_radical", "label": "Beit Radical", "browser": True, "venue": "beit_radical"},
+    {"id": "venue_hameretz2",    "label": "Hameretz 2",   "browser": False, "venue": "hameretz2"},
+    {"id": "venue_beit_radical", "label": "Radical + HaMartef", "browser": False, "venue": "beit_radical"},
+    {"id": "venue_audiophil",    "label": "Audiophil",    "browser": False, "venue": "audiophil"},
     {"id": "venue_tmuna",        "label": "Tmuna Theater","browser": True, "venue": "tmuna"},
     {"id": "entrio",             "label": "Entrio",       "browser": True},
 ]
