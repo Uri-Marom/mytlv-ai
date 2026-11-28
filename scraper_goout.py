@@ -37,6 +37,7 @@ HEADERS  = {
     "Content-Type": "application/json",
     "Origin": "https://www.go-out.co",
     "Referer": "https://www.go-out.co/tickets/nightlife",
+    "x-client-country": "IL",   # else results follow the caller's IP country
 }
 
 TLV_RE = re.compile(r"tel[\s-]?aviv|תל[\s-]?אביב|יפו|jaffa|yafo", re.I)
