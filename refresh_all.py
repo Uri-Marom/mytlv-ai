@@ -338,6 +338,14 @@ def run(conn, run_id=None, only=None, http_only=False, budget=None, trigger="cli
         conn.rollback()
         log.warning(f"category rules failed: {e}")
 
+    # Hide the same night listed by several sources/promoters — see dedupe.py.
+    try:
+        from dedupe import dedupe
+        dedupe(conn)
+    except Exception as e:
+        conn.rollback()
+        log.warning(f"dedupe failed: {e}")
+
     failed = [s for s in steps if s["status"] == "error"]
     save_progress(conn, run_id, steps,
                   status="done", current=None, finished=True,

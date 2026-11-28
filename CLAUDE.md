@@ -22,6 +22,7 @@ tlv-events/
 ├── scraper_bandsintown.py # Bandsintown scraper
 ├── scraper_goout.py     # go-out.co JSON API — parties/clubs (Moonchild, Jimmy Who, Art Club…)
 ├── scraper_tickchak.py  # Tickchak LIVE — shows from most Israeli box offices (Zappa, Shablul…)
+├── dedupe.py            # Marks duplicate events (duplicate_of) after each refresh
 ├── venues.py            # Canonical venue registry: aliases → name, hood, style (kind/vibes/size)
 ├── seed_data.py         # 27 real TLV events seeded into SQLite
 ├── schema.sql           # Postgres schema (used when DATABASE_URL is set)
@@ -90,7 +91,11 @@ Required config:
 
 Every source's `venue_name` goes through `venues.canonical_venue()` in
 `refresh_all._norm`, so "מועדון הבארבי", "Barby" and "Kibbutz Galuyot Rd 52" all
-become `Barby` — api/events.js dedups on date + venue_name. Add a venue (or an
+become `Barby`. At the end of every refresh `dedupe.py` groups listings of the
+same night (same venue + close time, or a near-identical title when the venue
+differs or is missing) and sets `duplicate_of` on all but the best row;
+api/events.js serves only `duplicate_of IS NULL`. Inspect with
+`python dedupe.py --dry-run`. Add a venue (or an
 alias) to `venues.py` when a new raw name shows up. The scheduled run also
 re-enables the workflow, because GitHub disables cron workflows after 60 days
 without a commit.
