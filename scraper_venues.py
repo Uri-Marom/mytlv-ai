@@ -87,6 +87,16 @@ VENUES = {
         "subcategory":  "live",
         "strategy":     "html",
     },
+    "gagarin": {
+        # WordPress + The Events Calendar → public REST API, no HTML parsing.
+        "label":        "Gagarin",
+        "url":          "https://gagarin.co.il",
+        "events_url":   "https://gagarin.co.il/wp-json/tribe/events/v1/events",
+        "neighborhood": "Florentin",
+        "category":     "music",
+        "subcategory":  "dj-set",
+        "strategy":     "html",
+    },
     "tmuna": {
         # tmuna.co.il's hosting lapsed (dead domain); moved to tmu-na.org.il.
         "label":        "Tmuna Theater",
@@ -960,6 +970,57 @@ def _scrape_teder(cfg) -> list[VenueEvent]:
     return events
 
 
+# ── The Events Calendar (WordPress) REST API — Gagarin ───────────────────────
+
+def _scrape_tribe(cfg, vid) -> list[VenueEvent]:
+    import html, requests
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"}
+    events, url = [], cfg["events_url"]
+    params = {"per_page": 50, "start_date": date.today().isoformat()}
+    for _ in range(10):  # page cap
+        try:
+            r = requests.get(url, params=params, headers=headers, timeout=20)
+            r.raise_for_status()
+            j = r.json()
+        except Exception as e:
+            log.warning(f"{cfg['label']} API failed: {e}")
+            break
+        for e in j.get("events", []):
+            title = html.unescape(e.get("title") or "")
+            title = re.sub(r"^\s*\d{1,2}/\d{1,2}(?:/\d{2,4})?\s*[–-]\s*", "", title).strip()  # "03/12/26 – "
+            start = e.get("start_date") or ""
+            if not title or len(start) < 16:
+                continue
+            img = e.get("image")
+            costs = [int(float(c)) for c in (e.get("cost_details") or {}).get("values") or []
+                     if re.fullmatch(r"\d+(\.\d+)?", str(c))]
+            desc = re.sub(r"<[^>]+>", " ", html.unescape(e.get("description") or ""))
+            events.append(VenueEvent(
+                source=f"venue_{vid}",
+                source_id=f"{vid}-{e['id']}",
+                title=title,
+                venue_name=cfg["label"],
+                neighborhood=cfg["neighborhood"],
+                category=cfg["category"],
+                subcategory=cfg["subcategory"],
+                event_date=date.fromisoformat(start[:10]),
+                start_time=start[11:16],
+                end_time=(e.get("end_date") or "")[11:16] or None,
+                image_url=img.get("url") if isinstance(img, dict) else None,
+                ticket_url=e.get("website") or e.get("url"),
+                source_url=e.get("url"),
+                price_min=min(costs) if costs else None,
+                price_max=max(costs) if len(costs) > 1 else None,
+                description=re.sub(r"\s+", " ", desc).strip()[:600],
+                tags=["Party"],
+            ))
+        url, params = j.get("next_rest_url"), None
+        if not url:
+            break
+    log.info(f"{cfg['label']}: {len(events)} events parsed")
+    return events
+
+
 # ── Tmuna Theater scraper (Playwright) ────────────────────────────────────────
 # New site is a legacy CMS: the homepage carousels list every upcoming show —
 # title, date(s), time and price — right there, no detail page visit needed.
@@ -1149,6 +1210,7 @@ def scrape_all_venues(venue_filter=None) -> list[VenueEvent]:
         "hangar11": _scrape_hangar11,
         "ozen":     _scrape_ozen,
         "teder":    _scrape_teder,
+        "gagarin":  lambda cfg: _scrape_tribe(cfg, "gagarin"),
     }
     for vid in targets:
         if VENUES[vid]["strategy"] != "html": continue

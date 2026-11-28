@@ -37,6 +37,7 @@ const SOURCE_META = {
   venue_ozen:           { label: "Ozen Bar",     color: "#fb923c" },
   venue_teder:          { label: "Teder.fm",     color: "#34d399" },
   venue_tmuna:          { label: "Tmuna",        color: "#c084fc" },
+  venue_gagarin:        { label: "Gagarin",      color: "#a3e635" },
   facebook:             { label: "Facebook",     color: "#1877F2" },
   goout:                { label: "go-out",       color: "#f43f5e" },
   tickchak:             { label: "Tickchak",     color: "#eab308" },

@@ -39,6 +39,7 @@ SOURCES = [
     {"id": "venue_hangar11",  "label": "Hangar 11",       "browser": False, "venue": "hangar11"},
     {"id": "venue_ozen",      "label": "Ozen Bar",        "browser": False, "venue": "ozen"},
     {"id": "venue_teder",     "label": "Teder",           "browser": False, "venue": "teder"},
+    {"id": "venue_gagarin",   "label": "Gagarin",         "browser": False, "venue": "gagarin"},
     {"id": "goout",           "label": "go-out (parties)", "browser": False},
     {"id": "tickchak",        "label": "Tickchak (shows)", "browser": False},
     {"id": "facebook",        "label": "Facebook Pages",  "browser": False},
