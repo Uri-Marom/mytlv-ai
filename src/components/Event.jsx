@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { useApp } from "../ctx.js";
+import { styleName, genreName } from "../lib/i18n.js";
+import { nightOf, fmt } from "../lib/dates.js";
+import { toggle, usePlaying } from "../lib/player.js";
+import Icon from "./Icon.jsx";
+
+export function price(ev, t) {
+  if (ev.tags?.includes("Sold Out")) return t.soldOut;
+  if (ev.price_min == null) return "";
+  if (ev.price_min === 0 && !ev.price_max) return t.free;
+  return ev.price_max && ev.price_max !== ev.price_min ? `₪${ev.price_min}–${ev.price_max}` : `₪${ev.price_min}`;
+}
+
+export function useReason(ev) {
+  const { scores, t, lang } = useApp();
+  const r = scores.get(ev.id)?.reason;
+  if (!r) return null;
+  const [k, arg] = r;
+  if (k === "style" || k === "fav") return null;      // the tag and the ★ already say it
+  return t.reason[k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : arg);
+}
+
+/** The flyer, or a typeset poster when there isn't one (or it fails to load). */
+export function Art({ ev, big }) {
+  const [bad, setBad] = useState(false);
+  if (ev.image && !bad)
+    return <img className="art" src={ev.image} alt="" loading="lazy" decoding="async" draggable="false"
+      referrerPolicy="no-referrer" onError={() => setBad(true)} />;
+  const n = ev.title.length;
+  return (
+    <div className={`art type ${n < 16 ? "t-xl" : n < 32 ? "t-l" : n < 60 ? "t-m" : "t-s"} ${big ? "big" : ""}`} aria-hidden="true">
+      <b dir="auto">{ev.title}</b>
+      <i dir="auto">{ev.venue || ""}</i>
+    </div>
+  );
+}
+
+export function Listen({ ev, label }) {
+  const { t } = useApp();
+  const now = usePlaying();
+  const url = ev.artist?.preview;
+  if (!url) return null;
+  const on = now === url;
+  const text = on ? t.stop : t.listen(ev.artist.name);
+  return (
+    <button className={`listen ${on ? "on" : ""} ${label ? "wide" : ""}`} aria-label={text} title={text}
+      onClick={e => { e.stopPropagation(); toggle(url); }}>
+      <Icon n={on ? "stop" : "play"} size={16} />{label && <span>{text}</span>}
+    </button>
+  );
+}
+
+export function Heart({ ev }) {
+  const { prefs, act, t } = useApp();
+  const on = !!prefs.saved[ev.id];
+  return (
+    <button className={`iconbtn heart ${on ? "on" : ""}`} aria-pressed={on} aria-label={`${on ? t.saved : t.save}: ${ev.title}`}
+      onClick={e => { e.stopPropagation(); act(ev, "save"); }}>
+      <Icon n="heart" fill={on} />
+    </button>
+  );
+}
+
+/** Venue name, starred when you follow it. */
+export function Place({ ev }) {
+  const { prefs } = useApp();
+  return <bdi>{prefs.favs.includes(ev.venue) && <span className="star">★ </span>}{ev.venue || ev.hood || ""}</bdi>;
+}
+
+const when = (ev, lang, withDate) =>
+  [withDate && fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "short" }), ev.start].filter(Boolean).join(" · ");
+
+export function Poster({ ev, lead, wild, withDate }) {
+  const { open, act, t, lang } = useApp();
+  const reason = useReason(ev);
+  return (
+    <article className={`poster s-${ev.style} ${lead ? "lead" : ""}`}>
+      <button className="hit" onClick={() => open(ev)} aria-label={ev.title}><Art ev={ev} big={lead} /></button>
+      <div className="over">
+        <span className="tag">{wild ? t.wildcard : styleName(ev.style, lang)}</span>
+        <Listen ev={ev} />
+      </div>
+      <div className="cap" onClick={() => open(ev)}>
+        <p className="when"><b>{when(ev, lang, withDate)}</b><span>{price(ev, t)}</span></p>
+        <h3 dir="auto">{ev.title}</h3>
+        <p className="where"><Place ev={ev} /></p>
+        <div className="foot">
+          <span className="why">{!wild && reason && <bdi>{reason}</bdi>}</span>
+          <span className="acts">
+            <button className="iconbtn" aria-label={`${t.nope}: ${ev.title}`} title={t.nope}
+              onClick={e => { e.stopPropagation(); act(ev, "nope"); }}><Icon n="x" /></button>
+            <Heart ev={ev} />
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function Row({ ev, withDate }) {
+  const { open, t, lang } = useApp();
+  const p = price(ev, t);
+  return (
+    <li className={`row s-${ev.style}`}>
+      <button className="rowhit" onClick={() => open(ev)}>
+        <span className="time">
+          {withDate && <em>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "numeric" })}</em>}
+          {ev.start || "–"}
+        </span>
+        <span className="what">
+          <strong dir="auto">{ev.title}</strong>
+          <small><i className="dot" />{ev.venue || ev.hood ? <Place ev={ev} /> : styleName(ev.style, lang)}{p && <> · {p}</>}</small>
+        </span>
+      </button>
+      <Listen ev={ev} />
+      <Heart ev={ev} />
+    </li>
+  );
+}

@@ -18,22 +18,6 @@ const COOLDOWN_SEC = 120;   // min gap between runs
 const STALE_SEC    = 2400;  // a run still "running" after this is presumed dead
 const WORKFLOW     = "refresh.yml";
 
-// Mirrors SOURCES in refresh_all.py — used to seed the step list so the UI can
-// draw the full checklist before the workflow starts reporting.
-const SOURCES = [
-  { id: "secret_tel_aviv",   label: "Secret Tel Aviv" },
-  { id: "venue_hangar11",    label: "Hangar 11" },
-  { id: "venue_ozen",        label: "Ozen Bar" },
-  { id: "venue_teder",       label: "Teder" },
-  { id: "facebook",          label: "Facebook Pages" },
-  { id: "venue_barby",       label: "Barby" },
-  { id: "venue_levontin7",   label: "Levontin 7" },
-  { id: "venue_hameretz2",   label: "Hameretz 2" },
-  { id: "venue_beit_radical",label: "Beit Radical" },
-  { id: "venue_tmuna",       label: "Tmuna Theater" },
-  { id: "entrio",            label: "Entrio" },
-];
-
 async function ensureSchema(sql) {
   await sql`
     CREATE TABLE IF NOT EXISTS refresh_runs (
@@ -63,6 +47,7 @@ function shape(row) {
     error = error || "refresh timed out";
   }
 
+  const total = row.total_steps || (row.steps || []).length;
   return {
     run_id: row.id,
     status,
@@ -70,9 +55,9 @@ function shape(row) {
     trigger: row.trigger,
     started_at: row.started_at,
     finished_at: row.finished_at,
-    total_steps: row.total_steps,
+    total_steps: total,
     done_steps: row.done_steps,
-    pct: row.total_steps ? Math.round((100 * row.done_steps) / row.total_steps) : 0,
+    pct: total ? Math.round((100 * row.done_steps) / total) : 0,
     events_upserted: row.events_upserted,
     current_label: row.current_label,
     steps: row.steps || [],
@@ -162,10 +147,10 @@ export default async function handler(req, res) {
       }
     }
 
-    const steps = SOURCES.map(s => ({ ...s, status: "pending", count: 0, note: null }));
+    // refresh_all.py fills in the step list when it starts.
     const [created] = await sql`
       INSERT INTO refresh_runs (status, trigger, mode, total_steps, steps)
-      VALUES ('queued', 'app', 'github', ${steps.length}, ${JSON.stringify(steps)}::jsonb)
+      VALUES ('queued', 'app', 'github', 0, '[]'::jsonb)
       RETURNING id`;
     const runId = created.id;
 

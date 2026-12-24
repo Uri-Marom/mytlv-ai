@@ -122,6 +122,11 @@ def _detail(sess, url_id):
 
 
 def _prices(detail):
+    # Since Dec 2026 the page carries one untitled ₪200 ticket for every event,
+    # whatever it really costs. An unknown price beats a made-up one.
+    tickets = detail.get("Tickets") or []
+    if len(tickets) == 1 and not tickets[0].get("Title") and tickets[0].get("Price") == 200:
+        return None, None
     ps = sorted({int(round(float(t["Price"]))) for t in detail.get("Tickets") or []
                  if t.get("Active", True) and t.get("Price") not in (None, "")})
     ps = [p for p in ps if p >= 0]

@@ -1,0 +1,206 @@
+// The taste model. Small, explainable, and entirely on the device.
+//
+// What you tell it: styles you love / never want, favourite and hidden venues.
+// What it learns:   every ♥, ✕, swipe and ticket click leaves a signal carrying
+//                   the event's features (venue, style, genre, artist, words,
+//                   tags). Signals fade over months, and outlive the event.
+import { nightOf, sortTime } from "./dates.js";
+
+export const STYLES = ["indie", "underground", "jazz", "bars", "concerts", "mainstream",
+                       "standup", "stage", "dance", "film", "talks"];
+
+export const DEFAULT_TASTE = {
+  love:   ["indie", "underground", "jazz"],
+  never:  [],
+  favs:   ["Hameretz 2", "Radical – HaMartef", "Jazz Kissa", "Audiophil", "Collabo", "Teder", "Rafi"],
+  hidden: [],
+  cap: 8,
+};
+
+/** How strongly each action counts. */
+export const ACTION = { save: 1.5, like: 1, open: 0.35, nope: -1 };
+
+// ── Features ─────────────────────────────────────────────────────────────────
+
+const STOP = new Set((
+  "the and with for live show party night tel aviv tlv presents special edition album release new year eve " +
+  "festival club sunday monday tuesday wednesday thursday friday saturday band music concert tour vol " +
+  "של עם את על לא זה מופע הופעה בהופעה מסיבת מסיבה ערב השקת אלבום חדש להקה תל אביב סטנדאפ סטנד אפ " +
+  "פסטיבל מארח מארחת מארחים אורחים שישי שבת חמישי ראשון שני שלישי רביעי חגיגת שירי שנה").split(" "));
+
+export const words = title => [...new Set((title || "").toLowerCase()
+  .replace(/[^a-z֐-׿]+/g, " ").split(" ")
+  .filter(w => w.length >= 3 && !STOP.has(w)))].slice(0, 8);
+
+const FAMILIES = [
+  ["metal", /metal|hardcore/i], ["punk", /punk/i],
+  ["indie", /indie|alternative|shoegaze|grunge|psychedel|post-/i],
+  ["jazz", /jazz|bebop|bop/i], ["soul", /soul|r&b|funk|blues|gospel/i],
+  ["hiphop", /hip-?hop|rap/i],
+  ["electronic", /electro|house|techno|trance|dance|ambient|dub|downtempo|breakbeat|garage/i],
+  ["songwriter", /songwriter|folk|acoustic/i], ["rock", /rock/i],
+  ["classical", /classical|opera|orchestr|chamber/i],
+  ["world", /world|afro|latin|reggae|arab|israeli|mizrahi|mediterr|klezmer|brazil|balkan/i],
+  ["pop", /pop|vocal|soundtrack/i],
+];
+export const genreFamily = g => (g && FAMILIES.find(([, rx]) => rx.test(g))?.[0]) || null;
+
+// Which genres a love for a style implies, before anything is learned. It
+// separates a punk band from a pop star on the same Barby stage.
+const PRIOR = {
+  indie:       { indie: 1.5, punk: 1.5, songwriter: 1, rock: 0.5, metal: 0.5, electronic: 1, soul: 0.5, pop: -1.5 },
+  jazz:        { jazz: 3, soul: 1.5, world: 0.5 },
+  underground: { electronic: 2 },
+  concerts:    { pop: 1.5, rock: 1 },
+};
+
+export const seriesKey = ev => `${(ev.title || "").toLowerCase().replace(/[^a-z0-9֐-׿]+/g, "")}|${ev.venue || ""}`;
+
+export function signalOf(ev, action, now = Date.now()) {
+  return { v: ACTION[action], a: action, t: now, title: ev.title, venue: ev.venue, style: ev.style,
+           genre: genreFamily(ev.artist?.genre), artist: ev.artist?.name || null,
+           tags: ev.tags || [], words: words(ev.title), series: seriesKey(ev) };
+}
+
+// ── Model ────────────────────────────────────────────────────────────────────
+
+const HALF_LIFE = 150 * 864e5;
+const STRENGTH = { venue: 5, style: 3, genre: 3.5, artist: 7, tag: 1.5, word: 3 };
+const MULTI_TAGS = new Set(["Party", "Live Music", "Film", "Talk", "Theater", "Dance", "Stand Up", "Jazz", "Sold Out"]);
+
+export function buildModel(prefs, now = Date.now()) {
+  const sums = { venue: {}, style: {}, genre: {}, artist: {}, tag: {}, word: {} };
+  const add = (k, key, v) => { if (key) sums[k][key] = (sums[k][key] || 0) + v; };
+  const noped = new Set();
+  for (const s of Object.values(prefs.signals || {})) {
+    const v = s.v * 0.5 ** ((now - s.t) / HALF_LIFE);
+    add("venue", s.venue, v); add("style", s.style, v);
+    add("genre", s.genre, v); add("artist", s.artist, v);
+    for (const t of s.tags || []) if (!MULTI_TAGS.has(t)) add("tag", t, v);
+    for (const w of s.words || []) add("word", w, v);
+    if (s.v < 0 && s.series) noped.add(s.series);
+  }
+  return {
+    sums, noped,
+    love: new Set(prefs.love), never: new Set(prefs.never),
+    favs: new Set(prefs.favs), hidden: new Set(prefs.hidden),
+  };
+}
+
+// Saturating: the first few signals matter most, and nothing runs away.
+const weight = (m, k, key) => STRENGTH[k] * Math.tanh((m.sums[k][key] || 0) / 2);
+const sumCapped = (xs, cap) => Math.max(-cap, Math.min(cap, xs.reduce((a, b) => a + b, 0)));
+
+/** → { score, reason: [key, arg] | null }. A score over PICK makes it a pick. */
+export const PICK = 1;
+
+export function score(ev, m, series = 1) {
+  if (ev.mine) return { score: 50, reason: ["mine"] };
+  if (m.hidden.has(ev.venue) || m.never.has(ev.style) || m.noped.has(seriesKey(ev)))
+    return { score: -99, reason: null };
+
+  const loved = m.love.has(ev.style), fav = m.favs.has(ev.venue);
+  const genre = genreFamily(ev.artist?.genre);
+  const prior = genre ? sumCapped([...m.love].map(s => PRIOR[s]?.[genre] || 0), 3) : 0;
+
+  const venueW  = weight(m, "venue", ev.venue);
+  const styleW  = weight(m, "style", ev.style);
+  const genreW  = genre ? weight(m, "genre", genre) : 0;
+  const artistW = weight(m, "artist", ev.artist?.name);
+  const ws      = words(ev.title).map(w => [w, weight(m, "word", w)]);
+  const wordW   = sumCapped(ws.map(x => x[1]), 4);
+  const tagW    = sumCapped((ev.tags || []).map(t => weight(m, "tag", t)), 2);
+
+  let s = (loved ? 4 : -2) + (fav ? 6 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
+  s += (ev.image ? 0.3 : 0) + (ev.artist?.preview ? 0.2 : 0);
+  // Fear of missing out: one night only beats something that runs all month.
+  s += series === 1 ? 0.6 : -Math.min(1.5, series * 0.15);
+  if ((ev.tags || []).includes("Sold Out")) s -= 4;
+
+  const topWord = ws.sort((a, b) => b[1] - a[1])[0];
+  const reason =
+    artistW > 1         ? ["artist", ev.artist.name] :
+    fav                 ? ["fav", ev.venue] :
+    topWord?.[1] > 1    ? ["word", topWord[0]] :
+    venueW > 1          ? ["venue", ev.venue] :
+    genreW > 1 || prior >= 1 ? ["genre", genre] :
+    loved || styleW > 0 ? ["style", ev.style] : null;
+  return { score: s, reason };
+}
+
+/** Best `cap` picks, without letting one venue or style take over the list. */
+export function pickTop(events, scores, cap) {
+  const pool = events.filter(e => scores.get(e.id).score > PICK);
+  const out = [], nStyle = {}, nVenue = {}, seen = new Set();
+  while (out.length < cap && pool.length) {
+    let bi = -1, bs = -Infinity;
+    pool.forEach((e, i) => {
+      const s = scores.get(e.id).score - 0.9 * (nStyle[e.style] || 0) - 2 * (nVenue[e.venue] || 0);
+      if (s > bs) { bs = s; bi = i; }
+    });
+    const [e] = pool.splice(bi, 1);
+    const k = seriesKey(e);
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(e);
+    nStyle[e.style] = (nStyle[e.style] || 0) + 1;
+    if (e.venue) nVenue[e.venue] = (nVenue[e.venue] || 0) + 1;
+  }
+  return out;
+}
+
+const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+
+/** One thing a day from outside your usual, so taste can grow. */
+export function wildcard(events, scores, picks, m, seed) {
+  const taken = new Set(picks.map(e => e.id)), styles = new Set(picks.map(e => e.style));
+  const pool = events.filter(e => {
+    const s = scores.get(e.id).score;
+    return !taken.has(e.id) && e.image && s > -5 && s <= PICK && !m.love.has(e.style)
+      && !styles.has(e.style) && e.style !== "mainstream" && !e.tags.includes("Sold Out");
+  });
+  const order = e => (["stage", "dance", "film", "talks"].includes(e.style) ? 0 : 1e10) + hash(seed + e.id);
+  return pool.sort((a, b) => order(a) - order(b))[0] || null;
+}
+
+/** Cards for the swipe deck: varied, and weighted to what we know least about. */
+export function deck(events, m, signals, n = 20, seed = "") {
+  const seenSeries = new Set(Object.values(signals).map(s => s.series));
+  const known = (k, key) => Math.min(1, Math.abs(m.sums[k][key] || 0) / 2);
+  const uniq = new Map();
+  for (const e of events) {
+    const k = seriesKey(e);
+    if (seenSeries.has(k) || uniq.has(k) || m.never.has(e.style) || m.hidden.has(e.venue) || e.mine) continue;
+    const unsure = 2 - known("venue", e.venue) - known("style", e.style);
+    const like = m.love.has(e.style) ? 1.2 : m.favs.has(e.venue) ? 1 : 0;
+    uniq.set(k, { e, s: unsure + like + (e.image ? 0.8 : 0) + (e.artist?.preview ? 1 : 0) + (hash(seed + k) % 100) / 60 });
+  }
+  const pool = [...uniq.values()], out = [], nS = {}, nV = {};
+  while (out.length < n && pool.length) {
+    let bi = 0, bs = -Infinity;
+    pool.forEach((x, i) => {
+      const s = x.s - 0.7 * (nS[x.e.style] || 0) - 1.2 * (nV[x.e.venue] || 0);
+      if (s > bs) { bs = s; bi = i; }
+    });
+    const [{ e }] = pool.splice(bi, 1);
+    nS[e.style] = (nS[e.style] || 0) + 1; nV[e.venue] = (nV[e.venue] || 0) + 1;
+    out.push(e);
+  }
+  return out;
+}
+
+/** What it has learned, strongest first — shown in Mine so it can be corrected. */
+export function learned(m, min = 0.4) {
+  const out = [];
+  for (const k of ["artist", "venue", "genre", "style", "tag"])
+    for (const [key, v] of Object.entries(m.sums[k]))
+      if (Math.abs(v) >= min) out.push({ kind: k, key, v });
+  return out.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+}
+
+/** Group by night, sorted by time. */
+export function byNight(events) {
+  const out = {};
+  for (const e of events) (out[nightOf(e)] ||= []).push(e);
+  for (const l of Object.values(out)) l.sort((a, b) => (sortTime(a) < sortTime(b) ? -1 : 1));
+  return out;
+}

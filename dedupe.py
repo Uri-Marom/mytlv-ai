@@ -85,6 +85,12 @@ def shares_word(a, b):
     return bool(wa & wb)
 
 
+# Several halls run at the same hour here, so a Hebrew and an English title at
+# the same time are more likely two events than one.
+MULTI_HALL = {"tel aviv cinematheque", "suzanne dellal", "tzavta", "beit zioni america",
+              "heichal hatarbut", "tel aviv museum of art", "expo tel aviv"}
+
+
 def titles_conflict(a, b):
     """Same language, clearly different names → two different events, even at
     the same venue and time (multi-hall venues, two parties in two rooms)."""
@@ -149,6 +155,8 @@ def is_duplicate(a, b):
     if va and va == vb:
         if cross:
             # doors vs. show time, or Hebrew vs. English title
+            if va in MULTI_HALL:
+                return (d is None or d <= 45) and (sim >= 0.5 or shares_word(a["title"], b["title"]))
             if (d is None or d <= 45) and not titles_conflict(a["title"], b["title"]):
                 return True
             # same show, bigger time gap (e.g. festival gates vs. show start)

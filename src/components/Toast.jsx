@@ -1,0 +1,12 @@
+import { useApp } from "../ctx.js";
+
+// Rendered inside the event sheet while it is open: a modal dialog makes
+// everything outside itself unclickable, Undo included.
+export default function Toast() {
+  const { msg, setMsg } = useApp();
+  if (!msg) return null;
+  return (
+    <div className="toast" role="status" key={msg.key}><bdi>{msg.text}</bdi>
+      {msg.actions?.map(a => <button key={a.label} onClick={() => { a.run(); setMsg(null); }}><bdi>{a.label}</bdi></button>)}</div>
+  );
+}

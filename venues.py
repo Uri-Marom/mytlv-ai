@@ -264,6 +264,12 @@ VENUES = [
     dict(name="Cameri Theatre", hood="City Center", kind="theatre_hall", size="large",
          vibes=["theatre", "seated"], ig=None,
          aliases=["cameri", "הקאמרי"]),
+    dict(name="Tel Aviv Cinematheque", hood="City Center", kind="cinema", size="mid",
+         vibes=["cinema", "arthouse"], ig="telavivcinematheque",
+         aliases=["cinematheque", "סינמטק"]),
+    dict(name="Suzanne Dellal", hood="Neve Tzedek", kind="theatre_hall", size="mid",
+         vibes=["dance", "seated"], ig="suzannedellalcentre",
+         aliases=["suzanne dellal", "סוזן דלל", "סוזאן דלל"]),
     dict(name="Beit Zioni America", hood="City Center", kind="theatre_hall", size="mid",
          vibes=["seated", "israeli"], ig=None,
          aliases=["beit zioni america", "בית ציוני אמריקה"]),
@@ -317,6 +323,7 @@ KIND_LABELS = {
     "comedy_club":      "Comedy club",
     "theatre_hall":     "Theatre / auditorium",
     "museum":           "Museum",
+    "cinema":           "Cinema",
     "community":        "Community centre",
 }
 

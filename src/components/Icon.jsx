@@ -1,0 +1,23 @@
+const P = {
+  heart: <path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3Z" />,
+  x: <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />,
+  play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
+  stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" />,
+  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></>,
+  days: <><rect x="3.5" y="5" width="17" height="15.5" /><path d="M3.5 10h17M8 2.5v4M16 2.5v4" /></>,
+  radar: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 12 18 6" /></>,
+  teach: <><rect x="7.5" y="4" width="12" height="16" transform="rotate(8 13 12)" /><path d="M5.5 7.5 3 18l5 1.5" /></>,
+  mine: <path d="M5.5 3.5h13v17L12 15.8 5.5 20.5z" />,
+  share: <path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12v8.5h14V12" />,
+  cal: <><rect x="3.5" y="5" width="17" height="15.5" /><path d="M12 9v8M8 13h8M8 2.5v4M16 2.5v4" /></>,
+  pin: <><path d="M12 21.5s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12Z" /><circle cx="12" cy="9.5" r="2.4" /></>,
+  arrow: <path d="M4 12h15M13 5.5l6.5 6.5L13 18.5" />,
+};
+export default function Icon({ n, size = 20, fill }) {
+  return (
+    <svg className={`ico ico-${n}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"
+      fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+      {P[n]}
+    </svg>
+  );
+}

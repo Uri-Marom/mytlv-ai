@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useApp } from "../ctx.js";
+import { seriesKey, PICK } from "../lib/taste.js";
+import { nightOf, fmt, diffDays } from "../lib/dates.js";
+import { googleUrl, downloadIcs } from "../lib/calendar.js";
+import { styleName } from "../lib/i18n.js";
+import { Art, Listen, Row, price, useReason } from "./Event.jsx";
+import Icon from "./Icon.jsx";
+import Toast from "./Toast.jsx";
+
+const APPLE = /iPhone|iPad|Macintosh/;
+const SHORT = { weekday: "short", day: "numeric", month: "short" };
+
+export default function Sheet({ ev, onClose }) {
+  const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, now, t, lang } = useApp();
+  const ref = useRef(null), body = useRef(null);
+  const reason = useReason(ev);
+  useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useEffect(() => { body.current?.scrollTo(0, 0); }, [ev.id]);
+
+  const { dates, like } = useMemo(() => {
+    const k = seriesKey(ev), live = events.filter(e => nightOf(e) >= now && e.id !== ev.id);
+    const gap = e => Math.abs(diffDays(e.date, ev.date)) + (e.venue === ev.venue ? 0 : 3);
+    return {
+      dates: live.filter(e => seriesKey(e) === k).slice(0, 12),
+      like: live.filter(e => seriesKey(e) !== k && scores.get(e.id).score > -50 && ((ev.venue && e.venue === ev.venue) || (e.style === ev.style && scores.get(e.id).score > PICK)))
+        .sort((a, b) => gap(a) - gap(b)).slice(0, 5),
+    };
+  }, [ev, events, scores, now]);
+
+  const saved = !!prefs.saved[ev.id], fav = prefs.favs.includes(ev.venue), p = price(ev, t);
+  const url = ev.ticket || ev.link;
+  const share = async () => {
+    const link = `${location.origin}/#/e/${ev.id}`;
+    const text = [ev.title, ev.venue, fmt(nightOf(ev), lang, SHORT), ev.start].filter(Boolean).join(" · ");
+    try {
+      if (navigator.share) await navigator.share({ title: ev.title, text, url: link });
+      else { await navigator.clipboard.writeText(`${text}\n${link}`); toast({ text: t.copied }); }
+    } catch { /* share menu closed */ }
+  };
+
+  return (
+    <dialog className={`sheet s-${ev.style}`} ref={ref} aria-label={ev.title}
+      onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => e.target === ref.current && onClose()}>
+      <div className="sheetbody" ref={body}>
+        <button className="iconbtn closer" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
+        <Art key={ev.id} ev={ev} big />
+        <div className="sheetmain">
+          <p className="when"><b>{fmt(nightOf(ev), lang, { weekday: "long", day: "numeric", month: "long" })}</b>
+            <b><bdi>{ev.start}{ev.end && ev.end !== ev.start ? `–${ev.end}` : ""}</bdi></b>{p && <span>{p}</span>}</p>
+          <h2 dir="auto">{ev.title}</h2>
+          <p className="where"><bdi>{ev.venue}</bdi>{ev.hood && ev.hood !== ev.venue && <span> · {ev.hood}</span>}</p>
+          <p className="tags"><span className="tag">{styleName(ev.style, lang)}</span>{ev.artist?.genre && <span>{ev.artist.genre}</span>}{reason && reason !== ev.artist?.genre && <span className="why"><bdi>{reason}</bdi></span>}</p>
+
+          <div className="cta">
+            {url && <a className="btn" href={url} target="_blank" rel="noopener noreferrer" onClick={() => note(ev, "open")}>{ev.ticket ? t.tickets : t.more}</a>}
+            <button className={`btn ghost ${saved ? "on" : ""}`} aria-pressed={saved} onClick={() => act(ev, "save")}><Icon n="heart" fill={saved} />{saved ? t.saved : t.save}</button>
+          </div>
+          <Listen ev={ev} label />
+          {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
+
+          {ev.description && <p className="desc" dir="auto">{ev.description}</p>}
+
+          <ul className="tools">
+            <li>{APPLE.test(navigator.userAgent)
+              ? <button onClick={() => downloadIcs([ev], `fomo-${ev.id}`)}><Icon n="cal" />{t.addCal}</button>
+              : <a href={googleUrl(ev)} target="_blank" rel="noopener noreferrer"><Icon n="cal" />{t.addCal}</a>}</li>
+            {ev.venue && <li><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue + " תל אביב")}`} target="_blank" rel="noopener noreferrer"><Icon n="pin" />{t.map}</a></li>}
+            {!ev.mine && <li><button onClick={share}><Icon n="share" />{t.share}</button></li>}
+            {ev.mine
+              ? <li><button onClick={() => { onClose(); removeCustom(ev); }}><Icon n="x" />{t.remove}</button></li>
+              : <li><button onClick={() => { onClose(); act(ev, "nope"); }}><Icon n="x" />{t.nope}</button></li>}
+          </ul>
+
+          {ev.venue && !ev.mine && (
+            <div className="venueacts">
+              <button aria-pressed={fav} onClick={() => setVenue(ev.venue, fav ? null : "fav")}><bdi>{fav ? t.unfav(ev.venue) : t.favVenue(ev.venue)}</bdi></button>
+              {!fav && <button onClick={() => { onClose(); setVenue(ev.venue, "hide"); }}><bdi>{t.hideVenue(ev.venue)}</bdi></button>}
+            </div>
+          )}
+
+          {dates.length > 0 && <section><h3>{t.otherDates}</h3><div className="datechips">
+            {dates.map(d => <button key={d.id} onClick={() => open(d)}>{fmt(nightOf(d), lang, SHORT)} · {d.start}</button>)}</div></section>}
+          {like.length > 0 && <section><h3>{t.similar}</h3><ul className="rows">{like.map(e => <Row key={e.id} ev={e} withDate />)}</ul></section>}
+        </div>
+      </div>
+      <Toast />
+    </dialog>
+  );
+}

@@ -656,6 +656,24 @@ export default {
   ],
   "hood": "City Center"
  },
+ "Tel Aviv Cinematheque": {
+  "kind": "cinema",
+  "size": "mid",
+  "vibes": [
+   "cinema",
+   "arthouse"
+  ],
+  "hood": "City Center"
+ },
+ "Suzanne Dellal": {
+  "kind": "theatre_hall",
+  "size": "mid",
+  "vibes": [
+   "dance",
+   "seated"
+  ],
+  "hood": "Neve Tzedek"
+ },
  "Beit Zioni America": {
   "kind": "theatre_hall",
   "size": "mid",

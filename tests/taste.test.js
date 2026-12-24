@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, genreFamily, DEFAULT_TASTE } from "../src/lib/taste.js";
+import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
+import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
+import { ACTION } from "../src/lib/taste.js";
+import { ics } from "../src/lib/calendar.js";
+import { cleanTitle, decode, styleOf } from "../api/_shape.js";
+
+let n = 0;
+const ev = o => ({ id: ++n, title: `Show ${n}`, venue: "Barby", style: "indie", date: "2026-12-26", start: "21:00", tags: [], ...o });
+const prefs = o => ({ ...EMPTY, ...o });
+const sig = (e, a) => ({ [e.id]: signalOf(e, a) });
+
+test("loved style is a pick, unknown style is not", () => {
+  const m = buildModel(prefs());
+  assert.ok(score(ev({}), m).score > 1);
+  assert.ok(score(ev({ style: "mainstream" }), m).score < 1);
+});
+
+test("favourite venue lifts any style; hidden venue and never-style sink it", () => {
+  assert.ok(score(ev({ venue: "Teder", style: "bars" }), buildModel(prefs())).score > 1);
+  assert.equal(score(ev({}), buildModel(prefs({ hidden: ["Barby"] }))).score, -99);
+  assert.equal(score(ev({}), buildModel(prefs({ never: ["indie"] }))).score, -99);
+});
+
+test("likes at a venue raise it, dislikes lower it, repeats saturate", () => {
+  const likes = k => Object.assign({}, ...Array.from({ length: k }, () => sig(ev({ venue: "Zappa", style: "concerts", title: "" }), "like")));
+  const s = k => score(ev({ venue: "Zappa", style: "concerts", title: "" }), buildModel(prefs({ signals: likes(k) }))).score;
+  assert.ok(s(1) > s(0)); assert.ok(s(4) > 1); assert.ok(s(40) - s(10) < 1);
+  const d = ev({ title: "Another one" });
+  const m = buildModel(prefs({ signals: sig(d, "nope") }));
+  assert.ok(score(ev({ title: "Else" }), m).score < score(ev({ title: "Else" }), buildModel(prefs())).score);
+});
+
+test("a rejected show stays rejected on its other dates", () => {
+  const a = ev({ title: "Same Thing" }), b = ev({ title: "Same Thing", date: "2027-01-09" });
+  assert.equal(score(b, buildModel(prefs({ signals: sig(a, "nope") }))).score, -99);
+});
+
+test("old signals fade", () => {
+  const e = ev({ venue: "X", style: "talks", title: "" });
+  const old = { 1: { ...signalOf(e, "like"), t: Date.now() - 600 * 864e5 } };
+  assert.ok(Math.abs(buildModel(prefs({ signals: old })).sums.venue.X) < 0.1);
+});
+
+test("genre separates acts on the same stage", () => {
+  const m = buildModel(prefs());
+  const g = genre => score(ev({ artist: { name: "A", genre } }), m).score;
+  assert.ok(g("Punk") > g("Pop"));
+  assert.equal(genreFamily("Indie Rock"), "indie"); assert.equal(genreFamily("Hip-Hop/Rap"), "hiphop");
+});
+
+test("picks respect the cap, spread venues and skip repeats", () => {
+  const evs = [...Array(8)].map(() => ev({})).concat(ev({ venue: "Ozen Bar" }), ev({ venue: "Levontin 7" }), ev({ title: "Dup" }), ev({ title: "Dup" }));
+  const m = buildModel(prefs()), sc = new Map(evs.map(e => [e.id, score(e, m)]));
+  const p = pickTop(evs, sc, 5);
+  assert.equal(p.length, 5);
+  assert.ok(new Set(p.map(e => e.venue)).size === 3);
+  assert.equal(new Set(p.map(seriesKey)).size, 5);
+});
+
+test("the night rolls over at 6am and late sets belong to the evening before", () => {
+  assert.equal(today(new Date("2026-12-25T23:30:00Z")), "2026-12-25");   // 01:30 on the 26th
+  assert.equal(today(new Date("2026-12-26T05:00:00Z")), "2026-12-26");
+  assert.equal(nightOf({ date: "2026-12-26", start: "01:00" }), "2026-12-25");
+  assert.ok(sortTime({ start: "01:00" }) > sortTime({ start: "23:30" }));
+  assert.deepEqual(weekendOf("2026-12-25"), ["2026-12-25", "2026-12-26"]);
+  assert.deepEqual(weekendOf("2026-12-27"), ["2026-12-31", "2027-01-01", "2027-01-02"]);
+});
+
+test("old myTLV preferences carry over", () => {
+  const p = migrate({ setup: true, styles: ["jazz"], favVenues: ["Teder"], liked: [5], cap: 10,
+                      signals: { 5: { v: 1, venue: "Teder", style: "bars", tags: [], words: [], t: 1 } } });
+  assert.deepEqual(p.love, ["jazz"]); assert.ok(p.saved[5]); assert.equal(p.signals[5].v, 1.5); assert.ok(p.setup);
+  buildModel(p);
+});
+
+test("a taste code round-trips, Hebrew included", () => {
+  const e = ev({ title: "רעש לבן", venue: "בר" });
+  const p = prefs({ love: ["film"], signals: sig(e, "like"), saved: { 7: 1 } });
+  const q = importTaste(exportTaste(p), prefs(), ACTION);
+  assert.deepEqual(q.love, ["film"]); assert.equal(q.signals[e.id].venue, "בר"); assert.ok(q.saved[7]);
+  assert.throws(() => importTaste("garbage", prefs(), ACTION));
+});
+
+test("calendar export crosses midnight", () => {
+  const s = ics([ev({ title: "A, B", start: "23:00", end: "05:00", date: "2026-12-31" })]);
+  assert.match(s, /DTEND;TZID=Asia\/Jerusalem:20270101T050000/); assert.match(s, /SUMMARY:A\\, B/);
+});
+
+test("titles are cleaned without losing content", () => {
+  assert.equal(cleanTitle("Copy of Friday Mainstream | CAPPELLA 2512", "Cappella"), "Friday Mainstream");
+  assert.equal(cleanTitle("MAOR BUZAGLO | TEL AVIV | 2502", "Moonchild"), "MAOR BUZAGLO");
+  assert.equal(cleanTitle("רוקוויל | עשור בלעדיו", "Zappa"), "רוקוויל · עשור בלעדיו");
+  assert.equal(decode("a &amp; b &#39;c&#39;"), "a & b 'c'");
+  assert.equal(styleOf({ category: "cultural", subcategory: "film", tags: [] }, null), "film");
+});

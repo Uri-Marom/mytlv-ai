@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Ctx } from "./ctx.js";
+import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf } from "./lib/taste.js";
+import { CITY, today, nightOf } from "./lib/dates.js";
+import { load, save, importTaste } from "./lib/store.js";
+import { T } from "./lib/i18n.js";
+import { stop } from "./lib/player.js";
+import Icon from "./components/Icon.jsx";
+import Days from "./components/Days.jsx";
+import Radar from "./components/Radar.jsx";
+import Teach from "./components/Teach.jsx";
+import Mine, { StyleTiles } from "./components/Mine.jsx";
+import Toast from "./components/Toast.jsx";
+import Sheet from "./components/Sheet.jsx";
+import Search from "./components/Search.jsx";
+
+// Routes: #/day/2026-12-25 · #/radar · #/teach · #/mine · #/e/<id> (event sheet
+// over whatever was open) · #/taste/<code> (import from another device)
+const parse = h => { const [, a, ...b] = h.split("/"); return [a || "day", b.join("/")]; };
+const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
+
+function useRoute() {
+  const [hash, set] = useState(location.hash);
+  useEffect(() => { const f = () => set(location.hash); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  return parse(hash);
+}
+
+/** The phone's share menu opens the app with ?title&text&url (manifest share_target). */
+function sharedIn() {
+  const q = new URLSearchParams(location.search);
+  if (!["title", "text", "url"].some(k => q.get(k))) return null;
+  const text = q.get("text") || "", link = `${q.get("url") || ""} ${text}`.match(/https?:\/\/\S+/)?.[0] || "";
+  return { title: (q.get("title") || text.replace(/https?:\/\/\S+/, "")).trim().slice(0, 120), link };
+}
+
+const NAV = ["days", "radar", "teach", "mine"];
+
+export default function Fomo() {
+  const [prefs, setPrefs] = useState(load);
+  const [feed, setFeed] = useState({ events: null, updated: null, error: false });
+  const [now, setNow] = useState(() => today());
+  const [msg, setMsg] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [shared, setShared] = useState(sharedIn);
+  const [kind, arg] = useRoute();
+  const base = useRef({ view: "day", day: null });
+  const pushed = useRef(false);                  // did we open the sheet, or was it a link?
+  const [lastSeen] = useState(prefs.seen);       // before this visit
+
+  const lang = prefs.lang === "he" ? "he" : "en", t = T[lang];
+  useEffect(() => save(prefs), [prefs]);
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "he" ? "rtl" : "ltr"; }, [lang]);
+  useEffect(() => { const id = setInterval(() => setNow(today()), 6e4); return () => clearInterval(id); }, []);
+
+  const reload = useCallback(fresh => fetch("/api/events" + (fresh ? `?t=${Date.now()}` : ""))
+    .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then(d => {
+      setFeed({ events: d.events, updated: d.updated, error: false });
+      setPrefs(p => ({ ...p, seen: Date.now() }));
+    })
+    .catch(() => setFeed(f => ({ ...f, error: true }))), []);
+  useEffect(() => { reload(); }, [reload]);
+
+  // ── Taste ──────────────────────────────────────────────────────────────────
+  const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
+  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden]); // eslint-disable-line
+  const nights = useMemo(() => byNight(events), [events]);
+  const scores = useMemo(() => {
+    const runs = {};
+    for (const e of events) if (nightOf(e) >= now) runs[seriesKey(e)] = (runs[seriesKey(e)] || 0) + 1;
+    return new Map(events.map(e => [e.id, score(e, model, runs[seriesKey(e)] || 1)]));
+  }, [events, model, now]);
+  const picksFor = useMemo(() => {
+    const memo = {};
+    return d => (memo[d] ||= pickTop(nights[d] || [], scores, prefs.cap));
+  }, [nights, scores, prefs.cap]);
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  const toast = useCallback(m => setMsg({ ...m, key: Date.now() }), []);
+  useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id); }, [msg]);
+
+  const note = useCallback((ev, action) => setPrefs(p => {
+    // A ticket click never overrides a clearer signal.
+    if (ev.mine || (action === "open" && p.signals[ev.id])) return p;
+    return { ...p, signals: { ...p.signals, [ev.id]: signalOf(ev, action) } };
+  }), []);
+
+  const act = useCallback((ev, action) => {
+    const { signals: s0, saved: v0 } = prefs;
+    const signals = { ...s0 }, saved = { ...v0 };
+    if (action === "save" && saved[ev.id]) {
+      delete saved[ev.id]; delete signals[ev.id];
+      return setPrefs(p => ({ ...p, signals, saved }));
+    }
+    if (action === "save") saved[ev.id] = Date.now(); else delete saved[ev.id];
+    if (!ev.mine) signals[ev.id] = signalOf(ev, action);
+    setPrefs(p => ({ ...p, signals, saved }));
+    const follow = action === "save" && ev.venue && !ev.mine && !prefs.favs.includes(ev.venue);
+    toast({ text: action === "save" ? t.tSaved : t.tNope, actions: [
+      ...(follow ? [{ label: t.favVenue(ev.venue), run: () => setPrefs(p => ({ ...p, favs: [...p.favs, ev.venue] })) }] : []),
+      { label: t.undo, run: () => setPrefs(p => ({ ...p, signals: s0, saved: v0 })) }] });
+  }, [prefs, t, toast]);
+
+  const setVenue = useCallback((v, mode) => {
+    const { favs, hidden } = prefs, without = l => l.filter(x => x !== v);
+    setPrefs(p => ({ ...p, favs: mode === "fav" ? [...without(p.favs), v] : without(p.favs),
+                     hidden: mode === "hide" ? [...without(p.hidden), v] : without(p.hidden) }));
+    toast({ text: mode === "fav" ? t.tFav(v) : mode === "hide" ? t.tHidden(v) : t.tGone(v),
+            actions: [{ label: t.undo, run: () => setPrefs(p => ({ ...p, favs, hidden })) }] });
+  }, [prefs, t, toast]);
+
+  // Forgetting a fact strips that feature from every signal that carries it.
+  const forget = useCallback(f => setPrefs(p => ({ ...p, signals: Object.fromEntries(Object.entries(p.signals).map(([id, s]) =>
+    [id, f.kind === "tag" ? { ...s, tags: s.tags.filter(x => x !== f.key) } : s[f.kind] === f.key ? { ...s, [f.kind]: null } : s])) })), []);
+
+  const addCustom = useCallback(f => {
+    const id = `me-${Date.now()}`;
+    const ev = { id, mine: true, source: "me", title: f.title.trim(), description: "", venue: f.venue.trim() || null, hood: null,
+                 date: f.date, start: f.start || null, end: null, price_min: null, price_max: null, image: null, ticket: null,
+                 link: /^https?:/.test(f.link) ? f.link : null, tags: [], style: "talks", artist: null, added: null };
+    setPrefs(p => ({ ...p, custom: [...p.custom.filter(e => e.date >= now), ev], saved: { ...p.saved, [id]: Date.now() } }));
+    setShared(null); history.replaceState(null, "", location.pathname + "#/mine");
+    toast({ text: t.added });
+  }, [t, toast, now]);
+  const removeCustom = useCallback(ev => setPrefs(p => {
+    const saved = { ...p.saved }; delete saved[ev.id];
+    return { ...p, saved, custom: p.custom.filter(e => e.id !== ev.id) };
+  }), []);
+
+  // ── Navigation ─────────────────────────────────────────────────────────────
+  if (kind !== "e" && kind !== "taste") base.current = { view: kind, day: kind === "day" ? arg || null : base.current.day };
+  const view = shared ? "mine" : base.current.view;
+  const day = base.current.day >= now ? base.current.day : now;
+  const go = useCallback(v => { stop(); setSearching(false); setShared(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
+  const goDay = useCallback(d => replaceHash(`#/day/${d}`), []);
+
+  const sheet = kind === "e" ? events.find(e => String(e.id) === arg) : null;
+  const open = useCallback(ev => {
+    stop();
+    if (location.hash.startsWith("#/e/")) return replaceHash(`#/e/${ev.id}`);
+    pushed.current = true; location.hash = `#/e/${ev.id}`;
+  }, []);
+  const close = useCallback(() => {
+    stop();
+    if (pushed.current) { pushed.current = false; history.back(); }
+    else goDay(sheet && nightOf(sheet) >= now ? nightOf(sheet) : now);
+  }, [goDay, now, sheet]);
+  useEffect(() => { if (kind !== "e") pushed.current = false; }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "taste") return;
+    try { setPrefs(importTaste(arg, prefs, ACTION)); toast({ text: t.imported }); }
+    catch { toast({ text: t.importBad }); }
+    goDay(now);
+  }, [kind, arg]);     // eslint-disable-line
+
+  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom,
+                toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
+  const ready = !!feed.events;
+  const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
+  const onboarding = ready && !prefs.setup;
+  const start = v => { setPrefs(p => ({ ...p, setup: true })); go(v); };
+  const active = view === "day" ? "days" : view;
+
+  return (
+    <Ctx.Provider value={ctx}>
+      <div className="app">
+        <header className="top">
+          <a className="mark" href="#/day" onClick={e => { e.preventDefault(); go("days"); }}>FOMO</a>
+          <span className="city">{CITY[lang]}</span>
+          {!onboarding && <nav className="nav">{NAV.map(id => (
+            <button key={id} aria-current={active === id && !searching ? "page" : undefined} onClick={() => go(id)}><Icon n={id} size={22} /><span>{t[id]}</span></button>))}</nav>}
+          <span className="spacer" />
+          <button className="iconbtn" onClick={() => setSearching(s => !s)} aria-label={t.search} aria-expanded={searching}><Icon n="search" /></button>
+          <button className="iconbtn lang" onClick={() => setPrefs(p => ({ ...p, lang: lang === "he" ? "en" : "he" }))} aria-label={lang === "he" ? "English" : "עברית"}>{t.lang}</button>
+        </header>
+
+        {!ready && !feed.error && <main className="empty loading"><h2>{t.loading}</h2></main>}
+        {!ready && feed.error && <main className="empty"><h2>{t.loadFail}</h2><button className="btn" onClick={() => reload(true)}>{t.retry}</button></main>}
+        {ready && age > 48 && <p className="stale">{t.stale(t.hAgo(Math.floor(age)))}</p>}
+
+        {ready && (searching ? <Search onClose={() => setSearching(false)} />
+          : onboarding ? (
+            <main className="onboard">
+              <h1>{t.ob1}</h1><p>{t.ob1b(events.filter(e => nightOf(e) >= now).length)}</p>
+              <h2>{t.ob2}</h2>
+              <StyleTiles love={prefs.love} never={prefs.never} onChange={x => setPrefs(p => ({ ...p, ...x }))} />
+              <div className="btns">
+                <button className="btn" onClick={() => start("days")}>{t.obGo}</button>
+                <button className="btn ghost" onClick={() => start("teach")}>{t.obSwipe}</button>
+              </div>
+            </main>
+          ) : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine prefill={shared} />
+          : <Days day={day} go={goDay} />)}
+
+        {sheet && <Sheet ev={sheet} onClose={close} />}
+        {!sheet && <Toast />}
+      </div>
+    </Ctx.Provider>
+  );
+}
