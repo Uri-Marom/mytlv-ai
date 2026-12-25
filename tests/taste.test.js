@@ -7,7 +7,9 @@ import { ACTION } from "../src/lib/taste.js";
 import { cleanLink, nameFromLink, nameKey } from "../src/lib/link.js";
 import { status, nowMins, catchable, metres, inTown } from "../src/lib/near.js";
 import { ics } from "../src/lib/calendar.js";
-import { cleanTitle, decode, styleOf } from "../api/_shape.js";
+import { cleanTitle, decode, shape, styleOf } from "../api/_shape.js";
+
+import ARTISTS from "../api/_artists.js";
 
 let n = 0;
 const ev = o => ({ id: ++n, title: `Show ${n}`, venue: "Barby", style: "indie", date: "2026-12-26", start: "21:00", tags: [], ...o });
@@ -142,4 +144,10 @@ test("someone new: a few swipes are enough, and the next hand leans towards them
   const next = deck(pool, m, signals, 5, "", first);
   assert.equal(next.filter(e => first.includes(e)).length, 0);
   assert.equal(next[0].style, "jazz");
+});
+
+test("an artist is found by the cleaned title too", () => {
+  const [title, key] = Object.entries(ARTISTS.titles).find(([t]) => !/[|•/&;]/.test(t));
+  const e = shape({ id: 1, title: `${title} | 25.12`, venue_name: "Barby", category: "music", subcategory: "live", tags: [] });
+  assert.equal(e.artist?.name, ARTISTS.artists[key].name);
 });

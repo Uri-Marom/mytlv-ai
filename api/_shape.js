@@ -104,12 +104,14 @@ const TRIBUTE = /מחווה|tribute/i;
 
 export function shape(e) {
   const v = VENUES[e.venue_name] || null;
-  const a = ARTISTS.artists[ARTISTS.titles[e.title]] || null;
+  const title = cleanTitle(e.title, e.venue_name);
+  // enrich.py reads either raw titles (a snapshot) or these cleaned ones (the API).
+  const a = ARTISTS.artists[ARTISTS.titles[e.title] || ARTISTS.titles[title]] || null;
   const artist = a?.name ? a : null;
   const [price_min, price_max] = prices(e);
   return {
     id: e.id, source: e.source,
-    title: cleanTitle(e.title, e.venue_name),
+    title,
     description: decode(e.description).replace(/[ \t]+/g, " ").trim(),
     category: e.category, subcategory: e.subcategory,
     venue: e.venue_name || null, hood: v?.hood || e.neighborhood || null,

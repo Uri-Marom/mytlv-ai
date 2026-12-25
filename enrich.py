@@ -135,7 +135,7 @@ def enrich(feed=FEED, limit=400, pause=3.1, dry_run=False):
     else:
         events = json.loads(pathlib.Path(feed).read_text())     # refresh_all.py --out
     titles = {e["title"]: candidates(e["title"]) for e in events
-              if e["event_date"] >= today.isoformat()
+              if (e.get("event_date") or e["date"]) >= today.isoformat()      # snapshot or API
               and e["category"] == "music" and e["subcategory"] != "dj-set"}
     cache = data["artists"]
     todo = []
