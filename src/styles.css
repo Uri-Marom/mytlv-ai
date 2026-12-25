@@ -288,3 +288,7 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 .stamp.super { left: 50%; top: 40%; translate: -50% 0; rotate: -5deg; white-space: nowrap; background: #ffd400; color: #111; }
 /* Messages go to the top here, so they never cover the answer buttons. */
 body:has(main.swipe):not(:has(dialog[open])) .toast { bottom: auto; top: 78px; }
+.round.never, .verdict .round.never { width: 54px; height: 54px; background: none; color: var(--ink); border: 3px solid var(--ink); }
+.stamp.never { left: 50%; top: 22%; translate: -50% 0; rotate: 5deg; white-space: nowrap; font-size: 50px; background: #111; color: #fff; }
+.swipebtns { gap: 12px; } .swipebtns > * { flex: none; }
+@media (max-width: 374px) { .swipebtns { gap: 8px; } .swipebtns .round.yes, .swipebtns .round.no { width: 58px; height: 58px; } .swipebtns .round.super, .swipebtns .round.never { width: 46px; height: 46px; } }

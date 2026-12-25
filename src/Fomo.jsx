@@ -116,8 +116,10 @@ export default function Fomo() {
     if (!ev.mine) signals[ev.id] = signalOf(ev, action);
     setPrefs(p => ({ ...p, signals, saved }));
     const follow = keep && ev.venue && !ev.mine && !prefs.favs.includes(ev.venue);
-    toast({ text: action === "super" ? t.tSuper : keep ? t.tSaved : t.tNope, actions: [
+    toast({ text: action === "super" ? t.tSuper : action === "never" ? t.tNever : keep ? t.tSaved : t.tNope, actions: [
       ...(follow ? [{ label: t.favVenue(ev.venue), run: () => setPrefs(p => ({ ...p, favs: [...p.favs, ev.venue] })) }] : []),
+      ...(action === "never" && ev.venue ? [{ label: t.hideVenue(ev.venue), run: () => setPrefs(p => ({ ...p,
+        favs: p.favs.filter(v => v !== ev.venue), hidden: [...p.hidden.filter(v => v !== ev.venue), ev.venue] })) }] : []),
       { label: t.undo, run: () => setPrefs(p => ({ ...p, signals: s0, saved: v0 })) }] });
   }, [prefs, t, toast]);
 

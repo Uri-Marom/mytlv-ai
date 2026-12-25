@@ -9,8 +9,8 @@ import Icon from "./Icon.jsx";
 
 const REST = { x: 0, y: 0, on: false };
 
-// answer(v): 1 yes, -1 no, 0 skip, 2 super like (up).
-const UP = 2;
+// answer(v): 1 yes, -1 no, 0 skip, 2 super like (up), -2 super dislike (down).
+const UP = 2, DOWN = -2;
 const DECK = 15, HAND = 5;
 
 export default function Swipe({ go, verdict }) {
@@ -44,6 +44,7 @@ export default function Swipe({ go, verdict }) {
     setFly(v);
     setTimeout(() => {
       if (v === UP) act(ev, "super");
+      else if (v === DOWN) act(ev, "never");
       else if (v) note(ev, v > 0 ? "like" : "nope");
       setI(n => n + 1); setFly(null); setDrag(REST);
     }, 220);
@@ -55,7 +56,8 @@ export default function Swipe({ go, verdict }) {
       if (e.key === "ArrowRight") answer(1);
       if (e.key === "ArrowLeft") answer(-1);
       if (e.key === "ArrowUp") { e.preventDefault(); answer(UP); }
-      if (e.key === "ArrowDown") { e.preventDefault(); answer(0); }
+      if (e.key === "ArrowDown") { e.preventDefault(); answer(DOWN); }
+      if (e.key === "s") answer(0);
     };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
@@ -68,8 +70,9 @@ export default function Swipe({ go, verdict }) {
   const count = Object.keys(prefs.signals).length;
   const level = count < 5 ? 0 : count < 20 ? 1 : count < 60 ? 2 : 3;
   const rising = fly === UP || (fly == null && drag.y < 0 && -drag.y > Math.abs(drag.x));
-  const x = fly == null ? drag.x : fly === UP ? 0 : fly * 700;
-  const y = fly === UP ? -900 : fly === 0 ? 400 : rising ? drag.y : drag.y * 0.3;
+  const falling = fly === DOWN || (fly == null && drag.y > Math.abs(drag.x)), steep = rising || falling;
+  const x = fly == null ? drag.x : fly === UP || fly === DOWN ? 0 : fly * 700;
+  const y = fly === UP ? -900 : fly === DOWN ? 900 : fly === 0 ? 60 : steep ? drag.y : drag.y * 0.3;
   const style = { transform: `translate(${x}px, ${y}px) rotate(${x / 26}deg)`,
                   transition: drag.on ? "none" : "transform .22s ease-out, opacity .22s", opacity: fly === 0 ? 0 : 1 };
   const genre = genreFamily(ev?.artist?.genre);
@@ -94,13 +97,14 @@ export default function Swipe({ go, verdict }) {
                 setDrag({ x: dx, y: dy, on: true });
               }}
               onClick={e => { if (!moved.current && fly == null && !e.target.closest("button,a")) open(ev); }}
-              onPointerUp={() => { if (!from.current) return; from.current = null; rising && drag.y < -90 ? answer(UP) : !rising && Math.abs(drag.x) > 90 ? answer(Math.sign(drag.x)) : setDrag(REST); }}
+              onPointerUp={() => { if (!from.current) return; from.current = null; rising && drag.y < -90 ? answer(UP) : falling && drag.y > 90 ? answer(DOWN) : !steep && Math.abs(drag.x) > 90 ? answer(Math.sign(drag.x)) : setDrag(REST); }}
               onPointerCancel={() => { from.current = null; setDrag(REST); }}>
               <Art ev={ev} big />
               <button className="peek" onClick={() => open(ev)}>{t.details}</button>
-              <div className="stamp yes" style={{ opacity: rising ? 0 : Math.max(0, Math.min(1, x / 90)) }}>{t.into}</div>
+              <div className="stamp yes" style={{ opacity: steep ? 0 : Math.max(0, Math.min(1, x / 90)) }}>{t.into}</div>
               <div className="stamp super" style={{ opacity: rising ? Math.min(1, -y / 90) : 0 }}>{t.superLike}</div>
-              <div className="stamp no" style={{ opacity: rising ? 0 : Math.max(0, Math.min(1, -x / 90)) }}>{t.notInto}</div>
+              <div className="stamp never" style={{ opacity: falling ? Math.min(1, y / 90) : 0 }}>{t.superNope}</div>
+              <div className="stamp no" style={{ opacity: steep ? 0 : Math.max(0, Math.min(1, -x / 90)) }}>{t.notInto}</div>
               <div className="cardcap" dir={lang === "he" ? "rtl" : "ltr"}>
                 <p className="when"><b>{styleName(ev.style, lang)}{genre && genre !== ev.style && ` / ${genreName(genre, lang)}`}</b>
                   <span>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "short" })}</span></p>
@@ -111,10 +115,11 @@ export default function Swipe({ go, verdict }) {
             </div>
           </div>
           <div className="swipebtns" dir="ltr">
+            <button className="round never" onClick={() => answer(-2)} aria-label={t.superNope} title={t.superNope}><Icon n="ban" size={26} /></button>
             <button className="round no" onClick={() => answer(-1)} aria-label={t.notInto} title={t.notInto}><Icon n="x" size={30} /></button>
             <button className="quietbtn" onClick={() => answer(0)}>{t.skip}</button>
-            <button className="round super" onClick={() => answer(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={26} fill /></button>
             <button className="round yes" onClick={() => answer(1)} aria-label={t.into} title={t.into}><Icon n="heart" size={30} /></button>
+            <button className="round super" onClick={() => answer(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={26} fill /></button>
           </div>
         </>
       )}

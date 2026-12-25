@@ -156,4 +156,5 @@ test("a super like teaches more than a like, and stays through a taste link's ru
   const a = ev({ id: 901, venue: "Shablul", style: "jazz", title: "Alpha" }), b = ev({ id: 902, venue: "Shablul", style: "jazz", title: "Beta" });
   const by = k => score(b, buildModel(prefs({ signals: sig(a, k) }))).score;
   assert.ok(by("super") > by("save") && by("save") > by("like"));
+  assert.ok(by("never") < by("nope"));
 });

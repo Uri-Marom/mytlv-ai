@@ -89,10 +89,11 @@ export default function Sheet({ ev, onClose, verdict }) {
         </div>
         {judging && (
           <div className="swipebtns verdict" dir="ltr">
+            <button className="round never" onClick={() => decide(-2)} aria-label={t.superNope} title={t.superNope}><Icon n="ban" size={24} /></button>
             <button className="round no" onClick={() => decide(-1)} aria-label={t.notInto} title={t.notInto}><Icon n="x" size={26} /></button>
             <button className="quietbtn" onClick={() => decide(0)}>{t.skip}</button>
-            <button className="round super" onClick={() => decide(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={24} fill /></button>
             <button className="round yes" onClick={() => decide(1)} aria-label={t.into} title={t.into}><Icon n="heart" size={26} /></button>
+            <button className="round super" onClick={() => decide(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={24} fill /></button>
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 const P = {
   heart: <path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3Z" />,
   star: <path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z" />,
+  ban: <><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></>,
   x: <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" />,

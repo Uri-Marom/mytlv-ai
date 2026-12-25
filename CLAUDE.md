@@ -102,7 +102,8 @@ Nights announced only on Instagram or in the press go in `handpicked.json`
 ## Taste model (src/lib/taste.js)
 
 - Told: styles you love / never want, followed and hidden venues, picks per day.
-- Learned: super like +2.5 (★ or swipe up; also saves), save +1.5, swipe right +1, ticket click +0.35, not for me −1. Each
+- Learned: super like +2.5 (★ or swipe up; also saves), save +1.5, swipe right +1, ticket click +0.35, not for me −1,
+  super dislike −2.5 (⊘ or swipe down). Each
   signal stores the event's venue, style, genre, artist, tags and title words, so
   it outlives the event; it fades with a 150-day half-life and saturates (tanh).
 - `pickTop` spreads venues and styles; `wildcard` adds one thing a day from outside.
