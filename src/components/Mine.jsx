@@ -8,6 +8,7 @@ import { nameKey } from "../lib/link.js";
 import { styleName, genreName, STYLE_HINT } from "../lib/i18n.js";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
+import { read as ownerKey } from "./Requests.jsx";
 import { useVenues, VenueList } from "./Missing.jsx";
 
 export function StyleTiles({ love, never, onChange, triState }) {
@@ -101,6 +102,7 @@ export default function Mine() {
           <button className="btn ghost" onClick={() => downloadIcs(saved)}><Icon n="cal" />{t.exportAll}</button></>
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
+      {ownerKey() && <a className="btn ghost" href="#/requests">{t.rqTitle}</a>}
       <VenueList venues={venues} />
 
       <header className="dayhead second"><h1>{t.taste}</h1><p><span>{t.styleHelp}</span></p></header>

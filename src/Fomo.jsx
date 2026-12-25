@@ -14,10 +14,12 @@ import Toast from "./components/Toast.jsx";
 import Sheet from "./components/Sheet.jsx";
 import Search from "./components/Search.jsx";
 import Missing from "./components/Missing.jsx";
+import Requests from "./components/Requests.jsx";
 import MapView from "./components/Map.jsx";
 
 // Routes: #/day/2026-12-25 · #/map · #/radar · #/teach · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
+// #/requests/<key> (the owner's list of requested places)
 // #/new (what you send a friend: starts without the owner's taste)
 const parse = h => { const [, a, ...b] = h.split("/"); return [a || "day", b.join("/")]; };
 const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
@@ -51,6 +53,9 @@ export default function Fomo() {
   const base = useRef({ view: "day", day: null });
   const pushed = useRef(false);                  // did we open the sheet, or was it a link?
   const [lastSeen] = useState(prefs.seen);       // before this visit
+
+  const ownerKey = useRef(kind === "requests" ? arg : "");
+  if (kind === "requests" && arg) ownerKey.current = arg;
 
   const lang = prefs.lang === "he" ? "he" : "en", t = T[lang];
   useEffect(() => save(prefs), [prefs]);
@@ -202,7 +207,7 @@ export default function Fomo() {
                 <button className="btn ghost" onClick={() => start("teach")}>{t.obSwipe}</button>
               </div>
             </main>
-          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} />
+          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
           : <Days day={day} go={goDay} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} />}

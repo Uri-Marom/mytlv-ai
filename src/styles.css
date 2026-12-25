@@ -185,7 +185,8 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 .addmore b { display: block; font: 700 36px/.95 var(--display); } .addmore span { color: var(--dim); }
 .missing .hint { margin-top: 14px; max-width: 34em; } .err { font-weight: 600; border-inline-start: 4px solid var(--hot); padding-inline-start: 10px; }
 .seg.wideseg { margin-top: 16px; } .seg.wideseg button { width: auto; min-width: 116px; min-height: 46px; padding: 0 16px; }
-.asked { max-width: 620px; } .asked li { display: flex; align-items: center; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); } .asked div { flex: 1; min-width: 0; } .asked a { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asked { max-width: 620px; } .wants li { flex-wrap: wrap; padding: 10px 0; } .wants div { flex: 1 1 200px; } .wants div small { display: block; color: var(--dim); } .wants .btns { margin: 0; } .panel h2 small { font-size: .6em; color: var(--dim); }
+.asked li { display: flex; align-items: center; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); } .asked div { flex: 1; min-width: 0; } .asked a { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asked li > span { font-size: 14px; color: var(--dim); } .panel .asked .btn { margin: 0; }
 .spot .wide { grid-column: 1 / -1; } .spot .btn { grid-column: 1 / -1; justify-self: start; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 170px), 1fr)); gap: 8px; }

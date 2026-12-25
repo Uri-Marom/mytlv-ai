@@ -18,7 +18,20 @@ function devApi() {
         const r = await fetch("https://tlv-events.vercel.app/api/events");
         res.end(await r.text());
       });
-      server.middlewares.use("/api/requests", (req, res) => { res.statusCode = 201; res.end("{}"); });   // not stored
+      // Kept in memory while the dev server runs; the owner key is "dev".
+      const asked = [];
+      server.middlewares.use("/api/requests", async (req, res) => {
+        let body = ""; for await (const c of req) body += c;
+        const d = body ? JSON.parse(body) : {};
+        res.setHeader("Content-Type", "application/json");
+        if (req.method === "POST") {
+          asked.push({ id: asked.length + 1, ...d, asks: 1, status: "open", note: null, created_at: new Date() });
+          res.statusCode = 201; return res.end("{}");
+        }
+        if (req.headers.authorization !== "Bearer dev") { res.statusCode = 401; return res.end("{}"); }
+        if (req.method === "PATCH") asked.find(x => x.id === d.id).status = d.status;
+        res.end(JSON.stringify({ requests: asked }));
+      });
       server.middlewares.use("/api/refresh", (req, res) => {
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ status: "idle", steps: [], pct: 0 }));

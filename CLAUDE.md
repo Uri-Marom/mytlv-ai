@@ -68,7 +68,9 @@ npm run build
 "Something missing?" (`#/add`, also from an empty search and Mine) posts a name
 and an optional link to `api/requests.js`, which stores it in `place_requests`.
 Nothing is scraped automatically: the endpoint is public, so a person decides.
-`python3 wanted.py` lists open requests; add a source, then
+The owner decides on `#/requests` (private: `REQUESTS_KEY` in Vercel and
+`.env.local`; `wanted.py --link` prints the address). "Add the requested places"
+means the `yes` ones in `python3 wanted.py`; add a source, then
 `python3 wanted.py --close ID added` (or `no "why"`). The app shows a request as
 listed once a venue with that name has events. One-off nights stay on the device.
 

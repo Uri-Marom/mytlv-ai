@@ -3,12 +3,15 @@
 Places people asked for in the app ("Add something missing").
 
     set -a; source .env.local; set +a
-    python3 wanted.py                          # open requests, most asked first
+    python3 wanted.py                          # "yes" = approved in the app, then undecided
     python3 wanted.py --all
+    python3 wanted.py --link                   # your private page in the app
     python3 wanted.py --close 12 added         # a source now covers it
     python3 wanted.py --close 13 no "Instagram only"
 """
 import argparse
+import os
+import sys
 
 from refresh_all import with_db
 
@@ -19,8 +22,8 @@ def show(conn, every):
         if not cur.fetchone()[0]:
             return print("No requests yet.")
         cur.execute("""SELECT id, status, asks, name, link, note, created_at::date
-                       FROM place_requests WHERE %s OR status = 'open'
-                       ORDER BY status = 'open' DESC, asks DESC, id""", (every,))
+                       FROM place_requests WHERE %s OR status IN ('open', 'yes')
+                       ORDER BY status = 'yes' DESC, status = 'open' DESC, asks DESC, id""", (every,))
         rows = cur.fetchall()
     for id_, status, asks, name, link, note, day in rows:
         print(f"{id_:>4}  {status:<6} x{asks:<3} {day}  {name}  {link or '(no link)'}{f'  [{note}]' if note else ''}")
@@ -40,7 +43,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--all", action="store_true")
     p.add_argument("--close", nargs="+", metavar=("ID", "added|no"))
+    p.add_argument("--link", action="store_true", help="print your private page's address")
     a = p.parse_args()
+    if a.link:
+        sys.exit(print(f"https://tlv-events.vercel.app/#/requests/{os.environ['REQUESTS_KEY']}"))
     if a.close:
         if len(a.close) not in (2, 3) or not a.close[0].isdigit() or a.close[1] not in ("added", "no"):
             p.error("--close ID added|no [note]")
