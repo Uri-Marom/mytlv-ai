@@ -9,17 +9,32 @@ import Icon from "./Icon.jsx";
 
 const REST = { x: 0, y: 0, on: false };
 
-export default function Teach({ go }) {
-  const { events, model, prefs, note, now, t, lang } = useApp();
+const DECK = 15, HAND = 5;
+
+export default function Swipe({ go }) {
+  const { events, nights, picksFor, model, prefs, note, now, t, lang } = useApp();
   const [round, setRound] = useState(0);
   const [i, setI] = useState(0);
-  // Dealt once per round, not re-dealt on every swipe.
-  const cards = useMemo(() => deck(events.filter(e => nightOf(e) >= now && diffDays(e.date, now) <= 60), model, prefs.signals, 15, now + round),
-    [round]);          // eslint-disable-line
+  // Dealt five at a time, so each hand already uses what the last one taught.
+  const hand = Math.min(Math.floor(i / HAND), DECK / HAND - 1);
+  const dealt = useRef({ round: -1, hands: 0, cards: [] });
+  const cards = useMemo(() => {
+    const d = dealt.current;
+    if (d.round !== round) Object.assign(d, { round, hands: 0, cards: [] });
+    // One hand ahead of the card on top, because the next card peeks out.
+    while (d.hands < Math.min(DECK / HAND, i % HAND === HAND - 1 ? hand + 2 : hand + 1)) {
+      const pool = events.filter(e => nightOf(e) >= now && diffDays(e.date, now) <= 60);
+      d.cards = [...d.cards, ...deck(pool, model, prefs.signals, HAND, now + round, d.cards)];
+      d.hands++;
+    }
+    return d.cards;
+  }, [round, i]);      // eslint-disable-line
   const [drag, setDrag] = useState(REST);
   const [fly, setFly] = useState(null);
   const from = useRef(null);
   const ev = cards[i], after = cards[i + 1];
+  const week = useMemo(() => (ev ? 0 : Object.keys(nights).filter(d => d >= now && diffDays(d, now) < 7).reduce((n, d) => n + picksFor(d).length, 0)),
+    [ev, nights, picksFor, now]);
 
   const answer = useCallback(v => {
     if (!ev || fly != null) return;
@@ -51,12 +66,12 @@ export default function Teach({ go }) {
   const genre = genreFamily(ev?.artist?.genre);
 
   return (
-    <main className="teach">
-      <header className="dayhead"><h1>{t.teachTitle}</h1><p><span>{t.teachSub}</span></p></header>
+    <main className="swipe">
+      <header className="dayhead"><h1>{t.swipeTitle}</h1><p><span>{t.swipeSub}</span></p></header>
       {!ev ? (
-        <div className="empty"><h2>{t.deckDone}</h2><p>{t.deckDoneSub}</p>
-          <div className="btns"><button className="btn" onClick={() => go("days")}>{t.seePicks}</button>
-            <button className="btn ghost" onClick={() => { setRound(r => r + 1); setI(0); }}>{t.again}</button></div></div>
+        <div className="empty"><h2>{week ? t.deckDone(week) : t.deckNone}</h2><p>{week ? t.deckDoneSub(events.filter(e => nightOf(e) >= now).length) : t.deckNoneSub}</p>
+          <div className="btns">{week > 0 && <button className="btn" onClick={() => go("days")}>{t.seePicks}</button>}
+            <button className={week ? "btn ghost" : "btn"} onClick={() => { setRound(r => r + 1); setI(0); }}>{t.again}</button></div></div>
       ) : (
         <>
           <div className="deck" dir="ltr">
@@ -85,7 +100,7 @@ export default function Teach({ go }) {
           </div>
         </>
       )}
-      <p className="level"><b>{t.sharp[level]}</b> {t.signals(count)}</p>
+      <p className="level"><b>{t.sharp[level]}</b> {ev ? t.cardOf(i + 1, DECK) : t.signals(count)}</p>
     </main>
   );
 }

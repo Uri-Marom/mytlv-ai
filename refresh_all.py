@@ -60,12 +60,26 @@ SOURCES = [
     {"id": "venue_cca",            "label": "CCA Tel Aviv",       "indie": True},
     {"id": "venue_hateiva",        "label": "Hateiva",            "indie": True},
     {"id": "venue_yungyidish",      "label": "Yung Yidish",        "indie": True},
+    {"id": "venue_tmuna", "label": "Tmuna Theater", "indie": True},
+    {"id": "venue_tzavta", "label": "Tzavta", "indie": True},
+    {"id": "venue_comedybar", "label": "Comedy Bar", "indie": True},
+    {"id": "venue_gesher", "label": "Gesher Theatre", "indie": True},
+    {"id": "venue_jaffatheatre", "label": "Jaffa Theatre", "indie": True},
+    {"id": "venue_clipa", "label": "Clipa Theater", "indie": True},
+    {"id": "venue_nalagaat", "label": "Nalaga'at", "indie": True},
+    {"id": "venue_beitariela", "label": "Beit Ariela", "indie": True},
+    {"id": "venue_cameri", "label": "Cameri Theatre", "stages": True},
+    {"id": "venue_habima", "label": "Habima Theatre", "stages": True},
+    {"id": "venue_lessin", "label": "Beit Lessin", "stages": True},
+    {"id": "venue_opera", "label": "Israeli Opera", "stages": True},
+    {"id": "venue_ipo", "label": "Philharmonic", "stages": True},
+    {"id": "venue_icm", "label": "Conservatory", "stages": True},
+    {"id": "eventer", "label": "Eventer (tickets)", "stages": True},
     {"id": "handpicked",           "label": "Hand-picked",        "indie": True},
     {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
     {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
     {"id": "facebook",           "label": "Facebook Pages"},
     {"id": "venue_barby",        "label": "Barby",         "venue": "barby", "browser": True},
-    {"id": "venue_tmuna",        "label": "Tmuna Theater", "venue": "tmuna", "browser": True},
 ]
 # Entrio was dropped in Dec 2026: entrio.co.il no longer resolves.
 
@@ -220,6 +234,10 @@ def _scrape_source(src):
 
     if src.get("indie"):
         from scraper_indie import SCRAPERS
+        return [_norm(e, sid) for e in SCRAPERS[sid]()]
+
+    if src.get("stages"):
+        from scraper_stages import SCRAPERS
         return [_norm(e, sid) for e in SCRAPERS[sid]()]
 
     if "venue" in src:

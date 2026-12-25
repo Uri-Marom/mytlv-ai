@@ -16,7 +16,7 @@ scrapers → refresh_all.py → Neon → api/events.js (+ api/_shape.js) → src
 ```
 src/
   main.jsx, Fomo.jsx      app shell: state, actions, hash routes
-  components/             Days · Radar · Teach (swipe) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
+  components/             Days · Radar · Swipe ("הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
   lib/taste.js            styles, signals, scoring, picks, wildcard, swipe deck — pure, tested
   lib/near.js             what is on now, distances · lib/map.js: Google or Leaflet
   lib/dates.js            city time; a "night" runs until 06:00
@@ -33,6 +33,7 @@ api/
 refresh_all.py            orchestrator: all sources in parallel → DB → rules → dedupe
 scraper_culture.py        Levontin 7, Cinematheque, Suzanne Dellal, Leaan, Luma (plain HTTP)
 scraper_indie.py          Shablul, Felicja, Inbal, HaEzor, EPGB, FOMA, CCA, Hateiva, Yung Yidish, Techno Airlines, Zygo
+scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Conservatory, Eventer
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 dedupe.py, venues.py      duplicates; canonical venue registry
@@ -60,7 +61,9 @@ npm run build
   AllEvents forbids scraping in robots.txt. Jazz Kissa, Hoodna, Kuli Alma, Pasáž and
   Uganda announce only on Instagram: no source, users add those by hand.
 - Any venue selling through `<name>.smarticket.co.il` needs only a line in
-  `scraper_indie.SMART`. Zygo is filtered to electronic nights on purpose.
+  `scraper_indie.SMART` (Tzavta, Tmuna, Gesher, Comedy Bar and others do); runs are expanded
+  to every date, and `SKIP_RE` / `NOT_TLV` drop courses, season tickets and touring dates.
+  Tickchak venue pages: the whole sitemap was read on 25 Dec 2026, see `VENUE_PAGES`. Zygo is filtered to electronic nights on purpose.
 - HaEzor and Techno Airlines do not answer GitHub runners. Load them from a home IP:
   `python refresh_all.py --only venue_haezor,technoairlines`.
 
@@ -87,9 +90,10 @@ first. The phone's location is used on the phone only, never sent to our API.
 
 ## Users
 
-There are no accounts. Taste, saved nights and requests-made live in each
-browser's localStorage. `#/new` starts a friend with an empty taste; the plain URL
-starts with the owner's defaults; `#/taste/<code>` copies someone's taste.
+There are no accounts. Someone new sees a short explanation, then swipes 15 cards from an
+empty taste (dealt five at a time, each hand using the last). Taste, saved nights and requests-made live in each
+browser's localStorage. The plain URL and `#/new` both start
+empty; the owner's own taste moves with `#/taste/<code>` (Mine → Copy my link).
 
 Nights announced only on Instagram or in the press go in `handpicked.json`
 (title, venue, date; optional start, end, description, link, ticket, tags), then

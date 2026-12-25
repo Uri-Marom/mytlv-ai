@@ -163,18 +163,19 @@ export function wildcard(events, scores, picks, m, seed) {
 }
 
 /** Cards for the swipe deck: varied, and weighted to what we know least about. */
-export function deck(events, m, signals, n = 20, seed = "") {
-  const seenSeries = new Set(Object.values(signals).map(s => s.series));
+export function deck(events, m, signals, n = 20, seed = "", dealt = []) {
+  const seenSeries = new Set([...Object.values(signals).map(s => s.series), ...dealt.map(seriesKey)]);
   const known = (k, key) => Math.min(1, Math.abs(m.sums[k][key] || 0) / 2);
   const uniq = new Map();
   for (const e of events) {
     const k = seriesKey(e);
     if (seenSeries.has(k) || uniq.has(k) || m.never.has(e.style) || m.hidden.has(e.venue) || e.mine) continue;
     const unsure = 2 - known("venue", e.venue) - known("style", e.style);
-    const like = m.love.has(e.style) ? 1.2 : m.favs.has(e.venue) ? 1 : 0;
+    const like = m.love.has(e.style) ? 1.2 : m.favs.has(e.venue) ? 1 : 1.2 * Math.tanh(m.sums.style[e.style] || 0);
     uniq.set(k, { e, s: unsure + like + (e.image ? 0.8 : 0) + (e.artist?.preview ? 1 : 0) + (hash(seed + k) % 100) / 60 });
   }
   const pool = [...uniq.values()], out = [], nS = {}, nV = {};
+  for (const e of dealt) { nS[e.style] = (nS[e.style] || 0) + 1; nV[e.venue] = (nV[e.venue] || 0) + 1; }
   while (out.length < n && pool.length) {
     let bi = 0, bs = -Infinity;
     pool.forEach((x, i) => {

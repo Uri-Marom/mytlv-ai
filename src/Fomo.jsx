@@ -9,8 +9,8 @@ import { stop } from "./lib/player.js";
 import Icon from "./components/Icon.jsx";
 import Days from "./components/Days.jsx";
 import Radar from "./components/Radar.jsx";
-import Teach from "./components/Teach.jsx";
-import Mine, { StyleTiles } from "./components/Mine.jsx";
+import Swipe from "./components/Swipe.jsx";
+import Mine from "./components/Mine.jsx";
 import Toast from "./components/Toast.jsx";
 import Sheet from "./components/Sheet.jsx";
 import Search from "./components/Search.jsx";
@@ -18,11 +18,11 @@ import Missing from "./components/Missing.jsx";
 import Requests from "./components/Requests.jsx";
 import MapView from "./components/Map.jsx";
 
-// Routes: #/day/2026-12-25 · #/map · #/radar · #/teach · #/mine · #/add · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/map · #/radar · #/swipe · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
 // #/requests/<key> (the owner's list of requested places)
 // #/new (what you send a friend: starts without the owner's taste)
-const parse = h => { const [, a, ...b] = h.split("/"); return [a || "day", b.join("/")]; };
+const parse = h => { const [, a, ...b] = h.split("/"); return [a === "teach" ? "swipe" : a || "day", b.join("/")]; };
 const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
 
 function useRoute() {
@@ -41,7 +41,7 @@ function sharedIn() {
 }
 const SHARED = sharedIn();
 
-const NAV = ["days", "map", "radar", "teach", "mine"];
+const NAV = ["days", "map", "radar", "swipe", "mine"];
 
 export default function Fomo() {
   const [prefs, setPrefs] = useState(load);
@@ -181,7 +181,6 @@ export default function Fomo() {
 
   useEffect(() => {
     if (kind !== "new") return;
-    setPrefs(p => (p.setup ? p : { ...p, love: [], favs: [] }));
     goDay(now);
   }, [kind]);          // eslint-disable-line
 
@@ -197,7 +196,8 @@ export default function Fomo() {
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
   const onboarding = ready && !prefs.setup;
-  const start = v => { setPrefs(p => ({ ...p, setup: true })); go(v); };
+  // Someone new starts from nothing: what they swipe is the only thing it knows.
+  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [] })); go(v); };
   const active = view === "day" ? "days" : view;
 
   return (
@@ -221,14 +221,13 @@ export default function Fomo() {
           : onboarding ? (
             <main className="onboard">
               <h1>{t.ob1}</h1><p>{t.ob1b(events.filter(e => nightOf(e) >= now).length)}</p>
-              <h2>{t.ob2}</h2>
-              <StyleTiles love={prefs.love} never={prefs.never} onChange={x => setPrefs(p => ({ ...p, ...x }))} />
+              <ol className="how">{t.obSteps.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ol>
               <div className="btns">
-                <button className="btn" disabled={!prefs.love.length} onClick={() => start("days")}>{t.obGo}</button>
-                <button className="btn ghost" onClick={() => start("teach")}>{t.obSwipe}</button>
+                <button className="btn" onClick={() => start("swipe")}>{t.obGo}</button>
+                <button className="quietbtn" onClick={() => start("days")}>{t.obSkip}</button>
               </div>
             </main>
-          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
+          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
           : <Days day={day} go={goDay} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} />}

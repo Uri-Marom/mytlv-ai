@@ -111,7 +111,7 @@ def scrape_levontin7():
 # /shown/?date=YYYY-MM-DD lists one day. One event per film per day; further
 # screenings that day are mentioned in the description.
 
-def scrape_cinematheque(days=21):
+def scrape_cinematheque(days=45):
     def day(d):
         try:
             return d, BeautifulSoup(_get(f"https://www.cinema.co.il/shown/?date={d}"), "html.parser")

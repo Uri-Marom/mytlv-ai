@@ -50,6 +50,17 @@ VENUE_PAGES = [
     "teder-club", "yarkon-park-tel-aviv-ganey-yehoshua",
     "tel-aviv-amphitheater-ganei-yehoshua", "pavilion-1-expo-tel-aviv",
     "zappa-at-pavilion-1-expo-tel-aviv",
+    # Found by reading all 1,187 venue pages on 25 Dec 2026 (87 more events).
+    "american-zionist-house", "beit-hahayal", "eretz-israel",
+    "the-performing-arts-center-tel-aviv", "beit-ariela", "chamber-theatre",
+    "vBLZDvYjX", "museon-talaviv-leamnut", "tzavta-theater-tel-aviv-tzavta-2",
+    "eretz-israel-museum-telaviv", "bar-giyora", "ozen-bar-tel-aviv-yafo",
+    "nahum-gutman-museum-of-art", "musica", "mahsantwo", "gesher-taviv",
+    "susan-dellal-center-telaviv", "smolarsh-auditorium-tel-aviv-university",
+    "tel-aviv-cinematheque", "habait-theatre-tel-aviv",
+    "london-ministore-ibn-gabirol-30-tel-aviv", "dohl-center-tel-aviv-yafo",
+    "alpha-theater", "hashachar-theater", "ethnic-center-inbal", "vqLzRJoLr",
+    "movileland-tel-aviv",
 ]
 
 TLV_CITY = re.compile(r"תל[\s-]?אביב|יפו|tel[\s-]?aviv|jaffa", re.I)

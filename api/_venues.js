@@ -136,7 +136,7 @@ export default {
    "jam"
   ],
   "hood": "Florentin",
-  "aka": "hoodna|הודנה",
+  "aka": "הודנא|hoodna|הודנה",
   "also": ""
  },
  "Cuckoo's Nest": {
@@ -886,7 +886,7 @@ export default {
    "live"
   ],
   "hood": "Neve Tzedek",
-  "aka": "inbal dance|מחול ענבל",
+  "aka": "הרב תחומי ענבל|inbal dance|מחול ענבל",
   "also": ""
  },
  "Bascula": {
@@ -921,6 +921,86 @@ export default {
   ],
   "hood": "City Center",
   "aka": "cameri|הקאמרי",
+  "also": ""
+ },
+ "Beit Lessin": {
+  "kind": "theatre_hall",
+  "size": "large",
+  "vibes": [
+   "theatre",
+   "seated"
+  ],
+  "hood": "City Center",
+  "aka": "beit lessin|בית ליסין",
+  "also": ""
+ },
+ "Gesher Theatre": {
+  "kind": "theatre_hall",
+  "size": "large",
+  "vibes": [
+   "theatre",
+   "seated"
+  ],
+  "hood": "Jaffa",
+  "aka": "gesher theatre|gesher theater|תיאטרון גשר|האנגר גשר",
+  "also": ""
+ },
+ "Jaffa Theatre": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "theatre",
+   "arab-hebrew",
+   "live"
+  ],
+  "hood": "Old Jaffa",
+  "aka": "jaffa theatre|jaffa theater|arab-hebrew theatre|תיאטרון יפו|התיאטרון הערבי עברי",
+  "also": ""
+ },
+ "Clipa Theater": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "performance",
+   "fringe",
+   "theatre"
+  ],
+  "hood": "South TLV",
+  "aka": "clipa|תיאטרון קליפה",
+  "also": ""
+ },
+ "Nalaga'at": {
+  "kind": "culture_space",
+  "size": "mid",
+  "vibes": [
+   "theatre",
+   "community"
+  ],
+  "hood": "Jaffa Port",
+  "aka": "nalaga'at|nalagaat|נא לגעת",
+  "also": ""
+ },
+ "Beit Ariela": {
+  "kind": "library",
+  "size": "mid",
+  "vibes": [
+   "talks",
+   "literature"
+  ],
+  "hood": "City Center",
+  "aka": "beit ariela|בית אריאלה",
+  "also": ""
+ },
+ "Israeli Conservatory": {
+  "kind": "recital_hall",
+  "size": "mid",
+  "vibes": [
+   "classical",
+   "jazz",
+   "seated"
+  ],
+  "hood": "City Center",
+  "aka": "israeli conservatory|הקונסרבטוריון הישראלי|קונסרבטוריון תל אביב",
   "also": ""
  },
  "Tel Aviv Cinematheque": {

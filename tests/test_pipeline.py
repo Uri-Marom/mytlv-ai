@@ -51,6 +51,17 @@ assert genre_tags("12 hours RAVE") == ["Techno"] and "Mainstream" in genre_tags(
 assert not _in_tel_aviv({"latitude": 31.046, "longitude": 34.85})
 assert [e["title"] for e in _wix_events({"a": [{"scheduling": {}, "title": "x"}]})] == ["x"]
 assert len(_ld('<script type="application/ld+json">[{"@type":"Event"}]</script>')) == 1
+# Big stages and Eventer
+from scraper_indie import NOT_TLV, SKIP_RE
+from scraper_stages import SCRAPERS as STAGES, _day, _local_time
+assert {s["id"] for s in SOURCES if s.get("stages")} == set(STAGES)
+assert f"{_local_time('2027-01-02 22:00'):%H:%M}" == "22:00"          # Eventer: already local
+assert f"{_local_time('2027-01-02T20:00:00.000Z'):%H:%M}" == "22:00"
+assert _day(f"{date.today():%d.%m}") == date.today()
+assert SKIP_RE.search("לונדון כן מחכה לי עם ד\"ר אפי זיו 2026/7") and SKIP_RE.search("מנוי זהב")
+assert not SKIP_RE.search("קצר על הבר #28") and not SKIP_RE.search("הבוק-קלאב של בית אריאלה")
+assert NOT_TLV.search("זאפה הרצליה") and NOT_TLV.search("תיאטרון היהלום רמת גן")
+assert not NOT_TLV.search("תיאטרון האנגר גשר- אילת 11 תא-יפו") and not NOT_TLV.search("נמל יפו")
 # Barby's old address now belongs to The Place
 assert canonical_venue("Kibbutz Galuyot Rd 52, Tel Aviv-Yafo")["name"] == "The Place TLV"
 assert canonical_venue("Barby")["name"] == "Barby"

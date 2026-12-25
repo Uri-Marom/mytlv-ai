@@ -97,7 +97,24 @@ SMART = {
                           default=("music", "live", "Live Music")),
     "venue_inbal":   dict(host="inbal", venue="Inbal Dance Theater",
                           default=("dance", "show", "Dance")),
+    "venue_tzavta":  dict(host="tzavta", venue="Tzavta", default=("cultural", "theater", "Theater")),
+    "venue_tmuna":   dict(host="tmuna", venue="Tmuna Theater", default=("cultural", "theater", "Theater")),
+    "venue_comedybar": dict(host="comedybar", venue="Comedy Bar", home=r"קומדי בר|רב בר", default=("standup", "show", "Stand Up")),
+    "venue_gesher":  dict(host="gesher", venue="Gesher Theatre", default=("cultural", "theater", "Theater")),
+    "venue_clipa":   dict(host="clipa", venue="Clipa Theater", home="קליפה", default=("cultural", "theater", "Theater")),
+    "venue_nalagaat": dict(host="nalagaat", venue="Nalaga'at", default=("cultural", "theater", "Theater")),
+    "venue_jaffatheatre": dict(host="jaffatheatre", venue="Jaffa Theatre", default=("cultural", "theater", "Theater")),
+    "venue_beitariela": dict(host="beitariela", venue="Beit Ariela", default=("cultural", "talk", "Talk")),
 }
+# Season tickets, vouchers, term-long courses, online classes, museum entry.
+SKIP_RE = re.compile(r"סמסטר|\b(?:20)?\d\d[/-](?:20)?2?\d\b\s*$|קורס|מקוון|אונליין|\bzoom\b|זום|\bvod\b|מנוי|גיפט|gift ?card|שובר|כרטיס כניסה|כניסה למוזיאון|"
+                     r"שכירות|השכרת|תרומה|אירוע סגור|אירוע פרטי|חזרה סגורה", re.I)
+# These companies also tour, and sell the tour in the same shop.
+NOT_TLV = re.compile(r"ירושלים|חיפה|באר שבע|רמת גן|רמת השרון|גבעתיים|הרצליה|רעננה|כפר סבא|חולון|בת ים|ראשון לציון|ראשל.צ|"
+                     r"רחובות|אשדוד|אשקלון|נתניה|פתח תקו?וה|מודיעין|הוד השרון|אילת(?! 11)|נס ציונה|נצרת|עכו|כרמיאל|קיבוץ|אבו גוש|"
+                     r"קריית (?!המלאכה|ספר)|קרית (?!המלאכה|ספר)|זכרון|זיכרון יעקב|קיסריה|יקנעם|עפולה|טבריה|לוד|רמלה|יבנה|גדרה|פרדס חנה")
+STANDUP_RE = re.compile(r"סטנד[\s-]?אפ|stand[\s-]?up", re.I)
+DANCE_RE = re.compile(r"מחול|\bdance\b|כוריאוגרפ", re.I)
 SMART_DATE = re.compile(r"(\d{1,2}) ב(" + "|".join(HE_MONTHS) + r") (\d{4})")
 
 
@@ -110,7 +127,9 @@ def scrape_smarticket(source):
         m, t = SMART_DATE.search(when), re.search(r"\d{1,2}:\d{2}", when)
         title = _txt(cube.select_one(".h2"))
         brief = _txt(cube.select_one(".brief"))
-        if not a or not m or not title or FAMILY_RE.search(f"{title} {brief}"):
+        hall = _txt(cube.select_one(".theater_name"))
+        if (not a or not m or not title or FAMILY_RE.search(f"{title} {brief}") or SKIP_RE.search(title)
+                or NOT_TLV.search(f"{title} {hall}")):
             continue
         d = date(int(m[3]), HE_MONTHS.index(m[2]) + 1, int(m[1]))
         if d < date.today():
@@ -121,17 +140,25 @@ def scrape_smarticket(source):
             url=urljoin(base, quote(html.unescape(a["href"]), safe="/?=&%")), date=d,
             time=t[0].zfill(5) if t else None, title=title, brief=brief,
             image=urljoin(base, img) if img and "no_pic" not in img else None,
-            sold="אזלו" in _txt(cube))
+            sold="אזלו" in _txt(cube), section=_txt(cube.select_one(".pages")), hall=hall,
+            more=bool(cube.select_one(".additional_show_dates")))
 
     def detail(s):
         try:
             text = _get(s["url"])
         except requests.RequestException:
             return s
+        if s["more"]:                                   # the shop shows a run once, at its first date
+            for a in BeautifulSoup(text, "html.parser").select("a[href*='id=']"):
+                m, t = SMART_DATE.search(_txt(a)), re.search(r"\d{1,2}:\d{2}", _txt(a))
+                if m and t and not NOT_TLV.search(_txt(a.find_parent("tr"))):
+                    d = date(int(m[3]), HE_MONTHS.index(m[2]) + 1, int(m[1]))
+                    s.setdefault("dates", {})[(d, t[0].zfill(5))] = urljoin(
+                        base, quote(html.unescape(a["href"]), safe="/?=&%:"))
         ev = next((x for x in _ld(text) if x.get("@type") == "Event"), {})
         s["price"] = _price((ev.get("offers") or {}).get("price"))
         s["end"] = ev.get("endDate")
-        s["brief"] = re.sub(r"^פרטים נוספים\s*", "", s["brief"] or _strip(ev.get("description")))
+        s["brief"] = re.sub(r"^פרטים נוספים\s*|\*\s*יש להגיע חצי שעה.*", "", s["brief"] or _strip(ev.get("description")))
         return s
 
     out = []
@@ -145,15 +172,36 @@ def scrape_smarticket(source):
                 sub, tag = "jazz", "Jazz"
             elif cat == "music" and sub != "jazz" and CLASSICAL_RE.search(text):
                 sub, tag = "classical", "Classical"
-            sid = re.search(r"id=(\d+)", s["url"])
-            out.append(dict(
-                source=source, source_id=f"{sid[1] if sid else _slug(s['url'])[:80]}-{s['date']}",
-                title=s["title"], description=s["brief"][:600], category=cat, subcategory=sub,
-                venue_name=cfg["venue"], event_date=s["date"], start_time=s["time"],
-                end_time=f"{_local(s['end']):%H:%M}" if s.get("end") else None,
-                price_min=s.get("price") or None, price_max=None,
-                image_url=s["image"], ticket_url=s["url"], source_url=s["url"],
-                tags=[tag] + (["Sold Out"] if s["sold"] else [])))
+            elif cat == "cultural":
+                kind = f"{s['title']} {s['section']}"
+                if STANDUP_RE.search(text):
+                    cat, sub, tag = "standup", "show", "Stand Up"
+                elif DANCE_RE.search(kind):
+                    cat, sub, tag = "dance", "show", "Dance"
+                elif JAZZ_RE.search(kind):
+                    cat, sub, tag = "music", "jazz", "Jazz"
+                elif re.search(r"מוזיק|מוסיק|הופע|קונצרט|שירה בציבור|מחווה ל", kind):
+                    cat, sub, tag = "music", "live", "Live Music"
+                elif re.search(r"סדנ|הרצא|שיחה|מפגש|פודקאסט|עיון", kind):
+                    cat, sub, tag = "cultural", "talk", "Talk"
+            # Comedy Bar also sells its nights at other venues.
+            place = cfg["venue"]
+            if cfg.get("home") and s["hall"] and not re.search(cfg["home"], s["hall"]):
+                place = re.sub(r"\s*(?:תל אביב|\btlv\b)\s*$", "", s["hall"], flags=re.I)
+            runs = [(s["date"], s["time"], s["url"])]
+            last = date.today() + timedelta(150)
+            runs += [(d, t, u) for (d, t), u in sorted(s.get("dates", {}).items())
+                     if (d, t) != (s["date"], s["time"]) and date.today() <= d <= last]
+            for d, t, url in runs:
+                sid = re.search(r"id=(\d+)", url)
+                out.append(dict(
+                    source=source, source_id=f"{sid[1] if sid else _slug(url)[:80]}-{d}",
+                    title=s["title"], description=s["brief"][:600], category=cat, subcategory=sub,
+                    venue_name=place, event_date=d, start_time=t,
+                    end_time=f"{_local(s['end']):%H:%M}" if s.get("end") and d == s["date"] else None,
+                    price_min=s.get("price") or None, price_max=None,
+                    image_url=s["image"], ticket_url=url, source_url=url,
+                    tags=[tag] + (["Sold Out"] if s["sold"] and d == s["date"] else [])))
     return out
 
 

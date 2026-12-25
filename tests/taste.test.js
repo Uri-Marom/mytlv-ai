@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, genreFamily, DEFAULT_TASTE } from "../src/lib/taste.js";
+import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, deck, genreFamily, DEFAULT_TASTE } from "../src/lib/taste.js";
 import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
 import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
 import { ACTION } from "../src/lib/taste.js";
@@ -129,4 +129,17 @@ test("distances", () => {
   const m = metres([32.0665, 34.7745], [32.0755, 34.7745]);
   assert.ok(m > 990 && m < 1010, m);
   assert.ok(inTown([32.05, 34.75]) && !inTown([31.77, 35.21]));
+});
+
+test("someone new: a few swipes are enough, and the next hand leans towards them", () => {
+  const styles = ["indie", "jazz", "stage", "film", "standup", "talks"];
+  const pool = Array.from({ length: 120 }, (_, i) => ev({ style: styles[i % 6], venue: `V${i}` }));
+  const blank = { love: [], never: [], favs: [] };
+  const first = deck(pool, buildModel(prefs(blank)), {}, 10);
+  const signals = Object.assign({}, ...first.map(e => sig(e, e.style === "jazz" ? "like" : "nope")));
+  assert.ok(first.filter(e => e.style === "jazz").length >= 1);
+  const m = buildModel(prefs({ ...blank, signals }));
+  const next = deck(pool, m, signals, 5, "", first);
+  assert.equal(next.filter(e => first.includes(e)).length, 0);
+  assert.equal(next[0].style, "jazz");
 });
