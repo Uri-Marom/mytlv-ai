@@ -10,6 +10,15 @@ export default {
   ],
   "hood": "Jaffa Port"
  },
+ "The Place TLV": {
+  "kind": "underground_club",
+  "size": "mid",
+  "vibes": [
+   "trance",
+   "techno"
+  ],
+  "hood": "South TLV"
+ },
  "Zappa Tel Aviv": {
   "kind": "concert_hall",
   "size": "mid",
@@ -420,6 +429,15 @@ export default {
   ],
   "hood": "Rothschild"
  },
+ "4Tres": {
+  "kind": "underground_club",
+  "size": "mid",
+  "vibes": [
+   "techno",
+   "rave"
+  ],
+  "hood": "Tel Aviv"
+ },
  "Kuli Alma": {
   "kind": "bar_dj",
   "size": "mid",
@@ -486,6 +504,25 @@ export default {
    "moody"
   ],
   "hood": "Tel Aviv"
+ },
+ "Dopo": {
+  "kind": "bar_dj",
+  "size": "intimate",
+  "vibes": [
+   "house",
+   "vinyl"
+  ],
+  "hood": "Tel Aviv"
+ },
+ "Uganda Bar": {
+  "kind": "bar_dj",
+  "size": "intimate",
+  "vibes": [
+   "indie",
+   "vinyl",
+   "art"
+  ],
+  "hood": "Florentin"
  },
  "Bar Giora": {
   "kind": "bar_dj",
@@ -627,6 +664,55 @@ export default {
    "experimental"
   ],
   "hood": "Herzl Hill"
+ },
+ "Felicja": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "sound-art",
+   "experimental",
+   "live"
+  ],
+  "hood": "Tel Aviv"
+ },
+ "Hateiva": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "contemporary",
+   "experimental",
+   "live"
+  ],
+  "hood": "Jaffa"
+ },
+ "Yung Yidish": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "klezmer",
+   "cabaret",
+   "live"
+  ],
+  "hood": "Central Bus Station"
+ },
+ "CCA Tel Aviv": {
+  "kind": "culture_space",
+  "size": "intimate",
+  "vibes": [
+   "art",
+   "performance",
+   "sound-art"
+  ],
+  "hood": "City Center"
+ },
+ "Inbal Dance Theater": {
+  "kind": "culture_space",
+  "size": "mid",
+  "vibes": [
+   "dance",
+   "live"
+  ],
+  "hood": "Neve Tzedek"
  },
  "Bascula": {
   "kind": "culture_space",

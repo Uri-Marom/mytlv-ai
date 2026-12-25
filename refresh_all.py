@@ -51,6 +51,17 @@ SOURCES = [
     {"id": "suzanne_dellal",     "label": "Suzanne Dellal",     "culture": True},
     {"id": "leaan",              "label": "Leaan",              "culture": True},
     {"id": "luma",               "label": "Luma",               "culture": True},
+    {"id": "venue_shablul",        "label": "Shablul Jazz",       "indie": True},
+    {"id": "venue_felicja",        "label": "Felicja",            "indie": True},
+    {"id": "venue_inbal",          "label": "Inbal",              "indie": True},
+    {"id": "venue_haezor",         "label": "HaEzor",             "indie": True},
+    {"id": "venue_epgb",           "label": "Radio EPGB",         "indie": True},
+    {"id": "venue_foma",           "label": "FOMA",               "indie": True},
+    {"id": "venue_cca",            "label": "CCA Tel Aviv",       "indie": True},
+    {"id": "venue_hateiva",        "label": "Hateiva",            "indie": True},
+    {"id": "venue_yungyidish",      "label": "Yung Yidish",        "indie": True},
+    {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
+    {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
     {"id": "facebook",           "label": "Facebook Pages"},
     {"id": "venue_barby",        "label": "Barby",         "venue": "barby", "browser": True},
     {"id": "venue_tmuna",        "label": "Tmuna Theater", "venue": "tmuna", "browser": True},
@@ -204,6 +215,10 @@ def _scrape_source(src):
 
     if src.get("culture"):
         from scraper_culture import SCRAPERS
+        return [_norm(e, sid) for e in SCRAPERS[sid]()]
+
+    if src.get("indie"):
+        from scraper_indie import SCRAPERS
         return [_norm(e, sid) for e in SCRAPERS[sid]()]
 
     if "venue" in src:

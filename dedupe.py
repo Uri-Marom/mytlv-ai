@@ -87,7 +87,7 @@ def shares_word(a, b):
 
 # Several halls run at the same hour here, so a Hebrew and an English title at
 # the same time are more likely two events than one.
-MULTI_HALL = {"tel aviv cinematheque", "suzanne dellal", "tzavta", "beit zioni america",
+MULTI_HALL = {"felicja", "tel aviv cinematheque", "suzanne dellal", "tzavta", "beit zioni america",
               "heichal hatarbut", "tel aviv museum of art", "expo tel aviv"}
 
 

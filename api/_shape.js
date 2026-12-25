@@ -46,7 +46,7 @@ export function styleOf(e, v, genre) {
     if (UNDERGROUND_TAGS.some(t => tags.has(t)) || vibes.has("electronic")) return "underground";
     // go-out is a promoter marketplace for mainstream nights; elsewhere a
     // "party" at a culture space / gallery is usually the alternative kind.
-    return e.source === "goout" ? "mainstream" : "underground";
+    return ["goout", "zygo"].includes(e.source) ? "mainstream" : "underground";
   }
   if (kind === "live_bar") return "indie";
   if (sub === "classical" || vibes.has("classical")) return "concerts";

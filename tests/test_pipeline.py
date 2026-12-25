@@ -40,4 +40,19 @@ a = ev(id=1, source="cinematheque", title="וולקנו", venue_name="Tel Aviv C
 b = ev(id=2, source="secret_tel_aviv", title="Surf Nazis Must Die", venue_name="Tel Aviv Cinematheque")
 assert find_duplicates([a, b])[0] == {}
 assert find_duplicates([ev(id=1, source="venue_barby", title="טונה"), ev(id=2, title="טונה", start_time="20:30")])[0] == {2: 1}
+# Indie sources
+from scraper_indie import SCRAPERS, _in_tel_aviv, _ld, _local, _wix_events, genre_tags
+from refresh_all import SOURCES
+from venues import canonical_venue
+assert {s["id"] for s in SOURCES if s.get("indie")} == set(SCRAPERS)
+assert f"{_local('2026-12-25T21:00:48.000Z'):%H:%M}" == "23:00"      # UTC → Israel
+assert f"{_local('2026-12-25T22:30'):%H:%M}" == "22:30"              # already local
+assert genre_tags("12 hours RAVE") == ["Techno"] and "Mainstream" in genre_tags("סילבסטר מיינסטרים")
+assert not _in_tel_aviv({"latitude": 31.046, "longitude": 34.85})
+assert [e["title"] for e in _wix_events({"a": [{"scheduling": {}, "title": "x"}]})] == ["x"]
+assert len(_ld('<script type="application/ld+json">[{"@type":"Event"}]</script>')) == 1
+# Barby's old address now belongs to The Place
+assert canonical_venue("Kibbutz Galuyot Rd 52, Tel Aviv-Yafo")["name"] == "The Place TLV"
+assert canonical_venue("Barby")["name"] == "Barby"
+assert canonical_venue("The Placebo Tribute") is None
 print("pipeline tests pass")

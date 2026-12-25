@@ -1,0 +1,465 @@
+"""
+FOMO — small indie / jazz / underground rooms that publish their own listings,
+plus two party calendars. All plain HTTP. Added 25 Dec 2026.
+
+  venue_shablul   Shablul Jazz          (SmarTicket)
+  venue_felicja   Felicja, sound art    (SmarTicket)
+  venue_inbal     Inbal: dance + music  (SmarTicket)
+  venue_haezor    HaEzor (The Zone)     own site
+  venue_epgb      Radio EPGB            schema.org data on the homepage
+  venue_foma      FOMA                  its public Google Calendar
+  venue_cca       CCA Tel Aviv          own site (sound + performance)
+  venue_hateiva   Hateiva               Wix events embedded in the page
+  venue_yungyidish  Yung Yidish         event list embedded in its calendar page
+  technoairlines  techno calendar       schema.org list; covers Sexy Fish etc.
+  zygo            party ticketing       schema.org data on each event page
+
+    python scraper_indie.py               # all, prints a summary
+    python scraper_indie.py epgb zygo     # some
+"""
+import html, json, logging, re, sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote, urljoin
+
+import requests
+from bs4 import BeautifulSoup
+
+from scraper_culture import HE_MONTHS, KIDS_RE, TZ, _get, _slug, _strip, _txt
+from venues import canonical_venue
+
+log = logging.getLogger("indie")
+
+JAZZ_RE  = re.compile(r"ג['׳’]?אז|\bjazz\b|ביבופ|bebop", re.I)
+# What counts as a concert at rooms that also host dance, talks and exhibitions.
+MUSIC_RE = re.compile(r"מוזיק|מוסיק|קונצרט|הופעה|אלבום|להקת רוק|\b(?:quartet|trio|quintet|concert|live music|album|"
+                      r"dj|sound|listening|music|band)\b|רביעיי|שלישיי|solos", re.I)
+CLASSICAL_RE = re.compile(r"קונסורט|בארוק|אופרה|מקהל|קאמרי|קלאסי|baroque|chamber|opera|choir", re.I)
+FAMILY_RE = re.compile(KIDS_RE.pattern + r"|for kids|kids lab|לכל המשפחה|משפחות", re.I)
+
+GENRES = [
+    ("Techno",     re.compile(r"techno|\brave\b|טכנו|רייב", re.I)),
+    ("Trance",     re.compile(r"trance|psy|goa\b|טראנס|גואה", re.I)),
+    ("House",      re.compile(r"\bhouse\b|האוס", re.I)),
+    ("Disco",      re.compile(r"disco|דיסקו", re.I)),
+    ("Mainstream", re.compile(r"mainstream|מיינסטרים|מיינסטרימ", re.I)),
+    ("Hip Hop",    re.compile(r"hip[\s-]?hop|היפ[\s-]?הופ", re.I)),
+    ("Reggaeton",  re.compile(r"reggaeton|רגאטון|רגטון", re.I)),
+    ("Mizrahi",    re.compile(r"מזרחי|ים תיכונ", re.I)),
+]
+
+UNDERGROUND = {"Techno", "Trance", "House", "Disco"}
+
+
+def genre_tags(text):
+    return [name for name, rx in GENRES if rx.search(text or "")]
+
+
+def _ld(text):
+    """Every schema.org object on a page, flattened."""
+    out = []
+    for s in BeautifulSoup(text, "html.parser").find_all("script", type="application/ld+json"):
+        try:
+            d = json.loads(s.text, strict=False)
+        except ValueError:
+            continue
+        out += d if isinstance(d, list) else [d]
+    return out
+
+
+def _local(iso):
+    """ISO time → Israel time. Times without a zone are already local."""
+    d = datetime.fromisoformat(re.sub(r"\.\d+", "", iso).replace("Z", "+00:00"))
+    return d.astimezone(TZ) if d.tzinfo else d
+
+
+def _price(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def _next_date(day, month):
+    """Day + month with no year on the page → the coming one."""
+    today = date.today()
+    d = date(today.year, month, day)
+    return d if d >= today - timedelta(60) else d.replace(year=today.year + 1)
+
+
+# ── SmarTicket (one template, many venues) ───────────────────────────────────
+
+SMART = {
+    "venue_shablul": dict(host="shablul", venue="Shablul Jazz",
+                          default=("music", "jazz", "Jazz")),
+    "venue_felicja": dict(host="felicja", venue="Felicja",
+                          default=("music", "live", "Live Music")),
+    "venue_inbal":   dict(host="inbal", venue="Inbal Dance Theater",
+                          default=("dance", "show", "Dance")),
+}
+SMART_DATE = re.compile(r"(\d{1,2}) ב(" + "|".join(HE_MONTHS) + r") (\d{4})")
+
+
+def scrape_smarticket(source):
+    cfg = SMART[source]
+    base = f"https://{cfg['host']}.smarticket.co.il/"
+    shows = {}
+    for cube in BeautifulSoup(_get(base), "html.parser").select(".show_cube"):
+        a, when = cube.select_one("a[href]"), _txt(cube.select_one(".show_datetime"))
+        m, t = SMART_DATE.search(when), re.search(r"\d{1,2}:\d{2}", when)
+        title = _txt(cube.select_one(".h2"))
+        brief = _txt(cube.select_one(".brief"))
+        if not a or not m or not title or FAMILY_RE.search(f"{title} {brief}"):
+            continue
+        d = date(int(m[3]), HE_MONTHS.index(m[2]) + 1, int(m[1]))
+        if d < date.today():
+            continue
+        img = cube.select_one(".pic img")
+        img = img and (img.get("data-src") or img.get("src"))
+        shows[(a["href"], d)] = dict(
+            url=urljoin(base, quote(html.unescape(a["href"]), safe="/?=&%")), date=d,
+            time=t[0].zfill(5) if t else None, title=title, brief=brief,
+            image=urljoin(base, img) if img and "no_pic" not in img else None,
+            sold="אזלו" in _txt(cube))
+
+    def detail(s):
+        try:
+            text = _get(s["url"])
+        except requests.RequestException:
+            return s
+        ev = next((x for x in _ld(text) if x.get("@type") == "Event"), {})
+        s["price"] = _price((ev.get("offers") or {}).get("price"))
+        s["end"] = ev.get("endDate")
+        s["brief"] = re.sub(r"^פרטים נוספים\s*", "", s["brief"] or _strip(ev.get("description")))
+        return s
+
+    out = []
+    with ThreadPoolExecutor(4) as ex:
+        for s in ex.map(detail, shows.values()):
+            text = f"{s['title']} {s['brief']}"
+            cat, sub, tag = cfg["default"]
+            if cat == "dance" and MUSIC_RE.search(s["title"]):
+                cat, sub, tag = "music", "live", "Live Music"
+            if cat == "music" and JAZZ_RE.search(text):
+                sub, tag = "jazz", "Jazz"
+            elif cat == "music" and sub != "jazz" and CLASSICAL_RE.search(text):
+                sub, tag = "classical", "Classical"
+            sid = re.search(r"id=(\d+)", s["url"])
+            out.append(dict(
+                source=source, source_id=f"{sid[1] if sid else _slug(s['url'])[:80]}-{s['date']}",
+                title=s["title"], description=s["brief"][:600], category=cat, subcategory=sub,
+                venue_name=cfg["venue"], event_date=s["date"], start_time=s["time"],
+                end_time=f"{_local(s['end']):%H:%M}" if s.get("end") else None,
+                price_min=s.get("price") or None, price_max=None,
+                image_url=s["image"], ticket_url=s["url"], source_url=s["url"],
+                tags=[tag] + (["Sold Out"] if s["sold"] else [])))
+    return out
+
+
+# ── HaEzor (The Zone) ────────────────────────────────────────────────────────
+
+def scrape_haezor():
+    soup = BeautifulSoup(_get("https://haezor.com/" + quote("לוח-הופעות") + "/"), "html.parser")
+    images = {}
+    for b in soup.select(".clsEventsBannerItem"):
+        href = re.search(r"href='([^']+)'", b.get("onclick") or "")
+        img = re.search(r"url\('([^']+)'\)", str(b.select_one(".clsBG") or ""))
+        if href and img:
+            images[href[1]] = img[1]
+    out = []
+    for it in soup.select(".clsItem"):
+        a, m = it.select_one("h2 a"), re.search(r"(\d{1,2}) ב(\S+)", _txt(it.select_one(".clsDate")))
+        if not a or not m or m[2] not in HE_MONTHS or "בוטל" in _txt(a):
+            continue
+        d = _next_date(int(m[1]), HE_MONTHS.index(m[2]) + 1)
+        if d < date.today():
+            continue
+        t = re.search(r"\d{1,2}:\d{2}", _txt(it.select_one(".clsTime")))
+        prices = [int(p) for p in re.findall(r"\d{2,3}", _txt(it.select_one(".clsPrice")))]
+        desc = _txt(it.select_one(".clsDesc"))
+        out.append(dict(
+            source="venue_haezor", source_id=f"{_slug(a['href'])}-{d}", title=_txt(a), description=desc[:600],
+            category="music", subcategory="jazz" if JAZZ_RE.search(f"{_txt(a)} {desc}") else "live",
+            venue_name="HaEzor (The Zone)", event_date=d, start_time=t[0].zfill(5) if t else None, end_time=None,
+            price_min=min(prices) if prices else None, price_max=max(prices) if len(prices) > 1 else None,
+            image_url=images.get(a["href"]), ticket_url=a["href"], source_url=a["href"], tags=["Live Music"]))
+    return out
+
+
+# ── Radio EPGB ───────────────────────────────────────────────────────────────
+
+def scrape_epgb():
+    out = []
+    for e in _ld(_get("https://www.epgb.co.il/")):
+        if e.get("@type") != "MusicEvent" or "Cancelled" in (e.get("eventStatus") or ""):
+            continue
+        start = _local(e["startDate"])
+        if start.date() < date.today():
+            continue
+        acts = e.get("performer") or {}
+        acts = " · ".join(p["name"] for p in (acts if isinstance(acts, list) else [acts]) if p.get("name"))
+        out.append(dict(
+            source="venue_epgb", source_id=e["url"].split("id=")[-1], title=e["name"].strip(),
+            description=acts, category="music", subcategory="dj-set", venue_name="Radio EPGB",
+            event_date=start.date(), start_time=f"{start:%H:%M}", end_time=None,
+            image_url=e.get("image"), ticket_url=e["url"], source_url=e["url"],
+            tags=["Party"] + genre_tags(f"{e['name']} {acts}")))
+    return out
+
+
+# ── FOMA ─────────────────────────────────────────────────────────────────────
+# The gallery links a public calendar from its homepage. "הגלריה פתוחה" entries
+# are opening hours, not events.
+
+FOMA_ICS = ("https://calendar.google.com/calendar/ical/8f4307233c940cd4682aab03f21300d71a4674adb932e225c1a3922bd77f9754"
+            "%40group.calendar.google.com/public/basic.ics")
+
+
+def scrape_foma():
+    text = re.sub(r"\r?\n[ \t]", "", _get(FOMA_ICS))            # unfold long lines
+    out = []
+    for block in text.split("BEGIN:VEVENT")[1:]:
+        f = {}
+        for line in block.splitlines():
+            k, _, v = line.partition(":")
+            f.setdefault(k.split(";")[0], v)
+        un = lambda s: re.sub(r"\\([,;\\])", r"\1", (s or "").replace("\\n", " "))
+        title = re.sub(r"^[^\w\"'״]+", "", un(f.get("SUMMARY"))).strip()
+        m = re.match(r"(\d{8})(?:T(\d{4})\d\d(Z?))?", f.get("DTSTART", ""))
+        if not title or not m or "הגלריה פתוחה" in title or f.get("STATUS") == "CANCELLED":
+            continue
+        def when(v):
+            x = datetime.strptime(v[:13], "%Y%m%dT%H%M")
+            return x.replace(tzinfo=timezone.utc).astimezone(TZ) if v.endswith("Z") else x
+        start = when(f["DTSTART"]) if m[2] else None
+        d = start.date() if start else datetime.strptime(m[1], "%Y%m%d").date()
+        if d < date.today():
+            continue
+        desc = re.split(r"למידע נוסף|‏?הצטרפות באמצעות", _strip(un(f.get("DESCRIPTION"))))[0].strip()
+        music = MUSIC_RE.search(title) or re.search(r"\bMC\b|לייב|\blive\b|מסיב", title, re.I)
+        out.append(dict(
+            source="venue_foma", source_id=f["UID"].split("@")[0] + f"-{d}", title=title, description=desc[:600],
+            category="music" if music else "cultural", subcategory="live" if music else "exhibition",
+            venue_name="FOMA", event_date=d, start_time=f"{start:%H:%M}" if start else None,
+            end_time=f"{when(f['DTEND']):%H:%M}" if start and "T" in f.get("DTEND", "") else None,
+            image_url=None, ticket_url="https://www.foma.co.il/the-events/",
+            source_url="https://www.foma.co.il/the-events/",
+            tags=["Live Music"] if music else ["Art"]))
+    return out
+
+
+# ── CCA Tel Aviv ─────────────────────────────────────────────────────────────
+
+CCA_DATE = re.compile(r"((?:January|February|March|April|May|June|July|August|September|October|November|December)"
+                      r" \d{1,2}, 20\d\d) (\d{1,2}:\d{2}[ap]m)")
+
+
+def scrape_cca():
+    soup = BeautifulSoup(_get("https://www.cca.org.il/events"), "html.parser")
+    links = list(dict.fromkeys(a["href"] for a in soup.select('a[href*="/event-en/"]')))
+
+    # The list shows date + title in the same order as its links; past events
+    # follow the upcoming ones and are cut off.
+    for x in soup(["script", "style"]):
+        x.decompose()
+    text = _txt(soup).split("UPCOMING EVENTS", 1)[-1].split("PAST EVENTS")[0]
+    rows = re.findall(CCA_DATE.pattern + r" (.+?) READ MORE", text)
+    out = []
+    for (day, hm, title), href in zip(rows, links):
+        start = datetime.strptime(f"{day} {hm}", "%B %d, %Y %I:%M%p")
+        if start.date() < date.today():
+            continue
+        if FAMILY_RE.search(title):
+            continue
+        page = BeautifulSoup(_get(href), "html.parser")
+        og = lambda p: (page.find("meta", property=p) or {}).get("content") or ""
+        # Never pair a title with someone else's page.
+        if title.split("|")[-1].strip()[:12].lower() not in og("og:title").lower():
+            log.warning(f"cca: {title!r} does not match {og('og:title')!r}")
+            continue
+        for x in page(["script", "style"]):
+            x.decompose()
+        body = _txt(page).split("top of page", 1)[-1].split("bottom of page")[0].strip()
+        music = MUSIC_RE.search(title)
+        show = re.search(r"performance", title, re.I)
+        out.append(dict(
+            source="venue_cca", source_id=f"{_slug(href)}-{start:%Y-%m-%d}", title=title.strip(),
+            description=body[:600],
+            category="music" if music else "dance" if show else "cultural",
+            subcategory="live" if music else "show" if show else "talk",
+            venue_name="CCA Tel Aviv", event_date=start.date(), start_time=f"{start:%H:%M}", end_time=None,
+            image_url=og("og:image") or None, ticket_url=href, source_url=href,
+            tags=["Live Music"] if music else ["Performance"] if show else ["Art"]))
+    return out
+
+
+# ── Hateiva (contemporary music, Jaffa) ──────────────────────────────────────
+
+def _wix_events(node):
+    """Every event object inside a Wix page's embedded state."""
+    if isinstance(node, dict):
+        if "scheduling" in node and "title" in node:
+            yield node
+            return
+        node = node.values()
+    if isinstance(node, (list, type({}.values()))):
+        for x in node:
+            yield from _wix_events(x)
+
+
+def scrape_hateiva():
+    found = {}
+    for path in ("", quote("התיבה-מציגה"), quote("אירועים-בתיבה")):
+        s = BeautifulSoup(_get("https://www.hateiva.com/" + path), "html.parser").find(id="wix-warmup-data")
+        for e in _wix_events(json.loads(s.text)) if s else ():
+            found[e["id"]] = e
+    out = []
+    for e in found.values():
+        cfg = e["scheduling"].get("config") or {}
+        if not cfg.get("startDate") or cfg.get("scheduleTbd"):
+            continue
+        start, title = _local(cfg["startDate"]), e["title"].strip()
+        desc = _strip(e.get("description"))
+        text = f"{title} {desc}"
+        if start.date() < date.today() or FAMILY_RE.search(text):
+            continue
+        comedy = re.search(r"סטנד[\s-]?אפ", text)
+        sub = "jazz" if JAZZ_RE.search(text) else "classical" if CLASSICAL_RE.search(text) else "live"
+        url = f"https://www.hateiva.com/event-details/{quote(e['slug'])}" if e.get("slug") else "https://www.hateiva.com/"
+        out.append(dict(
+            source="venue_hateiva", source_id=e["id"], title=title, description=desc[:600],
+            category="standup" if comedy else "music", subcategory="standup" if comedy else sub,
+            venue_name="Hateiva", event_date=start.date(), start_time=f"{start:%H:%M}",
+            end_time=f"{_local(cfg['endDate']):%H:%M}" if cfg.get("endDate") else None,
+            image_url=(e.get("mainImage") or {}).get("url"), ticket_url=url, source_url=url,
+            tags=["Stand Up"] if comedy else [{"jazz": "Jazz", "classical": "Classical"}.get(sub, "Live Music")]))
+    return out
+
+
+# ── Yung Yidish (klezmer, cabaret; Central Bus Station) ──────────────────────
+
+def scrape_yungyidish():
+    page = _get("https://yiddish.co.il/events.html")
+    rows = json.JSONDecoder().raw_decode(page.split('"events":', 1)[1].lstrip())[0]
+    out, seen = [], set()
+    for e in rows:
+        d = date.fromisoformat(e["d"])
+        title = re.sub(r"\s+", " ", _strip(e.get("he"))).strip(" –-")
+        # The weekly reading group and the singing lessons are classes, not nights out.
+        if (d < date.today() or e.get("where") != "tlv" or not title or (d, title) in seen
+                or re.search(r"סידרא|ללמוד|שיעור", title) or FAMILY_RE.search(title)):
+            continue
+        seen.add((d, title))
+        play = "הצגה" in title
+        out.append(dict(
+            source="venue_yungyidish", source_id=f"{d}-{(e.get('time') or '').replace(':', '')}-{_slug(e['url'])[:80]}",
+            title=title, description=_strip(e.get("fhe") or e.get("dhe"))[:600],
+            category="cultural" if play else "music", subcategory="theater" if play else "live",
+            venue_name="Yung Yidish", event_date=d, start_time=e.get("time") or None, end_time=None,
+            image_url=e.get("img") or None, ticket_url=e.get("tickets") or e["url"], source_url=e["url"],
+            tags=["Theater"] if play else ["Live Music"]))
+    return out
+
+
+# ── Techno Airlines ──────────────────────────────────────────────────────────
+
+def scrape_technoairlines():
+    out = []
+    for d in _ld(_get("https://www.technoairlines.com/events/tel-aviv")):
+        if d.get("@type") != "ItemList":
+            continue
+        for item in d["itemListElement"]:
+            e = item["item"]
+            venue = re.sub(r"^TBA\s*-\s*|,?\s*Tel Aviv$", "", e["location"]["name"]).strip()
+            start = _local(e["startDate"])
+            if not venue or start.date() < date.today() or "Cancelled" in (e.get("eventStatus") or ""):
+                continue                                   # no venue = pride parades, promoter pages
+            acts = " · ".join(p["name"] for p in e.get("performer") or [] if p.get("name"))
+            out.append(dict(
+                source="technoairlines", source_id=_slug(e["url"]), title=e["name"].strip(), description=acts,
+                category="music", subcategory="dj-set", venue_name=venue,
+                event_date=start.date(), start_time=f"{start:%H:%M}",
+                end_time=f"{_local(e['endDate']):%H:%M}" if e.get("endDate") else None,
+                image_url=e.get("image") if isinstance(e.get("image"), str) else None,
+                ticket_url=(e.get("offers") or {}).get("url") or e["url"], source_url=e["url"],
+                tags=["Party", "Techno"]))
+    return out
+
+
+# ── Zygo ─────────────────────────────────────────────────────────────────────
+
+def _in_tel_aviv(geo):
+    lat, lon = geo.get("latitude") or 0, geo.get("longitude") or 0
+    return 32.03 <= lat <= 32.14 and 34.74 <= lon <= 34.83
+
+
+def scrape_zygo():
+    links = {}
+    for path in ("", "/tel-aviv", "/weekend"):
+        for a in BeautifulSoup(_get("https://zygo.co.il" + path), "html.parser").select('a[href^="/event/"]'):
+            links.setdefault(a["href"].split("?")[0], None)
+
+    def detail(path):
+        try:
+            return path, next((x for x in _ld(_get("https://zygo.co.il" + path)) if x.get("@type") == "Event"), None)
+        except requests.RequestException as e:
+            log.warning(f"zygo {path}: {e}")
+            return path, None
+
+    out = []
+    with ThreadPoolExecutor(5) as ex:
+        for path, e in ex.map(detail, links):
+            if not e or not _in_tel_aviv((e.get("location") or {}).get("geo") or {}):
+                continue
+            # Mostly mainstream party lines, which go-out already covers. Keep
+            # the electronic nights.
+            genres = genre_tags(f"{e['name']} {e.get('description') or ''}")
+            club = canonical_venue(e["location"].get("name")) or {}
+            if set(genres) - UNDERGROUND or not (genres or club.get("kind") == "underground_club"):
+                continue
+            start = _local(e["startDate"])
+            if start.date() < date.today():
+                continue
+            loc = e["location"]
+            place = loc.get("name") or (loc.get("address") or {}).get("streetAddress")
+            if re.fullmatch(r"(?i)\s*(israel|tel aviv(?:-yafo)?(?: district)?|תל אביב)(?:, israel)?\s*", place or ""):
+                place = None
+            out.append(dict(
+                source="zygo", source_id=path.split("/")[-1], title=e["name"].strip(),
+                description=_strip(e.get("description"))[:600], category="music", subcategory="dj-set",
+                venue_name=place, event_date=start.date(), start_time=f"{start:%H:%M}",
+                end_time=f"{_local(e['endDate']):%H:%M}" if e.get("endDate") else None,
+                price_min=_price((e.get("offers") or {}).get("price")), price_max=None,
+                image_url=e.get("image"), ticket_url="https://zygo.co.il" + path,
+                source_url="https://zygo.co.il" + path, tags=["Party"] + genres))
+    return out
+
+
+SCRAPERS = {
+    **{sid: (lambda sid=sid: scrape_smarticket(sid)) for sid in SMART},
+    "venue_haezor":   scrape_haezor,
+    "venue_epgb":     scrape_epgb,
+    "venue_foma":     scrape_foma,
+    "venue_cca":      scrape_cca,
+    "venue_hateiva":  scrape_hateiva,
+    "venue_yungyidish": scrape_yungyidish,
+    "technoairlines": scrape_technoairlines,
+    "zygo":           scrape_zygo,
+}
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    names = [n for n in SCRAPERS if not sys.argv[1:] or any(p in n for p in sys.argv[1:])]
+    def go(n):
+        try:
+            return n, SCRAPERS[n]()
+        except Exception as e:
+            log.exception(n)
+            return n, []
+    with ThreadPoolExecutor(5) as ex:
+        for name, evs in ex.map(go, names):
+            print(f"\n== {name}: {len(evs)}")
+            for e in evs[:14]:
+                print("  ", e["event_date"], e["start_time"], e["venue_name"], "|", e["title"][:50], "|",
+                      e["category"], e["subcategory"], e["tags"], e.get("price_min"), bool(e["image_url"]),
+                      "|", e["description"][:50])
