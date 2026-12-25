@@ -52,7 +52,7 @@ ADDRESS = {
     "Enav Cultural Center": "=מרכז ענב לתרבות",
     "Beit Hamecholot, Jaffa Port": "=Jaffa Port",
     "John Doe": "רוטשילד 19",
-    "Israeli Conservatory": "לואי מרשל 25",
+    "Israeli Conservatory": "מרשל לואי 25",        # OpenStreetMap writes it backwards
     "Skyriders": "רענן 1",
     "Anan Records": "רענן 36",
     "HaGefen": (32.0518, 34.7575),                # Noam 3, by Cuckoo's Nest
