@@ -5,6 +5,7 @@ import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
 import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
 import { ACTION } from "../src/lib/taste.js";
 import { cleanLink, nameFromLink, nameKey } from "../src/lib/link.js";
+import { status, nowMins, catchable, metres, inTown } from "../src/lib/near.js";
 import { ics } from "../src/lib/calendar.js";
 import { cleanTitle, decode, styleOf } from "../api/_shape.js";
 
@@ -111,4 +112,21 @@ test("links people type become safe URLs", () => {
   assert.equal(nameFromLink("https://www.instagram.com/p/abc/"), "instagram.com");
   assert.equal(nameFromLink("https://www.pasaz.co.il/x"), "pasaz.co.il");
   assert.equal(nameKey("Kuli-Alma"), nameKey("kuli alma"));
+});
+
+test("what is on right now", () => {
+  const at = new Date("2026-12-26T00:30:00+02:00"), now = nowMins(at);      // Friday night, after midnight
+  const club = ev({ style: "underground", date: "2026-12-25", start: "23:00" });
+  const gig = ev({ date: "2026-12-25", start: "20:00" }), late = ev({ date: "2026-12-26", start: "01:00" });
+  const long = ev({ date: "2026-12-25", start: "22:00", end: "03:00" }), sat = ev({ date: "2026-12-26", start: "21:00" }), none = ev({ date: "2026-12-25", start: null });
+  assert.deepEqual([club, gig, late, long, sat, none].map(e => status(e, now)), ["on", "over", "soon", "on", "later", "unknown"]);
+  const all = [club, gig, late, long, sat, none], ids = m => catchable(all, m, at).map(x => x.ev.id);
+  assert.deepEqual(ids("now"), [club.id, late.id, long.id]);
+  assert.deepEqual(ids("today"), [club.id, late.id, long.id, none.id]);
+});
+
+test("distances", () => {
+  const m = metres([32.0665, 34.7745], [32.0755, 34.7745]);
+  assert.ok(m > 990 && m < 1010, m);
+  assert.ok(inTown([32.05, 34.75]) && !inTown([31.77, 35.21]));
 });

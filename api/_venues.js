@@ -26,7 +26,7 @@ export default {
    "israeli",
    "seated"
   ],
-  "hood": "Ramat HaHayal"
+  "hood": "Midtown"
  },
  "Hangar 11": {
   "kind": "concert_hall",

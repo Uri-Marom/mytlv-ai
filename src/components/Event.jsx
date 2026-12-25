@@ -98,7 +98,7 @@ export function Poster({ ev, lead, wild, withDate }) {
   );
 }
 
-export function Row({ ev, withDate }) {
+export function Row({ ev, withDate, note }) {
   const { open, t, lang } = useApp();
   const p = price(ev, t);
   return (
@@ -111,6 +111,7 @@ export function Row({ ev, withDate }) {
         <span className="what">
           <strong dir="auto">{ev.title}</strong>
           <small><i className="dot" />{ev.venue || ev.hood ? <Place ev={ev} /> : styleName(ev.style, lang)}{p && <> · {p}</>}</small>
+          {note && <small className="rownote">{note}</small>}
         </span>
       </button>
       <Listen ev={ev} />

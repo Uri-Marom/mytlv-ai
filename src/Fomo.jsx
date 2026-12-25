@@ -14,9 +14,11 @@ import Toast from "./components/Toast.jsx";
 import Sheet from "./components/Sheet.jsx";
 import Search from "./components/Search.jsx";
 import Missing from "./components/Missing.jsx";
+import MapView from "./components/Map.jsx";
 
-// Routes: #/day/2026-12-25 · #/radar · #/teach · #/mine · #/add · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/map · #/radar · #/teach · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
+// #/new (what you send a friend: starts without the owner's taste)
 const parse = h => { const [, a, ...b] = h.split("/"); return [a || "day", b.join("/")]; };
 const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
 
@@ -36,7 +38,7 @@ function sharedIn() {
 }
 const SHARED = sharedIn();
 
-const NAV = ["days", "radar", "teach", "mine"];
+const NAV = ["days", "map", "radar", "teach", "mine"];
 
 export default function Fomo() {
   const [prefs, setPrefs] = useState(load);
@@ -131,7 +133,7 @@ export default function Fomo() {
   }), []);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
-  if (kind !== "e" && kind !== "taste") base.current = { view: kind, day: kind === "day" ? arg || null : base.current.day };
+  if (kind !== "e" && kind !== "taste" && kind !== "new") base.current = { view: kind, day: kind === "day" ? arg || null : base.current.day };
   const view = base.current.view;
   const day = base.current.day >= now ? base.current.day : now;
   const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
@@ -150,6 +152,12 @@ export default function Fomo() {
     else goDay(sheet && nightOf(sheet) >= now ? nightOf(sheet) : now);
   }, [goDay, now, sheet]);
   useEffect(() => { if (kind !== "e") pushed.current = false; }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "new") return;
+    setPrefs(p => (p.setup ? p : { ...p, love: [], favs: [] }));
+    goDay(now);
+  }, [kind]);          // eslint-disable-line
 
   useEffect(() => {
     if (kind !== "taste") return;
@@ -190,11 +198,11 @@ export default function Fomo() {
               <h2>{t.ob2}</h2>
               <StyleTiles love={prefs.love} never={prefs.never} onChange={x => setPrefs(p => ({ ...p, ...x }))} />
               <div className="btns">
-                <button className="btn" onClick={() => start("days")}>{t.obGo}</button>
+                <button className="btn" disabled={!prefs.love.length} onClick={() => start("days")}>{t.obGo}</button>
                 <button className="btn ghost" onClick={() => start("teach")}>{t.obSwipe}</button>
               </div>
             </main>
-          ) : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} />
+          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} />
           : <Days day={day} go={goDay} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} />}

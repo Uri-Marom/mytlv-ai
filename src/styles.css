@@ -226,6 +226,15 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 .searchbar { display: flex; align-items: center; gap: 10px; border-bottom: 3px solid var(--ink); margin: 18px 0 14px; } .searchbar input { border: 0; background: none; padding: 0; min-height: 60px; font-size: 20px; outline: none; } .count { margin-bottom: 10px; color: var(--dim); }
 .onboard { padding: 26px 0; } .onboard h1 { font-size: clamp(78px, 21vw, 180px); line-height: .76; } .onboard > p { font-size: 19px; max-width: 32em; margin: 18px 0 34px; } .onboard h2 { font-size: 40px; margin-bottom: 14px; }
 
+.mapbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; align-items: center; } .mapbar .seg.wideseg { margin: 0; } .mapbar .seg.wideseg button { min-width: 92px; padding: 0 12px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 50px; padding: 0 13px; border: 2px solid var(--ink); font-weight: 600; } .toggle[aria-pressed="true"] { background: var(--ink); color: var(--wall); } .mapbox { position: relative; } .toggle.near { position: absolute; z-index: 1; top: 12px; inset-inline-start: 12px; box-shadow: 0 2px 8px #0005; } .toggle.near:not([aria-pressed="true"]) { background: var(--hot); color: var(--onhot); border-color: var(--hot); }
+.mapview .hint { margin: 10px 0; max-width: 40em; color: var(--dim); } .map { height: 50vh; min-height: 300px; border: 2px solid var(--ink); background: var(--paper); isolation: isolate; overflow: hidden; }
+.pin { position: absolute; translate: -50% -50%; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 3px; border: 2px solid var(--paper); border-radius: 12px; background: var(--c); color: var(--on); font: 700 12px/16px var(--text); text-align: center; box-shadow: 0 1px 4px #0008; cursor: pointer; }
+.pin::before { content: ""; position: absolute; inset: -9px; } .pin.pick { min-width: 30px; height: 30px; border-radius: 16px; font-size: 14px; line-height: 26px; } .pin.active { outline: 4px solid var(--hot); }
+.mepin { position: absolute; translate: -50% -50%; width: 20px; height: 20px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 8px #1a73e833, 0 1px 4px #0008; pointer-events: none; }
+.maplist { margin-top: 16px; } .maplist .count { margin-bottom: 6px; } .spothead h2 { font-size: 40px; } .spothead .btns { margin: 12px 0; } .rownote { display: block; color: var(--ink); font-weight: 600; }
+@media (prefers-color-scheme: dark) { .osmtiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5); } }
+.btn:disabled { opacity: .45; cursor: default; }
 @media (min-width: 720px) {
   .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .lead { grid-row: span 2; } .lead .hit { aspect-ratio: auto; flex: 1; min-height: 340px; } .lead .hit .art { position: absolute; inset: 0; } .lead .hit { position: relative; } .lead .cap { flex: none; } .lead .foot { margin-top: 4px; }
@@ -240,3 +249,5 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
   .reel .poster { flex-basis: 260px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+@media (min-width: 1020px) { .mapgrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; } .map { height: calc(100vh - 40px); } .mapbox { position: sticky; top: 20px; } .maplist { margin-top: 0; } }

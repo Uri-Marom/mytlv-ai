@@ -41,7 +41,7 @@ VENUES = [
     dict(name="The Place TLV", hood="South TLV", kind="underground_club", size="mid",
          vibes=["trance", "techno"], ig=None,
          aliases=["the place tlv", "the place @ the place", "kibbutz galuyot rd 52", "קיבוץ גלויות 52"]),
-    dict(name="Zappa Tel Aviv", hood="Ramat HaHayal", kind="concert_hall", size="mid",
+    dict(name="Zappa Tel Aviv", hood="Midtown", kind="concert_hall", size="mid",
          vibes=["israeli", "seated"], ig="zappa_club",
          aliases=["zappa", "זאפה", "midtown"]),
     dict(name="Hangar 11", hood="Tel Aviv Port", kind="concert_hall", size="large",

@@ -82,6 +82,13 @@ export default function Mine() {
     await navigator.clipboard.writeText(`${location.origin}/#/taste/${exportTaste(prefs)}`);
     toast({ text: t.copied });
   };
+  const invite = async () => {
+    const url = `${location.origin}/#/new`;
+    try {
+      if (navigator.share) await navigator.share({ title: "FOMO", text: t.inviteText, url });
+      else { await navigator.clipboard.writeText(`${t.inviteText}\n${url}`); toast({ text: t.copied }); }
+    } catch { /* share menu closed */ }
+  };
   const Pills = ({ list, off }) => (
     <div className={`pills ${off ? "off" : ""}`}>{list.map(v =>
       <button key={v} onClick={() => setVenue(v, null)} aria-label={`${t.remove}: ${v}`}><bdi>{v}</bdi><Icon n="x" size={13} /></button>)}</div>);
@@ -126,6 +133,7 @@ export default function Mine() {
             ? <div className="ask"><p>{t.resetQ}</p><button className="btn" onClick={() => { setPrefs(p => ({ ...p, signals: {} })); setAsking(false); }}>{t.yes}</button><button className="btn ghost" onClick={() => setAsking(false)}>{t.no}</button></div>
             : facts.length > 0 && <button className="quietbtn" onClick={() => setAsking(true)}>{t.reset}</button>}
         </section>
+        <section className="panel"><h2>{t.invite}</h2><p>{t.inviteSub}</p><button className="btn ghost" onClick={invite}><Icon n="share" />{t.inviteGo}</button></section>
         <Freshness />
       </div>
     </main>

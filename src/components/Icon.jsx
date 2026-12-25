@@ -11,6 +11,7 @@ const P = {
   share: <path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12v8.5h14V12" />,
   cal: <><rect x="3.5" y="5" width="17" height="15.5" /><path d="M12 9v8M8 13h8M8 2.5v4M16 2.5v4" /></>,
   pin: <><path d="M12 21.5s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12Z" /><circle cx="12" cy="9.5" r="2.4" /></>,
+  map: <><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z" /><path d="M9 4v13.5M15 6.5V20" /></>,
   arrow: <path d="M4 12h15M13 5.5l6.5 6.5L13 18.5" />,
 };
 export default function Icon({ n, size = 20, fill }) {
