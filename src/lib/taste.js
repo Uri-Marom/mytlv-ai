@@ -112,7 +112,7 @@ export function score(ev, m, series = 1) {
   const tagW    = sumCapped((ev.tags || []).map(t => weight(m, "tag", t)), 2);
 
   let s = (loved ? 4 : -2) + (fav ? 6 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
-  s += (ev.image ? 0.3 : 0) + (ev.artist?.preview ? 0.2 : 0);
+  s += (ev.image ? 0.3 : 0) + (ev.artist?.preview || (ev.sound && ev.sound.kind !== "vibe") ? 0.2 : 0);
   // Fear of missing out: one night only beats something that runs all month.
   s += series === 1 ? 0.6 : -Math.min(1.5, series * 0.15);
   if ((ev.tags || []).includes("Sold Out")) s -= 4;
@@ -172,7 +172,7 @@ export function deck(events, m, signals, n = 20, seed = "", dealt = []) {
     if (seenSeries.has(k) || uniq.has(k) || m.never.has(e.style) || m.hidden.has(e.venue) || e.mine) continue;
     const unsure = 2 - known("venue", e.venue) - known("style", e.style);
     const like = m.love.has(e.style) ? 1.2 : m.favs.has(e.venue) ? 1 : 1.2 * Math.tanh(m.sums.style[e.style] || 0);
-    uniq.set(k, { e, s: unsure + like + (e.image ? 0.8 : 0) + (e.artist?.preview ? 1 : 0) + (hash(seed + k) % 100) / 60 });
+    uniq.set(k, { e, s: unsure + like + (e.image ? 0.8 : 0) + (e.artist?.preview || (e.sound && e.sound.kind !== "vibe") ? 1 : 0) + (hash(seed + k) % 100) / 60 });
   }
   const pool = [...uniq.values()], out = [], nS = {}, nV = {};
   for (const e of dealt) { nS[e.style] = (nS[e.style] || 0) + 1; nV[e.venue] = (nV[e.venue] || 0) + 1; }

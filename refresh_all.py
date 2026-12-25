@@ -463,6 +463,12 @@ def run(run_id=None, only=None, http_only=False, budget=None, trigger="cli", wor
            error=(f"{len(failed)} source(s) failed" if failed else None))
     log.info(f"Refresh #{run_id} complete — {total} events upserted "
              f"in {time.time() - started:.0f}s")
+    try:
+        import sounds
+        sounds.run(with_db)
+    except Exception as e:                    # nice to have, never fatal
+        log.warning(f"sounds failed: {e}")
+        log.info(traceback.format_exc())
     return run_id, total, steps
 
 

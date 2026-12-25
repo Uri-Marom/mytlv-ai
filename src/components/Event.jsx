@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useApp } from "../ctx.js";
 import { styleName, genreName } from "../lib/i18n.js";
 import { nightOf, fmt } from "../lib/dates.js";
-import { toggle, usePlaying } from "../lib/player.js";
+import { stop, toggle, usePlaying, wantClip } from "../lib/player.js";
 import { small } from "../lib/img.js";
 import Icon from "./Icon.jsx";
 
@@ -38,16 +38,26 @@ export function Art({ ev, big }) {
   );
 }
 
-export function Listen({ ev, label }) {
-  const { t } = useApp();
+/** Something to hear: the act, a clip of the show, or what the night is made of.
+ *  A "vibe" is only a sample of the genre, so it needs its words next to it. */
+export function Listen({ ev, label, onClip }) {
+  const { t, lang, open } = useApp();
   const now = usePlaying();
-  const url = ev.artist?.preview;
-  if (!url) return null;
-  const on = now === url;
-  const text = on ? t.stop : t.listen(ev.artist.name);
+  const s = ev.sound, clip = !ev.artist?.preview && s?.kind === "clip";
+  const url = ev.artist?.preview || s?.preview;
+  if (!url && !clip) return null;
+  if (s?.kind === "vibe" && !label) return null;
+  const on = !clip && now === url, name = lang === "he" ? s?.he || s?.name : s?.name;
+  const text = on ? t.stop : clip ? (["film", "stage"].includes(ev.style) ? t.trailer : t.watch) : ev.artist?.preview ? t.listen(ev.artist.name)
+    : s.kind === "vibe" ? t.vibe(name) : s.score ? t.score : t.listen(name);
+  // Dailymotion only plays inside sites registered with it, so its trailers open there.
+  if (clip && s.site === "dm") return (
+    <a className={`listen ${label ? "wide" : ""}`} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={text} title={text}
+      onClick={e => { e.stopPropagation(); stop(); }}><Icon n="play" size={16} />{label && <span>{text} ↗</span>}</a>
+  );
   return (
     <button className={`listen ${on ? "on" : ""} ${label ? "wide" : ""}`} aria-label={text} title={text}
-      onClick={e => { e.stopPropagation(); toggle(url); }}>
+      onClick={e => { e.stopPropagation(); if (!clip) return toggle(url); stop(); if (onClip) return onClip(); wantClip(ev.id); open(ev); }}>
       <Icon n={on ? "stop" : "play"} size={16} />{label && <span>{text}</span>}
     </button>
   );

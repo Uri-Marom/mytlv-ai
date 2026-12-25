@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const sql = neon(process.env.DATABASE_URL);
   try {
-    const [rows, runs] = await Promise.all([
+    const [rows, runs, sounds] = await Promise.all([
       sql`
         SELECT id, source, title, description, category, subcategory,
                venue_name, neighborhood,
@@ -24,9 +24,12 @@ export default async function handler(req, res) {
       sql`SELECT finished_at FROM refresh_runs
           WHERE status = 'done' AND events_upserted > 0
           ORDER BY id DESC LIMIT 1`,
+      // Nice to have: the list must load even if this fails.
+      sql`SELECT key, sound FROM sounds WHERE sound IS NOT NULL AND key NOT LIKE 'q:%'`.catch(() => []),
     ]);
+    const sound = new Map(sounds.map(s => [s.key, s.sound]));
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=3600");
-    res.json({ events: rows.map(shape), updated: runs[0]?.finished_at || null });
+    res.json({ events: rows.map(e => shape(e, sound.get(e.title))), updated: runs[0]?.finished_at || null });
   } catch (e) {
     console.error("events:", e);
     res.setHeader("Cache-Control", "no-store");

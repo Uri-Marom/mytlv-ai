@@ -102,12 +102,14 @@ function prices(e) {
 
 const TRIBUTE = /מחווה|tribute/i;
 
-export function shape(e) {
+/** @param sound a row of the `sounds` table (sounds.py), if there is one. */
+export function shape(e, sound) {
   const v = VENUES[e.venue_name] || null;
   const title = cleanTitle(e.title, e.venue_name);
   // enrich.py reads either raw titles (a snapshot) or these cleaned ones (the API).
   const a = ARTISTS.artists[ARTISTS.titles[e.title] || ARTISTS.titles[title]] || null;
-  const artist = a?.name ? a : null;
+  const own = sound?.kind === "artist" ? sound : null;
+  const artist = a?.name ? a : own && { ...own, preview_url: own.preview, artist_url: own.url };
   const [price_min, price_max] = prices(e);
   return {
     id: e.id, source: e.source,
@@ -125,6 +127,8 @@ export function shape(e) {
     style: styleOf(e, v, artist?.genre),
     artist: artist && { name: artist.name, genre: artist.genre, preview: artist.preview_url,
                         track: artist.track, url: artist.artist_url },
+    // Something else to hear when there is no preview of the act itself.
+    sound: sound && !own && !artist?.preview_url ? sound : undefined,
     added: e.created_at || null,
   };
 }

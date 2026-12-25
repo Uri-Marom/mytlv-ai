@@ -13,7 +13,7 @@ function devApi() {
         if (existsSync(".snapshot.json")) {
           const { shape } = await server.ssrLoadModule("/api/_shape.js");
           const rows = JSON.parse(readFileSync(".snapshot.json", "utf8"));
-          return res.end(JSON.stringify({ events: rows.map(shape), updated: new Date().toISOString() }));
+          return res.end(JSON.stringify({ events: rows.map(e => shape(e)), updated: new Date().toISOString() }));
         }
         const r = await fetch("https://tlv-events.vercel.app/api/events");
         res.end(await r.text());

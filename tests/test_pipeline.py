@@ -77,4 +77,20 @@ for e in json.loads((pathlib.Path(__file__).parent.parent / "handpicked.json").r
     assert e["title"] and date.fromisoformat(e["date"]) and canonical_venue(e["venue"]), e
 from enrich import candidates
 assert candidates("טריו סיטקובצקי (בריטניה)") == ["סיטקובצקי"] and "המחלקה" not in candidates("מועדון הג'אז - המחלקה")
+import sounds
+assert sounds.made_of("concerts", "המחווה לפינק פלויד", "")[0] == "Pink Floyd"
+assert sounds.made_of("jazz", "Some Trio", "influences: Bach") is None and sounds.made_of("talks", "Mozart", "") is None
+assert sounds.vibe("indie", "Unknown Band", "techno, jazz") is None and sounds.vibe("standup", "x", "") is None
+assert sounds.film_name("בימוי: טרי גיליאם 12 קופים | TWELVE MONKEYS אסיר רדוף") == "TWELVE MONKEYS"
+ok = sounds.is_trailer
+assert ok("The Lobster (2015) Trailer", "The Lobster", 2015) and ok("12 Monos (Twelve Monkeys) |1995| - Trailer español", "TWELVE MONKEYS", 1995)
+assert ok("Mad Max- Fury Road Trailer (2015)", "MAD MAX: FURY ROAD", 2015) and ok("Her Love Boils Bathwater | Trailer 1", "Her Love Boils Bathwater", None)
+for bad in [("Three Wishes | movie | 2026 | Official Trailer", "Wishes", 2026), ("97 Minutes 2023 Trailer", "97", 2023), ("The Sender trailer", "Sender", 2026),
+            ("Drag Duel | show | 2026 | S4 | Official Trailer", "Drag", 2026), ("All The Fires Trailer", "THE FIRES", 2025), ("Wicked Wicked (1973) ~ Trailer", "Wicked", None)]:
+    assert not ok(*bad), bad
+assert not ok("Gabriella | movie | 2026 | Official Trailer", "Gabriella", 2026, israeli=True)
+assert sounds.made_of("concerts", "להב שני מנצח על החמישית של מהלר", "מנדלסון", "venue_ipo")[0] == "Mahler"
+assert not sounds.related("OFFICIAL TRAILER | Van Gogh & Japan (2019)", "העורב הלבן", "The White Crow") and sounds.related("Umberto D Trailer", "אומברטו דה", "Umberto D")
+assert sounds.billed("תומר צימרמן – מופע להקה", ["Tomer Zimmerman"]) and not sounds.billed("פסטיבל רגאיי", ["The Rootsters"])
+assert sounds.vibe("concerts", "אמיר דדון והפילהרמונית", "", "venue_ipo") is None
 print("pipeline tests pass")

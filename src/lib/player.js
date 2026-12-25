@@ -21,3 +21,8 @@ export function toggle(url) {
 
 export const usePlaying = () =>
   useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => playing);
+
+// A clip plays inside the event's page: a tap on a card opens it and asks for the clip.
+let wanted = null;
+export const wantClip = id => { wanted = id; };
+export const takeClip = id => { const yes = wanted === id; wanted = null; return yes; };

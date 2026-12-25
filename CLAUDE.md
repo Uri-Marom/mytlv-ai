@@ -36,6 +36,7 @@ scraper_indie.py          Shablul, Felicja, Inbal, HaEzor, EPGB, FOMA, CCA, Hate
 scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Conservatory, Eventer
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
+sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
 dedupe.py, venues.py      duplicates; canonical venue registry
 ```
 
@@ -114,6 +115,19 @@ Nights announced only on Instagram or in the press go in `handpicked.json`
 
 `python enrich.py --feed .snapshot.json` (or no `--feed` for production), then
 commit `api/_artists.js`. New acts have no genre or preview until this is re-run.
+
+## Sounds and trailers (sounds.py)
+
+Runs after every refresh (4 min budget; leftovers wait for the next run) and stores
+results and misses in the `sounds` table by raw title; api/events.js joins them.
+Order: the act → a clip from the show's own page → a film's trailer (YouTube via
+Wikidata, else Dailymotion) → soundtrack / composer / original band → genre "vibe".
+- A wrong sound is worse than none: review with `--dry-run --out x.json` after
+  changing the matching; look again with `--redo source_id`.
+- A vibe always says it is not these performers, and never stands in for an unknown band.
+- Dailymotion only embeds on sites with their own player ID (403 otherwise), so those
+  trailers open in a new tab. YouTube search and channel feeds are off limits in its
+  robots.txt; a YouTube Data API key would cover the plays and stand-up still silent.
 
 ## "Update now" button (in-app refresh)
 

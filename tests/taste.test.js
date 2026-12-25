@@ -158,3 +158,11 @@ test("a super like teaches more than a like, and stays through a taste link's ru
   assert.ok(by("super") > by("save") && by("save") > by("like"));
   assert.ok(by("never") < by("nope"));
 });
+
+test("the act's own preview wins over any other sound, and a found act counts as the artist", () => {
+  const row = { id: 1, title: "Nobody Known 77", venue_name: "Barby", category: "music", subcategory: "live", tags: [] };
+  assert.equal(shape(row, { kind: "vibe", preview: "x", name: "techno" }).sound.kind, "vibe");
+  const a = shape(row, { kind: "artist", name: "Nobody", genre: "Jazz", preview: "p" });
+  assert.equal(a.artist.preview, "p"); assert.equal(a.sound, undefined);
+  assert.equal(shape(row).sound, undefined);
+});

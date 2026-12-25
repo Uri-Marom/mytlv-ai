@@ -1,22 +1,36 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
 import { seriesKey, PICK } from "../lib/taste.js";
 import { nightOf, fmt, diffDays } from "../lib/dates.js";
 import { googleUrl, downloadIcs } from "../lib/calendar.js";
 import { styleName } from "../lib/i18n.js";
 import { Art, Listen, Row, price, useReason } from "./Event.jsx";
+import { takeClip } from "../lib/player.js";
 import Icon from "./Icon.jsx";
 import Toast from "./Toast.jsx";
 
 const APPLE = /iPhone|iPad|Macintosh/;
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
 
+const PLAYER = {
+  yt: id => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
+  vimeo: id => `https://player.vimeo.com/video/${id}?autoplay=1&playsinline=1`,
+  mp4: id => id,
+  bunny: id => `https://player.mediadelivery.net/embed/${id}?autoplay=true&muted=false`,
+};
+const Clip = ({ sound, title }) => (sound.site === "mp4"
+  ? <video className="clip" src={sound.id} title={title} controls autoPlay playsInline />
+  : <iframe className="clip" src={PLAYER[sound.site](sound.id)} title={title} allowFullScreen
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />);
+
 export default function Sheet({ ev, onClose, verdict }) {
   const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, now, t, lang } = useApp();
   const ref = useRef(null), body = useRef(null);
   const reason = useReason(ev);
   useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); body.current.focus({ preventScroll: true }); return () => d.close(); }, []);
-  useEffect(() => { body.current?.scrollTo(0, 0); }, [ev.id]);
+  const [clip, setClip] = useState(null);         // id of the event whose clip is showing
+  useEffect(() => { body.current?.scrollTo(0, 0); setClip(takeClip(ev.id) ? ev.id : null); }, [ev.id]);
+  const sound = ev.artist?.preview ? null : ev.sound;
 
   const { dates, like } = useMemo(() => {
     const k = seriesKey(ev), live = events.filter(e => nightOf(e) >= now && e.id !== ev.id);
@@ -48,7 +62,9 @@ export default function Sheet({ ev, onClose, verdict }) {
       onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => e.target === ref.current && onClose()}>
       <div className="sheetbody" ref={body} tabIndex={-1}>
         <button className="iconbtn closer" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
-        <Art key={ev.id} ev={ev} big />
+        {clip === ev.id && PLAYER[sound?.site]
+          ? <Clip sound={sound} title={sound.track || t.watch} />
+          : <Art key={ev.id} ev={ev} big />}
         <div className="sheetmain">
           <p className="when"><b>{fmt(nightOf(ev), lang, { weekday: "long", day: "numeric", month: "long" })}</b>
             <b><bdi>{ev.start}{ev.end && ev.end !== ev.start ? `–${ev.end}` : ""}</bdi></b>{p && <span>{p}</span>}</p>
@@ -60,8 +76,9 @@ export default function Sheet({ ev, onClose, verdict }) {
             {url && <a className="btn" href={url} target="_blank" rel="noopener noreferrer" onClick={() => note(ev, "open")}>{ev.ticket ? t.tickets : t.more}</a>}
             <button className={`btn ghost ${saved ? "on" : ""}`} aria-pressed={saved} onClick={() => { act(ev, "save"); if (judging && !saved) decide(1); }}><Icon n={judging ? "mine" : "heart"} fill={saved} />{saved ? t.saved : t.save}</button>
           </div>
-          <Listen ev={ev} label />
+          {clip !== ev.id && <Listen ev={ev} label onClip={() => { setClip(ev.id); body.current.scrollTo({ top: 0, behavior: "smooth" }); }} />}
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
+          {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}
 
           {ev.description && <p className="desc" dir="auto">{ev.description}</p>}
 
