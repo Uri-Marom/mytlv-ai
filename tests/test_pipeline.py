@@ -75,4 +75,6 @@ assert canonical_venue("ענן רחוב רענן 36")["name"] == "Anan Records" 
 import json, pathlib
 for e in json.loads((pathlib.Path(__file__).parent.parent / "handpicked.json").read_text()):
     assert e["title"] and date.fromisoformat(e["date"]) and canonical_venue(e["venue"]), e
+from enrich import candidates
+assert candidates("טריו סיטקובצקי (בריטניה)") == ["סיטקובצקי"] and "המחלקה" not in candidates("מועדון הג'אז - המחלקה")
 print("pipeline tests pass")

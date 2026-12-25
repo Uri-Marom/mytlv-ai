@@ -38,6 +38,12 @@ NOISE = re.compile(
 SPLIT = re.compile(r"\s*(?:\||//|/|–|—|:|•|\s-\s|-\s|\s-|\+| x | X |\(|\)|,)\s*")
 
 
+# A performer's country in brackets, or a series that shares its name with a band.
+NOT_ACTS = re.compile(r"^(?:המחלקה|ישראל|קנדה|אוקראינה|אוסטרליה|בריטניה|אנגליה|צרפת|גרמניה|איטליה|ספרד|פולין|רוסיה|יפן|סין|"
+                      r"ארה ?ב|ארצות הברית|ארגנטינה|ברזיל|הונגריה|הולנד|בלגיה|אוסטריה|שווי?ץ|יוון|קוריאה(?: הדרומית)?|"
+                      r"argentina|israel|usa|uk|ny|france|germany|canada)$", re.I)
+
+
 def candidates(title):
     """Possible act names in a listing title, most likely first."""
     if TRIBUTE.search(title):
@@ -46,7 +52,8 @@ def candidates(title):
     for part in SPLIT.split(title):
         part = re.sub(r"[\"“”״!?*~.]|\d{1,2}[./]\d{1,2}(?:[./]\d+)?", " ", part)
         part = re.sub(r"\s+", " ", NOISE.sub(" ", part)).strip(" -'")
-        if 3 <= len(part) <= 40 and len(part.split()) <= 4 and not part.isdigit() and part not in out:
+        if 3 <= len(part) <= 40 and len(part.split()) <= 4 and not part.isdigit() and part not in out\
+                and not NOT_ACTS.match(part):
             out.append(part)
     return out[:2]
 
