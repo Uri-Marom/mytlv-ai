@@ -52,6 +52,7 @@ export default function Fomo() {
   const [prefill, setPrefill] = useState(SHARED);   // what the "add" form opens with
   const [kind, arg] = useRoute();
   const base = useRef({ view: "day", day: null });
+  const verdict = useRef(null);                  // { id, answer } of the card on top in Swipe
   const pushed = useRef(false);                  // did we open the sheet, or was it a link?
   const [lastSeen] = useState(prefs.seen);       // before this visit
 
@@ -99,7 +100,7 @@ export default function Fomo() {
 
   const note = useCallback((ev, action) => setPrefs(p => {
     // A ticket click never overrides a clearer signal.
-    if (ev.mine || (action === "open" && p.signals[ev.id])) return p;
+    if (ev.mine || (action === "open" && p.signals[ev.id]) || (action === "like" && p.saved[ev.id])) return p;
     return { ...p, signals: { ...p.signals, [ev.id]: signalOf(ev, action) } };
   }), []);
 
@@ -110,11 +111,12 @@ export default function Fomo() {
       delete saved[ev.id]; delete signals[ev.id];
       return setPrefs(p => ({ ...p, signals, saved }));
     }
-    if (action === "save") saved[ev.id] = Date.now(); else delete saved[ev.id];
+    const keep = action === "save" || action === "super";
+    if (keep) saved[ev.id] = Date.now(); else delete saved[ev.id];
     if (!ev.mine) signals[ev.id] = signalOf(ev, action);
     setPrefs(p => ({ ...p, signals, saved }));
-    const follow = action === "save" && ev.venue && !ev.mine && !prefs.favs.includes(ev.venue);
-    toast({ text: action === "save" ? t.tSaved : t.tNope, actions: [
+    const follow = keep && ev.venue && !ev.mine && !prefs.favs.includes(ev.venue);
+    toast({ text: action === "super" ? t.tSuper : keep ? t.tSaved : t.tNope, actions: [
       ...(follow ? [{ label: t.favVenue(ev.venue), run: () => setPrefs(p => ({ ...p, favs: [...p.favs, ev.venue] })) }] : []),
       { label: t.undo, run: () => setPrefs(p => ({ ...p, signals: s0, saved: v0 })) }] });
   }, [prefs, t, toast]);
@@ -227,10 +229,10 @@ export default function Fomo() {
                 <button className="quietbtn" onClick={() => start("days")}>{t.obSkip}</button>
               </div>
             </main>
-          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
+          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} verdict={verdict} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
           : <Days day={day} go={goDay} />)}
 
-        {sheet && <Sheet ev={sheet} onClose={close} />}
+        {sheet && <Sheet ev={sheet} onClose={close} verdict={verdict} />}
         {!sheet && <Toast />}
       </div>
     </Ctx.Provider>

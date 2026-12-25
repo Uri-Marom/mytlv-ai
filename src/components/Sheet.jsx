@@ -11,7 +11,7 @@ import Toast from "./Toast.jsx";
 const APPLE = /iPhone|iPad|Macintosh/;
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
 
-export default function Sheet({ ev, onClose }) {
+export default function Sheet({ ev, onClose, verdict }) {
   const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, now, t, lang } = useApp();
   const ref = useRef(null), body = useRef(null);
   const reason = useReason(ev);
@@ -28,6 +28,10 @@ export default function Sheet({ ev, onClose }) {
     };
   }, [ev, events, scores, now]);
 
+  // Opened from the swipe deck: decide right here, and the card behind flies off.
+  const judging = verdict.current?.id === ev.id;
+  const decide = v => { const { answer } = verdict.current; onClose(); setTimeout(() => answer(v), 160); };
+
   const saved = !!prefs.saved[ev.id], fav = prefs.favs.includes(ev.venue), p = price(ev, t);
   const url = ev.ticket || ev.link;
   const share = async () => {
@@ -40,7 +44,7 @@ export default function Sheet({ ev, onClose }) {
   };
 
   return (
-    <dialog className={`sheet s-${ev.style}`} ref={ref} aria-label={ev.title}
+    <dialog className={`sheet s-${ev.style} ${judging ? "judging" : ""}`} ref={ref} aria-label={ev.title}
       onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => e.target === ref.current && onClose()}>
       <div className="sheetbody" ref={body} tabIndex={-1}>
         <button className="iconbtn closer" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
@@ -54,7 +58,7 @@ export default function Sheet({ ev, onClose }) {
 
           <div className="cta">
             {url && <a className="btn" href={url} target="_blank" rel="noopener noreferrer" onClick={() => note(ev, "open")}>{ev.ticket ? t.tickets : t.more}</a>}
-            <button className={`btn ghost ${saved ? "on" : ""}`} aria-pressed={saved} onClick={() => act(ev, "save")}><Icon n="heart" fill={saved} />{saved ? t.saved : t.save}</button>
+            <button className={`btn ghost ${saved ? "on" : ""}`} aria-pressed={saved} onClick={() => { act(ev, "save"); if (judging && !saved) decide(1); }}><Icon n={judging ? "mine" : "heart"} fill={saved} />{saved ? t.saved : t.save}</button>
           </div>
           <Listen ev={ev} label />
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
@@ -69,13 +73,13 @@ export default function Sheet({ ev, onClose }) {
             {!ev.mine && <li><button onClick={share}><Icon n="share" />{t.share}</button></li>}
             {ev.mine
               ? <li><button onClick={() => { onClose(); removeCustom(ev); }}><Icon n="x" />{t.remove}</button></li>
-              : <li><button onClick={() => { onClose(); act(ev, "nope"); }}><Icon n="x" />{t.nope}</button></li>}
+              : !judging && <li><button onClick={() => { onClose(); act(ev, "nope"); }}><Icon n="x" />{t.nope}</button></li>}
           </ul>
 
           {ev.venue && !ev.mine && (
             <div className="venueacts">
               <button aria-pressed={fav} onClick={() => setVenue(ev.venue, fav ? null : "fav")}><bdi>{fav ? t.unfav(ev.venue) : t.favVenue(ev.venue)}</bdi></button>
-              {!fav && <button onClick={() => { onClose(); setVenue(ev.venue, "hide"); }}><bdi>{t.hideVenue(ev.venue)}</bdi></button>}
+              {!fav && <button onClick={() => { setVenue(ev.venue, "hide"); judging ? decide(0) : onClose(); }}><bdi>{t.hideVenue(ev.venue)}</bdi></button>}
             </div>
           )}
 
@@ -83,6 +87,14 @@ export default function Sheet({ ev, onClose }) {
             {dates.map(d => <button key={d.id} onClick={() => open(d)}>{fmt(nightOf(d), lang, SHORT)} · {d.start}</button>)}</div></section>}
           {like.length > 0 && <section><h3>{t.similar}</h3><ul className="rows">{like.map(e => <Row key={e.id} ev={e} withDate />)}</ul></section>}
         </div>
+        {judging && (
+          <div className="swipebtns verdict" dir="ltr">
+            <button className="round no" onClick={() => decide(-1)} aria-label={t.notInto} title={t.notInto}><Icon n="x" size={26} /></button>
+            <button className="quietbtn" onClick={() => decide(0)}>{t.skip}</button>
+            <button className="round super" onClick={() => decide(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={24} fill /></button>
+            <button className="round yes" onClick={() => decide(1)} aria-label={t.into} title={t.into}><Icon n="heart" size={26} /></button>
+          </div>
+        )}
       </div>
       <Toast />
     </dialog>

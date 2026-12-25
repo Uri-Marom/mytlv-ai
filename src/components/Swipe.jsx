@@ -9,10 +9,12 @@ import Icon from "./Icon.jsx";
 
 const REST = { x: 0, y: 0, on: false };
 
+// answer(v): 1 yes, -1 no, 0 skip, 2 super like (up).
+const UP = 2;
 const DECK = 15, HAND = 5;
 
-export default function Swipe({ go }) {
-  const { events, nights, picksFor, model, prefs, note, now, t, lang } = useApp();
+export default function Swipe({ go, verdict }) {
+  const { events, nights, picksFor, model, prefs, note, act, open, now, t, lang } = useApp();
   const [round, setRound] = useState(0);
   const [i, setI] = useState(0);
   // Dealt five at a time, so each hand already uses what the last one taught.
@@ -31,7 +33,7 @@ export default function Swipe({ go }) {
   }, [round, i]);      // eslint-disable-line
   const [drag, setDrag] = useState(REST);
   const [fly, setFly] = useState(null);
-  const from = useRef(null);
+  const from = useRef(null), moved = useRef(false);
   const ev = cards[i], after = cards[i + 1];
   const week = useMemo(() => (ev ? 0 : Object.keys(nights).filter(d => d >= now && diffDays(d, now) < 7).reduce((n, d) => n + picksFor(d).length, 0)),
     [ev, nights, picksFor, now]);
@@ -41,27 +43,34 @@ export default function Swipe({ go }) {
     stop();
     setFly(v);
     setTimeout(() => {
-      if (v) note(ev, v > 0 ? "like" : "nope");
+      if (v === UP) act(ev, "super");
+      else if (v) note(ev, v > 0 ? "like" : "nope");
       setI(n => n + 1); setFly(null); setDrag(REST);
     }, 220);
-  }, [ev, fly, note]);
+  }, [ev, fly, note, act]);
 
   useEffect(() => {
     const k = e => {
       if (e.target.closest?.("input") || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowRight") answer(1);
       if (e.key === "ArrowLeft") answer(-1);
+      if (e.key === "ArrowUp") { e.preventDefault(); answer(UP); }
       if (e.key === "ArrowDown") { e.preventDefault(); answer(0); }
     };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
   }, [answer]);
   useEffect(() => stop, []);
+  // The details of the top card can be answered from there (see Sheet).
+  useEffect(() => { verdict.current = ev ? { id: ev.id, answer } : null; }, [ev, answer, verdict]);
+  useEffect(() => () => { verdict.current = null; }, [verdict]);
 
   const count = Object.keys(prefs.signals).length;
   const level = count < 5 ? 0 : count < 20 ? 1 : count < 60 ? 2 : 3;
-  const x = fly == null ? drag.x : fly * 700;
-  const style = { transform: `translate(${x}px, ${fly === 0 ? 400 : drag.y * 0.3}px) rotate(${x / 26}deg)`,
+  const rising = fly === UP || (fly == null && drag.y < 0 && -drag.y > Math.abs(drag.x));
+  const x = fly == null ? drag.x : fly === UP ? 0 : fly * 700;
+  const y = fly === UP ? -900 : fly === 0 ? 400 : rising ? drag.y : drag.y * 0.3;
+  const style = { transform: `translate(${x}px, ${y}px) rotate(${x / 26}deg)`,
                   transition: drag.on ? "none" : "transform .22s ease-out, opacity .22s", opacity: fly === 0 ? 0 : 1 };
   const genre = genreFamily(ev?.artist?.genre);
 
@@ -77,13 +86,21 @@ export default function Swipe({ go }) {
           <div className="deck" dir="ltr">
             {after && <div className={`card under s-${after.style}`} key={after.id}><Art ev={after} big /></div>}
             <div className={`card s-${ev.style}`} key={`top-${ev.id}`} style={style}
-              onPointerDown={e => { if (e.target.closest("button,a")) return; from.current = [e.clientX, e.clientY]; e.currentTarget.setPointerCapture(e.pointerId); }}
-              onPointerMove={e => from.current && setDrag({ x: e.clientX - from.current[0], y: e.clientY - from.current[1], on: true })}
-              onPointerUp={() => { if (!from.current) return; from.current = null; Math.abs(drag.x) > 90 ? answer(Math.sign(drag.x)) : setDrag(REST); }}
+              onPointerDown={e => { if (e.target.closest("button,a")) return; from.current = [e.clientX, e.clientY]; moved.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerMove={e => {
+                if (!from.current) return;
+                const dx = e.clientX - from.current[0], dy = e.clientY - from.current[1];
+                if (Math.hypot(dx, dy) > 8) moved.current = true;
+                setDrag({ x: dx, y: dy, on: true });
+              }}
+              onClick={e => { if (!moved.current && fly == null && !e.target.closest("button,a")) open(ev); }}
+              onPointerUp={() => { if (!from.current) return; from.current = null; rising && drag.y < -90 ? answer(UP) : !rising && Math.abs(drag.x) > 90 ? answer(Math.sign(drag.x)) : setDrag(REST); }}
               onPointerCancel={() => { from.current = null; setDrag(REST); }}>
               <Art ev={ev} big />
-              <div className="stamp yes" style={{ opacity: Math.max(0, Math.min(1, x / 90)) }}>{t.into}</div>
-              <div className="stamp no" style={{ opacity: Math.max(0, Math.min(1, -x / 90)) }}>{t.notInto}</div>
+              <button className="peek" onClick={() => open(ev)}>{t.details}</button>
+              <div className="stamp yes" style={{ opacity: rising ? 0 : Math.max(0, Math.min(1, x / 90)) }}>{t.into}</div>
+              <div className="stamp super" style={{ opacity: rising ? Math.min(1, -y / 90) : 0 }}>{t.superLike}</div>
+              <div className="stamp no" style={{ opacity: rising ? 0 : Math.max(0, Math.min(1, -x / 90)) }}>{t.notInto}</div>
               <div className="cardcap" dir={lang === "he" ? "rtl" : "ltr"}>
                 <p className="when"><b>{styleName(ev.style, lang)}{genre && genre !== ev.style && ` / ${genreName(genre, lang)}`}</b>
                   <span>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "short" })}</span></p>
@@ -96,6 +113,7 @@ export default function Swipe({ go }) {
           <div className="swipebtns" dir="ltr">
             <button className="round no" onClick={() => answer(-1)} aria-label={t.notInto} title={t.notInto}><Icon n="x" size={30} /></button>
             <button className="quietbtn" onClick={() => answer(0)}>{t.skip}</button>
+            <button className="round super" onClick={() => answer(2)} aria-label={t.superLike} title={t.superLike}><Icon n="star" size={26} fill /></button>
             <button className="round yes" onClick={() => answer(1)} aria-label={t.into} title={t.into}><Icon n="heart" size={30} /></button>
           </div>
         </>

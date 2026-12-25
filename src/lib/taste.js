@@ -18,7 +18,7 @@ export const DEFAULT_TASTE = {
 };
 
 /** How strongly each action counts. */
-export const ACTION = { save: 1.5, like: 1, open: 0.35, nope: -1 };
+export const ACTION = { super: 2.5, save: 1.5, like: 1, open: 0.35, nope: -1 };
 
 // ── Features ─────────────────────────────────────────────────────────────────
 

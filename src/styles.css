@@ -151,7 +151,7 @@ img.art { object-position: 50% 30%; }
 .swipe { display: flex; flex-direction: column; }
 .swipe .dayhead { padding-bottom: 10px; } .swipe .dayhead h1 { font-size: clamp(60px, 14vw, 104px); }
 .deck { position: relative; width: min(100%, 390px); height: min(56vh, 520px); min-height: 370px; margin: 0 auto; }
-.card { position: absolute; inset: 0; background: var(--paper); display: flex; flex-direction: column; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 1px var(--line); }
+.card { position: absolute; inset: 0; background: var(--paper); display: flex; flex-direction: column; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 1px var(--line); }
 .card.under { transform: rotate(2.5deg) scale(.97); }
 .card > .art { flex: 1; min-height: 0; }
 .cardcap { padding: 12px 14px 14px; border-top: 6px solid var(--c); }
@@ -277,3 +277,14 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
   .deck { flex: 1; height: auto; min-height: 0; } .swipebtns { flex: none; } .swipe .level { flex: none; margin: 0; padding-bottom: 6px; }
 }
 @media (max-width: 719px) { .onboard { padding: 14px 0 0; } .onboard h1 { font-size: clamp(60px, 18.5vw, 84px); } .onboard > p { margin: 12px 0 18px; font-size: 17px; } .how { margin-bottom: 8px; } .how li { padding: 9px 0 8px; } .how b { font-size: 24px; } }
+
+/* Swipe: a tap opens the details, where you can answer too. */
+.peek { position: absolute; top: 10px; right: 10px; min-height: 40px; padding: 0 13px; background: var(--ink); color: var(--wall); font-size: 14px; font-weight: 600; }
+.verdict { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--ink); }
+.verdict .round { width: 60px; height: 60px; } .judging .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+/* On very short phones the label would cover the text; the line above says to tap. */
+@media (max-height: 600px) { .peek { opacity: 0; pointer-events: none; } .peek:focus-visible { opacity: 1; } }
+.swipebtns { gap: 18px; } .round.super, .verdict .round.super { width: 54px; height: 54px; background: #ffd400; color: #111; }
+.stamp.super { left: 50%; top: 40%; translate: -50% 0; rotate: -5deg; white-space: nowrap; background: #ffd400; color: #111; }
+/* Messages go to the top here, so they never cover the answer buttons. */
+body:has(main.swipe):not(:has(dialog[open])) .toast { bottom: auto; top: 78px; }

@@ -151,3 +151,9 @@ test("an artist is found by the cleaned title too", () => {
   const e = shape({ id: 1, title: `${title} | 25.12`, venue_name: "Barby", category: "music", subcategory: "live", tags: [] });
   assert.equal(e.artist?.name, ARTISTS.artists[key].name);
 });
+
+test("a super like teaches more than a like, and stays through a taste link's rules", () => {
+  const a = ev({ id: 901, venue: "Shablul", style: "jazz", title: "Alpha" }), b = ev({ id: 902, venue: "Shablul", style: "jazz", title: "Beta" });
+  const by = k => score(b, buildModel(prefs({ signals: sig(a, k) }))).score;
+  assert.ok(by("super") > by("save") && by("save") > by("like"));
+});
