@@ -3,6 +3,7 @@ import { Ctx } from "./ctx.js";
 import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf } from "./lib/taste.js";
 import { CITY, today, nightOf } from "./lib/dates.js";
 import { load, save, importTaste } from "./lib/store.js";
+import { nameKey } from "./lib/link.js";
 import { T } from "./lib/i18n.js";
 import { stop } from "./lib/player.js";
 import Icon from "./components/Icon.jsx";
@@ -143,6 +144,17 @@ export default function Fomo() {
   const day = base.current.day >= now ? base.current.day : now;
   const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
   const addMissing = useCallback(p => { go("add"); setPrefill(p || null); }, [go]);
+  // Sends a request for a missing place. → null when sent, else the message key.
+  const ask = useCallback(async ({ name, link = "" }) => {
+    const same = a => nameKey(a.name) === nameKey(name), before = prefs.asked.find(same);
+    const r = await fetch("/api/requests", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, link, again: !!before }) }).catch(() => null);
+    if (!r?.ok) return r?.status === 429 ? "askMany" : "askFail";
+    const url = link || before?.link || "";
+    setPrefs(p => ({ ...p, asked: [{ name, link: url, t: Date.now() }, ...p.asked.filter(a => !same(a))] }));
+    toast({ text: t.askedFor(name), actions: url ? [] : [{ label: t.addLink, run: () => addMissing({ title: name }) }] });
+    return null;
+  }, [prefs.asked, t, toast, addMissing]);
   const goDay = useCallback(d => replaceHash(`#/day/${d}`), []);
 
   const sheet = kind === "e" ? events.find(e => String(e.id) === arg) : null;
@@ -171,7 +183,7 @@ export default function Fomo() {
     goDay(now);
   }, [kind, arg]);     // eslint-disable-line
 
-  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom, addMissing,
+  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom, addMissing, ask,
                 toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;

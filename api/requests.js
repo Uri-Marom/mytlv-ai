@@ -1,7 +1,7 @@
-// POST /api/requests {name, link} — someone wants a place or page listed.
+// POST /api/requests {name, link, again} — someone wants a place or page listed.
 //
 // Requests only land in `place_requests`; nothing reaches the public feed until
-// a scraper is added for it.
+// a scraper is added for it. `again`: same device adding a link, not another vote.
 //
 // GET                 → every request          } owner only: Authorization:
 // PATCH {id, status}  → decide on one, → same  } Bearer $REQUESTS_KEY
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     await sql`
       INSERT INTO place_requests (key, name, link) VALUES (${key}, ${name}, ${link || null})
       ON CONFLICT (key) DO UPDATE
-        SET asks = place_requests.asks + 1, link = COALESCE(place_requests.link, EXCLUDED.link)`;
+        SET asks = place_requests.asks + ${body.again ? 0 : 1}, link = COALESCE(place_requests.link, EXCLUDED.link)`;
     res.status(201).json({ name, link });
   } catch (e) {
     console.error("requests:", e);

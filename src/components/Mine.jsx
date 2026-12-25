@@ -73,7 +73,7 @@ function Freshness() {
 }
 
 export default function Mine() {
-  const { events, prefs, setPrefs, setVenue, model, toast, forget, addMissing, now, t, lang } = useApp();
+  const { events, prefs, setPrefs, setVenue, model, toast, forget, addMissing, ask, now, t, lang } = useApp();
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
   const venues = useVenues();
@@ -112,7 +112,7 @@ export default function Mine() {
         <section className="panel">
           <h2>{t.venues}</h2>
           <Pills list={prefs.favs} />
-          <form onSubmit={e => { e.preventDefault(); const i = e.target.elements.v, q = i.value.trim(), v = venues.find(x => nameKey(x) === nameKey(q)); if (v) { setVenue(v, "fav"); i.value = ""; } else if (q) addMissing({ title: q }); }}>
+          <form onSubmit={async e => { e.preventDefault(); const i = e.target.elements.v, q = i.value.trim(), v = venues.find(x => nameKey(x) === nameKey(q)); if (v) { setVenue(v, "fav"); i.value = ""; } else if (nameKey(q)) { const bad = await ask({ name: q.slice(0, 80) }); if (bad) toast({ text: t[bad] }); else i.value = ""; } }}>
             <input name="v" list="venues" placeholder={t.addVenue} aria-label={t.addVenue} />
             <button className="btn ghost">{t.add}</button>
           </form>

@@ -12,7 +12,7 @@ export const VenueList = ({ venues }) => <datalist id="venues">{venues.map(v => 
 
 /** Ask for a place to be listed, or put a single night on your own wall. */
 export default function Missing({ prefill }) {
-  const { addCustom, prefs, setPrefs, setVenue, toast, now, t } = useApp();
+  const { addCustom, ask, prefs, setPrefs, setVenue, now, t } = useApp();
   const venues = useVenues();
   const blank = { title: "", venue: "", date: now, start: "21:00", link: "" };
   const [f, setF] = useState({ ...blank, ...prefill });
@@ -32,12 +32,10 @@ export default function Missing({ prefill }) {
     const name = asking;
     if (!nameKey(name)) return setErr("needOne");
     setBusy(true);
-    const r = await fetch("/api/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, link }) }).catch(() => null);
+    const bad = await ask({ name, link });
     setBusy(false);
-    if (!r?.ok) return setErr(r?.status === 429 ? "askMany" : "askFail");
-    setPrefs(p => ({ ...p, asked: [{ name, link, t: Date.now() }, ...p.asked.filter(a => nameKey(a.name) !== nameKey(name))] }));
+    if (bad) return setErr(bad);
     setF(blank);
-    toast({ text: t.askedFor(name) });
   };
 
   return (
