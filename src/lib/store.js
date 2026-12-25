@@ -3,7 +3,7 @@ import { DEFAULT_TASTE, STYLES } from "./taste.js";
 
 const KEY = "fomo_v1", OLD = "mytlv_prefs";
 
-export const EMPTY = { setup: false, lang: "en", ...DEFAULT_TASTE, signals: {}, saved: {}, custom: [], seen: null };
+export const EMPTY = { setup: false, lang: "en", ...DEFAULT_TASTE, signals: {}, saved: {}, custom: [], asked: [], seen: null };
 
 /** Carry over what the old myTLV app learned. */
 export function migrate(old, now = Date.now()) {

@@ -18,6 +18,7 @@ function devApi() {
         const r = await fetch("https://tlv-events.vercel.app/api/events");
         res.end(await r.text());
       });
+      server.middlewares.use("/api/requests", (req, res) => { res.statusCode = 201; res.end("{}"); });   // not stored
       server.middlewares.use("/api/refresh", (req, res) => {
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ status: "idle", steps: [], pct: 0 }));

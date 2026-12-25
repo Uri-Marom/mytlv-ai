@@ -4,6 +4,7 @@ import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, genreFamily,
 import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
 import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
 import { ACTION } from "../src/lib/taste.js";
+import { cleanLink, nameFromLink, nameKey } from "../src/lib/link.js";
 import { ics } from "../src/lib/calendar.js";
 import { cleanTitle, decode, styleOf } from "../api/_shape.js";
 
@@ -98,4 +99,16 @@ test("titles are cleaned without losing content", () => {
   assert.equal(styleOf({ category: "music", subcategory: "jazz", tags: ["Jazz"], title: "המחווה לפינק פלויד" }, club), "concerts");
   assert.equal(styleOf({ category: "music", subcategory: "jazz", tags: ["Jazz"], title: "Tribute to Ella", description: "swing" }, club), "jazz");
   assert.equal(styleOf({ category: "cultural", subcategory: "film", tags: [] }, null), "film");
+});
+
+test("links people type become safe URLs", () => {
+  assert.equal(cleanLink("@kuli.alma"), "https://www.instagram.com/kuli.alma");
+  assert.equal(cleanLink("kulialma.com/events"), "https://kulialma.com/events");
+  assert.equal(cleanLink(" http://a.co.il "), "http://a.co.il/");
+  assert.equal(cleanLink(""), "");
+  for (const bad of ["javascript:alert(1)", "mailto:a@b.com", "not a link", "hello", "127.0.0.1", "ftp://a.com"]) assert.equal(cleanLink(bad), null, bad);
+  assert.equal(nameFromLink("https://www.instagram.com/kulialma/"), "kulialma");
+  assert.equal(nameFromLink("https://www.instagram.com/p/abc/"), "instagram.com");
+  assert.equal(nameFromLink("https://www.pasaz.co.il/x"), "pasaz.co.il");
+  assert.equal(nameKey("Kuli-Alma"), nameKey("kuli alma"));
 });

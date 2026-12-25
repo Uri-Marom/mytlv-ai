@@ -7,7 +7,7 @@ progress bar while the refresh is running.
 
 Used by:
   • .github/workflows/refresh.yml — full run (includes Playwright sources)
-  • CLI:  source .env.local && python refresh_all.py
+  • CLI:  set -a; source .env.local; set +a; python3 refresh_all.py
 
 Flags:
   --run-id N        update an existing refresh_runs row instead of creating one
@@ -505,7 +505,7 @@ def main():
         return
 
     if not os.environ.get("DATABASE_URL"):
-        sys.exit("DATABASE_URL not set — run: source .env.local && python refresh_all.py")
+        sys.exit("DATABASE_URL not set — run: set -a; source .env.local; set +a; python3 refresh_all.py")
 
     only = [s.strip() for s in args.only.split(",")] if args.only else None
     _, total, steps = run(run_id=args.run_id, only=only, http_only=args.http_only,

@@ -6,7 +6,7 @@ import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
 export default function Search({ onClose }) {
-  const { events, now, t } = useApp();
+  const { events, addMissing, now, t } = useApp();
   const [q, setQ] = useState("");
   const input = useRef(null);
   useEffect(() => input.current?.focus(), []);
@@ -28,7 +28,7 @@ export default function Search({ onClose }) {
       </div>
       {terms.length > 0 && (hits.length
         ? <><p className="count">{t.results(hits.length)}</p><ul className="rows">{hits.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul></>
-        : <div className="empty"><h2>{t.searchNone(q)}</h2></div>)}
+        : <div className="empty"><h2>{t.searchNone(q)}</h2><button className="btn" onClick={() => addMissing({ title: q.trim() })}>{t.askFor(q.trim())}</button></div>)}
     </main>
   );
 }

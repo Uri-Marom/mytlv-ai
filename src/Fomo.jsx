@@ -13,8 +13,9 @@ import Mine, { StyleTiles } from "./components/Mine.jsx";
 import Toast from "./components/Toast.jsx";
 import Sheet from "./components/Sheet.jsx";
 import Search from "./components/Search.jsx";
+import Missing from "./components/Missing.jsx";
 
-// Routes: #/day/2026-12-25 · #/radar · #/teach · #/mine · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/radar · #/teach · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
 const parse = h => { const [, a, ...b] = h.split("/"); return [a || "day", b.join("/")]; };
 const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
@@ -30,8 +31,10 @@ function sharedIn() {
   const q = new URLSearchParams(location.search);
   if (!["title", "text", "url"].some(k => q.get(k))) return null;
   const text = q.get("text") || "", link = `${q.get("url") || ""} ${text}`.match(/https?:\/\/\S+/)?.[0] || "";
-  return { title: (q.get("title") || text.replace(/https?:\/\/\S+/, "")).trim().slice(0, 120), link };
+  history.replaceState(null, "", location.pathname + "#/add");
+  return { tab: "event", title: (q.get("title") || text.replace(/https?:\/\/\S+/, "")).trim().slice(0, 120), link };
 }
+const SHARED = sharedIn();
 
 const NAV = ["days", "radar", "teach", "mine"];
 
@@ -41,7 +44,7 @@ export default function Fomo() {
   const [now, setNow] = useState(() => today());
   const [msg, setMsg] = useState(null);
   const [searching, setSearching] = useState(false);
-  const [shared, setShared] = useState(sharedIn);
+  const [prefill, setPrefill] = useState(SHARED);   // what the "add" form opens with
   const [kind, arg] = useRoute();
   const base = useRef({ view: "day", day: null });
   const pushed = useRef(false);                  // did we open the sheet, or was it a link?
@@ -117,9 +120,9 @@ export default function Fomo() {
     const id = `me-${Date.now()}`;
     const ev = { id, mine: true, source: "me", title: f.title.trim(), description: "", venue: f.venue.trim() || null, hood: null,
                  date: f.date, start: f.start || null, end: null, price_min: null, price_max: null, image: null, ticket: null,
-                 link: /^https?:/.test(f.link) ? f.link : null, tags: [], style: "talks", artist: null, added: null };
+                 link: f.link || null, tags: [], style: "talks", artist: null, added: null };
     setPrefs(p => ({ ...p, custom: [...p.custom.filter(e => e.date >= now), ev], saved: { ...p.saved, [id]: Date.now() } }));
-    setShared(null); history.replaceState(null, "", location.pathname + "#/mine");
+    setPrefill(null); location.hash = "#/mine"; scrollTo(0, 0);
     toast({ text: t.added });
   }, [t, toast, now]);
   const removeCustom = useCallback(ev => setPrefs(p => {
@@ -129,9 +132,10 @@ export default function Fomo() {
 
   // ── Navigation ─────────────────────────────────────────────────────────────
   if (kind !== "e" && kind !== "taste") base.current = { view: kind, day: kind === "day" ? arg || null : base.current.day };
-  const view = shared ? "mine" : base.current.view;
+  const view = base.current.view;
   const day = base.current.day >= now ? base.current.day : now;
-  const go = useCallback(v => { stop(); setSearching(false); setShared(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
+  const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
+  const addMissing = useCallback(p => { go("add"); setPrefill(p || null); }, [go]);
   const goDay = useCallback(d => replaceHash(`#/day/${d}`), []);
 
   const sheet = kind === "e" ? events.find(e => String(e.id) === arg) : null;
@@ -154,7 +158,7 @@ export default function Fomo() {
     goDay(now);
   }, [kind, arg]);     // eslint-disable-line
 
-  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom,
+  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom, addMissing,
                 toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
@@ -190,7 +194,7 @@ export default function Fomo() {
                 <button className="btn ghost" onClick={() => start("teach")}>{t.obSwipe}</button>
               </div>
             </main>
-          ) : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine prefill={shared} />
+          ) : view === "radar" ? <Radar /> : view === "teach" ? <Teach go={go} /> : view === "mine" ? <Mine /> : view === "add" ? <Missing prefill={prefill} />
           : <Days day={day} go={goDay} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} />}

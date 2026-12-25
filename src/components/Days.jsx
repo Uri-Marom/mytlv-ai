@@ -44,7 +44,7 @@ function Rail({ day, go }) {
 }
 
 export default function Days({ day, go }) {
-  const { nights, picksFor, scores, model, now, t, lang } = useApp();
+  const { nights, picksFor, scores, model, addMissing, now, t, lang } = useApp();
   const [only, setOnly] = useState(null);
   const all = nights[day] || [];
   useEffect(() => setOnly(null), [day]);
@@ -99,6 +99,7 @@ export default function Days({ day, go }) {
         <details className="started"><summary>{t.started(started.length)}</summary>
           <ul className="rows">{started.map(e => <Row key={e.id} ev={e} />)}</ul></details>
       )}
+      <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
       <button className="nextday" onClick={() => { go(next); scrollTo(0, 0); }}>
         <span>{t.next(dayName(next, now, t, lang))}</span><Icon n="arrow" size={28} />
       </button>

@@ -12,9 +12,9 @@ and api/events.js serves only rows where duplicate_of IS NULL. The column is
 recomputed from scratch on every run, so improving the rules is fully
 reversible.
 
-    source .env.local && python dedupe.py           # recompute + print clusters
-    source .env.local && python dedupe.py --dry-run # print only
-    source .env.local && python dedupe.py --all     # include past events
+    set -a; source .env.local; set +a; python3 dedupe.py           # recompute + print clusters
+    set -a; source .env.local; set +a; python3 dedupe.py --dry-run # print only
+    set -a; source .env.local; set +a; python3 dedupe.py --all     # include past events
 """
 import os, re, sys, logging
 from collections import defaultdict

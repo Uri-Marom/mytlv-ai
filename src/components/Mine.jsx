@@ -4,9 +4,11 @@ import { STYLES, learned } from "../lib/taste.js";
 import { exportTaste } from "../lib/store.js";
 import { downloadIcs } from "../lib/calendar.js";
 import { nightOf } from "../lib/dates.js";
+import { nameKey } from "../lib/link.js";
 import { styleName, genreName, STYLE_HINT } from "../lib/i18n.js";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
+import { useVenues, VenueList } from "./Missing.jsx";
 
 export function StyleTiles({ love, never, onChange, triState }) {
   const { t, lang } = useApp();
@@ -25,27 +27,6 @@ export function StyleTiles({ love, never, onChange, triState }) {
         );
       })}
     </div>
-  );
-}
-
-function Spotted({ prefill }) {
-  const { addCustom, now, t } = useApp();
-  const blank = { title: "", venue: "", date: now, start: "21:00", link: "" };
-  const [f, setF] = useState({ ...blank, ...prefill });
-  const set = k => e => setF({ ...f, [k]: e.target.value });
-  return (
-    <details className="panel" open={!!prefill}>
-      <summary>{t.spotted}</summary>
-      <p>{t.spottedSub}</p>
-      <form className="spot" onSubmit={e => { e.preventDefault(); addCustom(f); setF(blank); }}>
-        <label>{t.sTitle}<input required value={f.title} onChange={set("title")} dir="auto" /></label>
-        <label>{t.sWhere}<input value={f.venue} onChange={set("venue")} dir="auto" list="venues" /></label>
-        <label>{t.sDate}<input type="date" required min={now} value={f.date} onChange={set("date")} /></label>
-        <label>{t.sTime}<input type="time" value={f.start} onChange={set("start")} /></label>
-        <label className="wide">{t.sLink}<input type="url" value={f.link} onChange={set("link")} placeholder="https://" dir="ltr" /></label>
-        <button className="btn">{t.add}</button>
-      </form>
-    </details>
   );
 }
 
@@ -90,11 +71,11 @@ function Freshness() {
   );
 }
 
-export default function Mine({ prefill }) {
-  const { events, prefs, setPrefs, setVenue, model, toast, forget, now, t, lang } = useApp();
+export default function Mine() {
+  const { events, prefs, setPrefs, setVenue, model, toast, forget, addMissing, now, t, lang } = useApp();
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
-  const venues = useMemo(() => [...new Set(events.map(e => e.venue).filter(Boolean))].sort(), [events]);
+  const venues = useVenues();
   const facts = useMemo(() => learned(model).slice(0, 24), [model]);
   const label = f => (f.kind === "style" ? styleName(f.key, lang) : f.kind === "genre" ? genreName(f.key, lang) : f.key);
   const copy = async () => {
@@ -112,8 +93,8 @@ export default function Mine({ prefill }) {
         <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate />)}</ul>
           <button className="btn ghost" onClick={() => downloadIcs(saved)}><Icon n="cal" />{t.exportAll}</button></>
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
-      <Spotted key={prefill ? "p" : "n"} prefill={prefill} />
-      <datalist id="venues">{venues.map(v => <option key={v} value={v} />)}</datalist>
+      <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
+      <VenueList venues={venues} />
 
       <header className="dayhead second"><h1>{t.taste}</h1><p><span>{t.styleHelp}</span></p></header>
       <StyleTiles love={prefs.love} never={prefs.never} triState onChange={x => setPrefs(p => ({ ...p, ...x }))} />
@@ -122,7 +103,7 @@ export default function Mine({ prefill }) {
         <section className="panel">
           <h2>{t.venues}</h2>
           <Pills list={prefs.favs} />
-          <form onSubmit={e => { e.preventDefault(); const i = e.target.elements.v; if (venues.includes(i.value)) { setVenue(i.value, "fav"); i.value = ""; } }}>
+          <form onSubmit={e => { e.preventDefault(); const i = e.target.elements.v, q = i.value.trim(), v = venues.find(x => nameKey(x) === nameKey(q)); if (v) { setVenue(v, "fav"); i.value = ""; } else if (q) addMissing({ title: q }); }}>
             <input name="v" list="venues" placeholder={t.addVenue} aria-label={t.addVenue} />
             <button className="btn ghost">{t.add}</button>
           </form>

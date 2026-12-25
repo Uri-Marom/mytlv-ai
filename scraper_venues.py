@@ -4,7 +4,7 @@ Scrapes Barby and Levontin 7 using Playwright (both are JS-rendered).
 Hangar 11 uses plain requests.
 
 Usage:
-  source .env.local && python scraper_venues.py            # scrape + upsert
+  set -a; source .env.local; set +a; python3 scraper_venues.py            # scrape + upsert
   python scraper_venues.py --dry-run                       # print only
   python scraper_venues.py --venue barby                   # single venue
 """
