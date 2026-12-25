@@ -1506,25 +1506,342 @@ export default {
 },
 "סיפורים אנשים": {
 "at": "2026-12-25"
+},
+"preminger s happy hour": {
+"at": "2026-12-25"
+},
+"deep purple reborn": {
+"at": "2026-12-25"
+},
+"חגיגה ברזילאית": {
+"at": "2026-12-25"
+},
+"פרץ אליהו": {
+"at": "2026-12-25"
+},
+"חוזרים לשנות ה 80": {
+"at": "2026-12-25"
+},
+"גלעד רונן עומרי מור": {
+"at": "2026-12-25"
+},
+"סילבסטר": {
+"at": "2026-12-25"
+},
+"אהרלה קמינסקי": {
+"at": "2026-12-25"
+},
+"פלדר ביגבנד ודני שגיא": {
+"at": "2026-12-25"
+},
+"תזמורת הג אז הישראלית": {
+"at": "2026-12-25"
+},
+"amiel may": {
+"name": "Amiel May",
+"genre": "Rock",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ee/3f/e3/ee3fe31f-6e04-d9a7-1dfe-90aafa19275f/mzaf_10785493114602746641.plus.aac.p.m4a",
+"track": "The Wrong Side of the Tracks",
+"artist_url": "https://music.apple.com/il/artist/amiel-may/6780257122?uo=4",
+"at": "2026-12-25"
+},
+"בלוז לנעמי": {
+"at": "2026-12-25"
+},
+"force minor": {
+"at": "2026-12-25"
+},
+"second opinion": {
+"at": "2026-12-25"
+},
+"ג ם רימון ענת כהן": {
+"at": "2026-12-25"
+},
+"kings of soul": {
+"at": "2026-12-25"
+},
+"אורית וולף ודורון רפאלי": {
+"at": "2026-12-25"
+},
+"סטרייסנד": {
+"at": "2026-12-25"
+},
+"קולה ברודווי": {
+"at": "2026-12-25"
+},
+"gabriel palatchi": {
+"name": "Gabriel Palatchi",
+"genre": "Latin Jazz",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/ee/57/c7/ee57c7c1-c301-e4ec-b556-c02f7881023b/mzaf_15670819709206570472.plus.aac.p.m4a",
+"track": "El Siete (Live)",
+"artist_url": "https://music.apple.com/il/artist/gabriel-palatchi/1556994259?uo=4",
+"at": "2026-12-25"
+},
+"argentina": {
+"at": "2026-12-25"
+},
+"שישיית יפתח קריא": {
+"at": "2026-12-25"
+},
+"חמישיית יצחקי פרנקו": {
+"at": "2026-12-25"
+},
+"שלומית אהרון": {
+"name": "Shlomit Aharon",
+"genre": "Pop",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/79/77/8f/79778f62-eddc-4663-d6c2-7e02abe744ed/mzaf_17293415665843946638.plus.aac.p.m4a",
+"track": "Tagid li",
+"artist_url": "https://music.apple.com/il/artist/shlomit-aharon/960683043?uo=4",
+"at": "2026-12-25"
+},
+"טבלאו פלמנקו": {
+"at": "2026-12-25"
+},
+"mississippi rising": {
+"at": "2026-12-25"
+},
+"ביטלס לנצח": {
+"at": "2026-12-25"
+},
+"quatrio": {
+"at": "2026-12-25"
+},
+"שנסון וג אז": {
+"at": "2026-12-25"
+},
+"יהודה עדר ואנדי ווטס": {
+"at": "2026-12-25"
+},
+"מדילן לתמוז": {
+"at": "2026-12-25"
+},
+"קרן שרה סבנטיז": {
+"at": "2026-12-25"
+},
+"alma zygier": {
+"name": "Alma Zygier",
+"genre": "Jazz",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/27/49/9b/27499b4b-185e-b0b5-9f58-dcc5c22ffe0e/mzaf_13816948599734424317.plus.aac.p.m4a",
+"track": "Sink With Me",
+"artist_url": "https://music.apple.com/il/artist/alma-zygier/1578217710?uo=4",
+"at": "2026-12-25"
+},
+"אוסטרליה": {
+"name": "אוסטרליה",
+"genre": "Australia",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bc/76/08/bc76087a-680c-ff00-1793-10606024dccd/mzaf_11168219690275045556.plus.aac.p.m4a",
+"track": "צעדי קדימה אוסטרליה הנאה (המנון אוסטרליה)",
+"artist_url": "https://music.apple.com/il/artist/%D7%90%D7%95%D7%A1%D7%98%D7%A8%D7%9C%D7%99%D7%94/1796379861?uo=4",
+"at": "2026-12-25"
+},
+"kobi arad": {
+"name": "Kobi Arad",
+"genre": "Worldwide",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/8b/6c/eb/8b6cebdc-0908-b3f0-cf1b-9eef766e7bbc/mzaf_1567330528061248524.plus.aac.p.m4a",
+"track": "Song (feat. Charlie Sabach)",
+"artist_url": "https://music.apple.com/il/artist/kobi-arad/1036000743?uo=4",
+"at": "2026-12-25"
+},
+"sextet": {
+"at": "2026-12-25"
+},
+"lim on": {
+"at": "2026-12-25"
+},
+"speak no evil": {
+"at": "2026-12-25"
+},
+"ויין שורטר": {
+"at": "2026-12-25"
+},
+"שליחי הבלוז": {
+"at": "2026-12-25"
+},
+"emma smith haifa": {
+"at": "2026-12-25"
+},
+"hila kulik": {
+"name": "Hila Kulik",
+"genre": "Contemporary Jazz",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/ee/28/90/ee289047-8577-2323-d68d-0f7d2500e70d/mzaf_5224785480085164361.plus.aac.p.m4a",
+"track": "Yalla",
+"artist_url": "https://music.apple.com/il/artist/hila-kulik/1296085506?uo=4",
+"at": "2026-12-25"
+},
+"emma smith jerusalem": {
+"at": "2026-12-25"
+},
+"הסיקסטיז": {
+"at": "2026-12-25"
+},
+"התימניות": {
+"at": "2026-12-25"
+},
+"high heels": {
+"at": "2026-12-25"
+},
+"אריאל הורוביץ": {
+"name": "Ariel Horowitz",
+"genre": "Pop",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/7a/4c/46/7a4c4653-3b6f-eafa-f61d-db73ee2abee1/mzaf_8788102631444442863.plus.aac.p.m4a",
+"track": "יאללה ביי",
+"artist_url": "https://music.apple.com/il/artist/ariel-horowitz/592317978?uo=4",
+"at": "2026-12-25"
+},
+"רשמים מהשמיים כמרחב צלילי": {
+"at": "2026-12-25"
+},
+"עבודת האזנה קולקטיבית": {
+"at": "2026-12-25"
+},
+"apocalypse cabaret": {
+"at": "2026-12-25"
+},
+"סדנת גון הלוי": {
+"at": "2026-12-25"
+},
+"tonos del nuevo mundo": {
+"at": "2026-12-25"
+},
+"שירים מן העולם החדש": {
+"at": "2026-12-25"
+},
+"פרוטוקול": {
+"at": "2026-12-25"
+},
+"שם נטע שפיגל": {
+"at": "2026-12-25"
+},
+"bud padol": {
+"at": "2026-12-25"
+},
+"ג אהמס": {
+"at": "2026-12-25"
+},
+"jahms": {
+"at": "2026-12-25"
+},
+"הלהיטים הגדולים הגיטרה הקלאסית": {
+"at": "2026-12-25"
+},
+"air on strings": {
+"at": "2026-12-25"
+},
+"חמישיית נבל תל אביב": {
+"at": "2026-12-25"
+},
+"יחידים solos": {
+"at": "2026-12-25"
+},
+"אמיר ברסלר": {
+"at": "2026-12-25"
+},
+"liav baruch": {
+"at": "2026-12-25"
+},
+"יסמין גודר": {
+"at": "2026-12-25"
+},
+"יאיר דלאל": {
+"at": "2026-12-25"
+},
+"המתלמדת": {
+"at": "2026-12-25"
+},
+"ריו סול": {
+"at": "2026-12-25"
+},
+"פסטיבל רגאיי": {
+"at": "2026-12-25"
+},
+"inmarble": {
+"name": "inMARBLE",
+"genre": "Indie Rock",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/43/c0/79/43c079c8-7c55-eeb6-63e6-adaf2b5710b8/mzaf_12395781201153989521.plus.aac.p.m4a",
+"track": "BURN THIS PLACE UP",
+"artist_url": "https://music.apple.com/il/artist/inmarble/1883544235?uo=4",
+"at": "2026-12-25"
+},
+"liquid saloon": {
+"name": "Liquid Saloon",
+"genre": "Worldwide",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/19/0b/f6/190bf609-1323-8977-ef19-419077f05bc5/mzaf_16721949872459447777.plus.aac.p.m4a",
+"track": "Polaroid Banana",
+"artist_url": "https://music.apple.com/il/artist/liquid-saloon/1442244538?uo=4",
+"at": "2026-12-25"
+},
+"רועי שושני והסופרגרופ": {
+"at": "2026-12-25"
+},
+"dusk realm": {
+"name": "Dusk Realm",
+"genre": "Metal",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/26/02/09/2602091a-4cfe-afb5-3656-73694dc2fa29/mzaf_10953887328167354460.plus.aac.p.m4a",
+"track": "Wicked Trees",
+"artist_url": "https://music.apple.com/il/artist/dusk-realm/1633256927?uo=4",
+"at": "2026-12-25"
+},
+"הדלתות": {
+"at": "2026-12-25"
+},
+"white rabbit": {
+"at": "2026-12-25"
+},
+"קובי בן אלישע": {
+"name": "קובי בן אלישע",
+"genre": "Singer/Songwriter",
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/c0/8b/93/c08b93ec-8705-7683-b36c-c67ea855cc76/mzaf_657463396815610239.plus.aac.p.m4a",
+"track": "להוקיר תודה (feat. Coby benelisha)",
+"artist_url": "https://music.apple.com/il/artist/%D7%A7%D7%95%D7%91%D7%99-%D7%91%D7%9F-%D7%90%D7%9C%D7%99%D7%A9%D7%A2/1644597636?uo=4",
+"at": "2026-12-25"
+},
+"מסיבה חוצת גבולות": {
+"at": "2026-12-25"
+},
+"quantum listening group": {
+"at": "2026-12-25"
+},
+"idan shitrit": {
+"at": "2026-12-25"
+},
+"תמיר לוי פסנתר צ לו": {
+"at": "2026-12-25"
+},
+"רביעיית טוסקניני ואריאל ברט": {
+"at": "2026-12-25"
+},
+"המוזיקה האחרונה": {
+"at": "2026-12-25"
+},
+"קלאסיקה": {
+"at": "2026-12-25"
+},
+"עכשיו": {
+"at": "2026-12-25"
+},
+"סכר": {
+"at": "2026-12-25"
+},
+"save the date": {
+"at": "2026-12-25"
+},
+"קברט מוזיקלי ותיאטרלי": {
+"at": "2026-12-25"
 }
 },
 "titles": {
 "Yehoo Shalem – Live with Band": "yehoo shalem",
-"Naseem | Contemporary Dance & Live Music": "naseem",
 "Jane Bordeaux: Country night with special guests: Red Band, Tahar, Gal de Paz and Retroband": "jane bordeaux",
 "Kiki Malinki": "kiki malinki",
 "אלבום שוטי הנבואה- אברהם טל": "שוטי הנבואה",
-"ג'אז ומיתרים: שירי מתי כספי": "שירי מתי כספי",
 "אופק אדנק": "אופק אדנק",
 "ביטלס ללא גבולות: גיא מינטוס טריו, עופר מזרחי ואורחים מיוחדים": "גיא מינטוס",
 "מירי מסיקה X קרן פלס": "מירי מסיקה",
 "מיכאל בן דוד | QUEENS": "מיכאל בן דוד",
 "עופר לוי": "עופר לוי",
-"Emma Smith Quartet": "emma smith",
 "ישי ריבו": "ישי ריבו",
 "ברי סחרוף אקוסטי": "ברי סחרוף",
 "SELAS - מופע חדש מבית מיומנה": "selas",
-"Emma Smith Quintet": "emma smith",
 "עדי אברהמי במופע להקה – ״זה מתחיל בצעד״": "עדי אברהמי",
 "שי צברי – מופע להקה – אורחת אסתר רדא": "שי צברי",
 "אז מה היה לנו שם – גברי, אורי ובעז בנאי": "גברי",
@@ -1621,6 +1938,21 @@ export default {
 "הדג נחש -הופעות אחרונות לספיישל 30 שנה -מופע צהרים": "הדג נחש",
 "סינרגיה - 20 שנה ל״מרגיש אחר״": "סינרגיה",
 "עמרי סמדר - ספיישל פורים. אורחים- דנה אינטרנשיונל, מגפונים": "עמרי סמדר",
-"Witching Well – Burn It All": "witching well"
+"Witching Well – Burn It All": "witching well",
+"Amiel May Band": "amiel may",
+"Gabriel Palatchi (Argentina) Trio": "gabriel palatchi",
+"שלומית אהרון": "שלומית אהרון",
+"ג'אז ומיתרים: שירי מתי כספי": "שירי מתי כספי",
+"Alma Zygier (אוסטרליה)": "alma zygier",
+"Kobi Arad (NY) Sextet": "kobi arad",
+"Emma Smith Quartet": "emma smith",
+"Hila Kulik Trio": "hila kulik",
+"Emma Smith Quintet": "emma smith",
+"אריאל הורוביץ": "אריאל הורוביץ",
+"InMARBLE": "inmarble",
+"Liquid Saloon": "liquid saloon",
+"Dusk Realm": "dusk realm",
+"קובי בן אלישע": "קובי בן אלישע",
+"Naseem | Contemporary Dance & Live Music": "naseem"
 }
 };
