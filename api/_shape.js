@@ -14,6 +14,10 @@ const UNDERGROUND_TAGS = ["Techno", "House", "Disco", "Trance"];
 const MUSIC_KINDS = new Set(["concert_hall", "live_bar", "jazz_club", "underground_club",
                              "mainstream_club", "bar_dj", "open_air"]);
 
+// Jazz clubs also sell nostalgia nights. A tribute is only jazz if it says so.
+const NOSTALGIA = /מחווה|tribute|reborn|שנות ה-?\s?\d0|ביטלס|beatles|פלמנקו/i;
+const SAYS_JAZZ = /ג['׳’]?אז|\bjazz\b|סווינג|\bswing\b/i;
+
 export function styleOf(e, v, genre) {
   const kind  = v?.kind;
   const vibes = new Set(v?.vibes || []);
@@ -35,6 +39,7 @@ export function styleOf(e, v, genre) {
     if (sub === "theater" || sub === "musical") return "stage";
     return "talks";                       // talks, exhibitions, markets, general
   }
+  if (kind === "jazz_club" && NOSTALGIA.test(title) && !SAYS_JAZZ.test(`${title} ${e.description || ""}`)) return "concerts";
   if (sub === "jazz" || tags.has("Jazz") || kind === "jazz_club" || /jazz/i.test(genre || "")) return "jazz";
   if (kind === "arena") return "concerts";
   if (kind === "mainstream_club") return "mainstream";

@@ -94,5 +94,8 @@ test("titles are cleaned without losing content", () => {
   assert.equal(cleanTitle("MAOR BUZAGLO | TEL AVIV | 2502", "Moonchild"), "MAOR BUZAGLO");
   assert.equal(cleanTitle("רוקוויל | עשור בלעדיו", "Zappa"), "רוקוויל · עשור בלעדיו");
   assert.equal(decode("a &amp; b &#39;c&#39;"), "a & b 'c'");
+  const club = { kind: "jazz_club", vibes: ["jazz"] };
+  assert.equal(styleOf({ category: "music", subcategory: "jazz", tags: ["Jazz"], title: "המחווה לפינק פלויד" }, club), "concerts");
+  assert.equal(styleOf({ category: "music", subcategory: "jazz", tags: ["Jazz"], title: "Tribute to Ella", description: "swing" }, club), "jazz");
   assert.equal(styleOf({ category: "cultural", subcategory: "film", tags: [] }, null), "film");
 });

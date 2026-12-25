@@ -58,6 +58,8 @@ npm run build
   Uganda announce only on Instagram: no source, users add those by hand.
 - Any venue selling through `<name>.smarticket.co.il` needs only a line in
   `scraper_indie.SMART`. Zygo is filtered to electronic nights on purpose.
+- HaEzor and Techno Airlines do not answer GitHub runners. Load them from a home IP:
+  `python refresh_all.py --only venue_haezor,technoairlines`.
 
 ## Taste model (src/lib/taste.js)
 
