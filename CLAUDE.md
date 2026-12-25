@@ -22,6 +22,7 @@ src/
   lib/dates.js            city time; a "night" runs until 06:00
   lib/store.js            localStorage `fomo_v1`, migration from `mytlv_prefs`, taste links
   lib/i18n.js             English + Hebrew copy
+  lib/img.js              posters from heavy sites go through Vercel's image shrinker (keep in step with vercel.json)
   App.jsx                 OLD myTLV UI (7 MB of embedded data). Not bundled.
 api/
   events.js, refresh.js, requests.js   endpoints

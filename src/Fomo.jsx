@@ -176,6 +176,8 @@ export default function Fomo() {
     else goDay(sheet && nightOf(sheet) >= now ? nightOf(sheet) : now);
   }, [goDay, now, sheet]);
   useEffect(() => { if (kind !== "e") pushed.current = false; }, [kind]);
+  // A link to something that has passed or was cancelled.
+  useEffect(() => { if (kind === "e" && feed.events && !sheet) { toast({ text: t.gone }); goDay(now); } }, [kind, arg, feed.events]);   // eslint-disable-line
 
   useEffect(() => {
     if (kind !== "new") return;

@@ -1,0 +1,71 @@
+{
+  "images": {
+    "sizes": [
+      828
+    ],
+    "qualities": [
+      75
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "^ozentelaviv\\.com$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^images\\.lumacdn\\.com$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^gagarin\\.co\\.il$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^www\\.cinema\\.co\\.il$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^radical\\.org\\.il$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^hameretz2\\.org$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^sdc\\.smarticket\\.co\\.il$",
+        "pathname": "^/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^qdgedsxhlcmgtrkxaxsu\\.supabase\\.co$",
+        "pathname": "^/storage/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^s3\\.eu-central-1\\.amazonaws\\.com$",
+        "pathname": "^/yt-s3/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^static\\.wixstatic\\.com$",
+        "pathname": "^/media/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "^storage\\.googleapis\\.com$",
+        "pathname": "^/partiq-media-bucket/.*$"
+      }
+    ]
+  }
+}

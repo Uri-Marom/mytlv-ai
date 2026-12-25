@@ -45,7 +45,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: .9; tex
 /* ── Top ── */
 .top { display: flex; align-items: center; gap: 12px; padding: 10px 0 6px; }
 .mark { font: 700 54px/.8 var(--display); text-decoration: none; background: var(--hot); color: var(--onhot); padding: 9px 10px 4px; }
-.city { font-weight: 600; }
+.city { font-weight: 600; white-space: nowrap; }
 .spacer { flex: 1; }
 .iconbtn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
 .lang { font-weight: 700; font-size: 15px; }
@@ -179,6 +179,9 @@ img.art { object-position: 50% 30%; }
 .panel h3 { font: 600 15px/1.3 var(--text); margin: 18px 0 8px; }
 .panel .btn { margin-top: 12px; }
 .panel form:not(.spot) { display: flex; gap: 8px; margin-top: 12px; } .panel form:not(.spot) .btn { margin: 0; }
+input[type="date"], input[type="time"] { appearance: none; -webkit-appearance: none; text-align: start; line-height: 46px; padding-block: 0; }
+::-webkit-date-and-time-value { text-align: start; margin: 0; }
+.sheetbody:focus { outline: none; }
 input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px; padding: 0 12px; width: 100%; min-width: 0; }
 .spot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; max-width: 620px; } .spot label { font-size: 14px; font-weight: 500; } .spot input { display: block; margin-top: 4px; font-size: 16px; }
 .addmore { display: block; width: 100%; margin-top: 30px; padding: 14px 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); text-align: start; }
@@ -236,10 +239,10 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 .pin.active { min-width: 34px; height: 34px; border-radius: 18px; font-size: 15px; line-height: 30px; }
 .pinname { display: none; position: absolute; top: calc(100% + 5px); left: 50%; translate: -50% 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 7px; background: var(--paper); color: var(--ink); font: 600 12px/1.4 var(--text); box-shadow: 0 1px 4px #0006; pointer-events: none; } .pin.active .pinname, .names .pinname { display: block; } .pin.active .pinname { background: var(--ink); color: var(--wall); font-size: 14px; }
 .toggle.aslist { position: absolute; z-index: 1; top: 12px; inset-inline-end: 12px; background: var(--paper); box-shadow: 0 2px 8px #0005; } .listback { margin-bottom: 4px; }
-.mapview.full { display: flex; flex-direction: column; height: calc(100dvh - 72px - 64px - env(safe-area-inset-bottom)); min-height: 460px; margin-bottom: -32px; } .mapview.full .dayhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .mapview.full .mapbar { margin: 6px 0 10px; }
+.mapview.full { display: flex; flex-direction: column; height: calc(100dvh - 72px - 64px - env(safe-area-inset-bottom)); min-height: 400px; margin-bottom: -32px; } .mapview.full .dayhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .mapview.full .mapbar { margin: 6px 0 10px; }
 .mapview.full .mapgrid { flex: 1; min-height: 0; display: flex; flex-direction: column; } .mapview.full .mapbox { flex: 1; min-height: 0; margin: 0 calc(var(--pad) * -1); } .mapview.full .map { height: 100%; min-height: 0; border-inline: 0; }
 .cards { flex: none; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 10px 7vw; overscroll-behavior-x: contain; } .cards::-webkit-scrollbar { display: none; }
-.pcard { flex: 0 0 86vw; min-width: 0; max-width: 460px; scroll-snap-align: center; box-sizing: border-box; background: var(--paper); border-top: 5px solid var(--d); padding: 10px 12px; min-height: 164px; } .pcard header { display: flex; align-items: center; gap: 10px; } .pcard h2 { flex: 1; min-width: 0; font-size: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard { flex: 0 0 86vw; min-width: 0; max-width: 460px; scroll-snap-align: center; box-sizing: border-box; background: var(--paper); border-top: 5px solid var(--d); padding: 10px 12px; min-height: 118px; } .pcard header { display: flex; align-items: center; gap: 10px; } .pcard h2 { flex: 1; min-width: 0; font-size: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .go { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 11px; background: var(--hot); color: var(--onhot); font-weight: 600; font-size: 14px; text-decoration: none; }
 .cardev { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 6px; text-align: start; } .cardev .art { flex: none; width: 46px; height: 46px; aspect-ratio: 1; object-fit: cover; overflow: hidden; } .cardev .art.type { font-size: 0; padding: 0; } .cardev .art.type * { display: none; } .cardev span { min-width: 0; flex: 1; }
 .cardev strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; } .cardev small { display: block; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pcard .more { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
@@ -264,3 +267,10 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 @media (min-width: 1020px) { .mapgrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; } .map { height: calc(100vh - 40px); } .mapbox { position: sticky; top: 20px; } .maplist { margin-top: 0; } }
+
+/* Phones: the whole Teach screen fits above the bar, buttons included. */
+@media (max-width: 719px) {
+  .teach { height: calc(100dvh - 72px - 64px - env(safe-area-inset-bottom)); min-height: 430px; margin-bottom: -32px; }
+  .teach .dayhead { padding: 10px 0 8px; } .teach .dayhead h1 { font-size: 52px; } .teach .dayhead p { margin-top: 6px; }
+  .deck { flex: 1; height: auto; min-height: 0; } .swipebtns { flex: none; } .teach .level { flex: none; margin: 0; padding-bottom: 6px; }
+}

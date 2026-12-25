@@ -15,7 +15,7 @@ export default function Sheet({ ev, onClose }) {
   const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, now, t, lang } = useApp();
   const ref = useRef(null), body = useRef(null);
   const reason = useReason(ev);
-  useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); body.current.focus({ preventScroll: true }); return () => d.close(); }, []);
   useEffect(() => { body.current?.scrollTo(0, 0); }, [ev.id]);
 
   const { dates, like } = useMemo(() => {
@@ -42,7 +42,7 @@ export default function Sheet({ ev, onClose }) {
   return (
     <dialog className={`sheet s-${ev.style}`} ref={ref} aria-label={ev.title}
       onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => e.target === ref.current && onClose()}>
-      <div className="sheetbody" ref={body}>
+      <div className="sheetbody" ref={body} tabIndex={-1}>
         <button className="iconbtn closer" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
         <Art key={ev.id} ev={ev} big />
         <div className="sheetmain">

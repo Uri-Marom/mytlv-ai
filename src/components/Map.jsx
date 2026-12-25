@@ -67,14 +67,14 @@ const far = (m, t) => { const w = walkMins(m); return w <= 30 ? t.walk(w) : t.km
 
 function Canvas({ pins, me, active, frame, onTap }) {
   const { lang } = useApp();
-  const el = useRef(null), tap = useRef(onTap), [map, setMap] = useState(null);
+  const el = useRef(null), tap = useRef(onTap), closer = useRef(false), [map, setMap] = useState(null);
   tap.current = onTap;
   useEffect(() => {
     let gone = false, cur = null;
     const node = Object.assign(document.createElement("div"), { className: "mapin" });     // a fresh one per map
     el.current.append(node);
     const use = m => { if (gone) return m.destroy(); cur = m; setMap(m); };
-    const opts = { lang, onTap: id => tap.current(id), onReject: () => {
+    const opts = { lang, onTap: (id, crowded) => { closer.current = crowded; tap.current(id); }, onReject: () => {
       if (gone) return;
       cur?.destroy(); node.replaceChildren(); node.removeAttribute("style");
       fallbackMap(node, opts).then(use);
@@ -85,7 +85,7 @@ function Canvas({ pins, me, active, frame, onTap }) {
   useEffect(() => { map?.pins(pins); }, [map, pins]);
   useEffect(() => { map?.me(me); }, [map, me]);
   useEffect(() => { if (map && frame.points.length) map.fit(frame.points); }, [map, frame]);
-  useEffect(() => { const p = active && pins.find(x => x.ids.includes(active)); if (p) map?.pan(p.at); }, [map, active]);   // eslint-disable-line
+  useEffect(() => { const p = active && pins.find(x => x.ids.includes(active)); if (p) map?.pan(p.at, closer.current); closer.current = false; }, [map, active]);   // eslint-disable-line
   return <div className="map" dir="ltr" ref={el} />;
 }
 

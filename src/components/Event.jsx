@@ -3,6 +3,7 @@ import { useApp } from "../ctx.js";
 import { styleName, genreName } from "../lib/i18n.js";
 import { nightOf, fmt } from "../lib/dates.js";
 import { toggle, usePlaying } from "../lib/player.js";
+import { small } from "../lib/img.js";
 import Icon from "./Icon.jsx";
 
 export function price(ev, t) {
@@ -21,12 +22,13 @@ export function useReason(ev) {
   return t.reason[k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : arg);
 }
 
-/** The flyer, or a typeset poster when there isn't one (or it fails to load). */
+/** The flyer: shrunk, else the original, else a typeset poster. */
 export function Art({ ev, big }) {
-  const [bad, setBad] = useState(false);
-  if (ev.image && !bad)
-    return <img className="art" src={ev.image} alt="" loading="lazy" decoding="async" draggable="false"
-      referrerPolicy="no-referrer" onError={() => setBad(true)} />;
+  const [bad, setBad] = useState(0);
+  const tries = ev.image ? [...new Set([small(ev.image), ev.image])] : [];
+  if (tries[bad])
+    return <img className="art" src={tries[bad]} alt="" loading="lazy" decoding="async" draggable="false"
+      referrerPolicy="no-referrer" onError={() => setBad(n => n + 1)} />;
   const n = ev.title.length;
   return (
     <div className={`art type ${n < 16 ? "t-xl" : n < 32 ? "t-l" : n < 60 ? "t-m" : "t-s"} ${big ? "big" : ""}`} aria-hidden="true">
