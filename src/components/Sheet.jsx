@@ -15,12 +15,14 @@ const SHORT = { weekday: "short", day: "numeric", month: "short" };
 const PLAYER = {
   yt: id => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
   vimeo: id => `https://player.vimeo.com/video/${id}?autoplay=1&playsinline=1`,
+  tiktok: id => `https://www.tiktok.com/player/v1/${id}?autoplay=1&rel=0`,
+  spotify: id => `https://open.spotify.com/embed/${id}`,
   mp4: id => id,
   bunny: id => `https://player.mediadelivery.net/embed/${id}?autoplay=true&muted=false`,
 };
 const Clip = ({ sound, title }) => (sound.site === "mp4"
   ? <video className="clip" src={sound.id} title={title} controls autoPlay playsInline />
-  : <iframe className="clip" src={PLAYER[sound.site](sound.id)} title={title} allowFullScreen
+  : <iframe className={`clip ${sound.site}`} src={PLAYER[sound.site](sound.id)} title={title} allowFullScreen
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />);
 
 export default function Sheet({ ev, onClose, verdict }) {
@@ -78,7 +80,7 @@ export default function Sheet({ ev, onClose, verdict }) {
           </div>
           {clip !== ev.id && <Listen ev={ev} label onClip={() => { setClip(ev.id); body.current.scrollTo({ top: 0, behavior: "smooth" }); }} />}
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
-          {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}
+          {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipNote[sound.note] || t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}
 
           {ev.description && <p className="desc" dir="auto">{ev.description}</p>}
 

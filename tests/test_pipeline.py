@@ -93,4 +93,6 @@ assert sounds.made_of("concerts", "להב שני מנצח על החמישית ש
 assert not sounds.related("OFFICIAL TRAILER | Van Gogh & Japan (2019)", "העורב הלבן", "The White Crow") and sounds.related("Umberto D Trailer", "אומברטו דה", "Umberto D")
 assert sounds.billed("תומר צימרמן – מופע להקה", ["Tomer Zimmerman"]) and not sounds.billed("פסטיבל רגאיי", ["The Rootsters"])
 assert sounds.vibe("concerts", "אמיר דדון והפילהרמונית", "", "venue_ipo") is None
+assert sounds.about("אודי כגן", "אודי כגן - מכור לקניות") and not sounds.about("אושר כהן - מנורה", "Agam Buhbut")
+assert sounds.VIMEO.findall('data-vimeo-desktop="https://vimeo.com/1251299128" data-vimeo-mobile="https://vimeo.com/1251299635"') == ["1251299128"]
 print("pipeline tests pass")

@@ -40,14 +40,17 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS sounds (
 RECHECK = 14                          # days before a miss is tried again
 
 # Sources whose show pages carry videos (surveyed 25 Dec 2026; the others had none).
-CLIP_SOURCES = {"venue_habima", "venue_cameri", "venue_lessin", "venue_shablul", "suzanne_dellal", "venue_hameretz2", "venue_gesher",
+CLIP_SOURCES = {"tickchak", "venue_habima", "venue_cameri", "venue_lessin", "venue_shablul", "suzanne_dellal", "venue_hameretz2", "venue_gesher",
                 "venue_tmuna", "venue_inbal", "venue_icm", "venue_haezor", "venue_opera", "cinematheque", "venue_gagarin",
                 "venue_levontin7", "venue_tzavta", "venue_jaffatheatre", "venue_nalagaat", "venue_clipa", "venue_felicja"}
 YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|shorts/|v/)|youtu\.be/)([\w-]{11})(?![\w-])")
 # The Cameri: a trailer in its player, or the video at the top of the show page.
 BUNNY = re.compile(r"mediadelivery\.net/embed/(\d+/[0-9a-f-]{36})(?=[^\"']*muted=false)")
 BUNNY_MP4 = re.compile(r"https://vz-[\w-]+\.b-cdn\.net/[0-9a-f-]{36}/play_\d+p\.mp4")
-VIMEO = re.compile(r"player\.vimeo\.com/video/(\d{6,})")
+VIMEO = re.compile(r"(?:player\.vimeo\.com/video/|data-vimeo-desktop=\"https://vimeo\.com/)(\d{6,})")
+# Posts and music the page links to. Pages also link to other acts', so the title must agree.
+TIKTOK = re.compile(r"tiktok\.com/(@[\w.]+/video/\d+)")
+SPOTIFY = re.compile(r"open\.spotify\.com/(?:intl-\w+/)?(?:embed/)?((?:track|album|artist)/\w{22})")
 
 # (what to look for, English label, Hebrew label, "artist | song")
 MADE_OF = [(re.compile(rx, re.I), en, he, q) for rx, en, he, q in [
@@ -95,7 +98,7 @@ MADE_OF = [(re.compile(rx, re.I), en, he, q) for rx, en, he, q in [
     (r"(?:להקת |מחווה ל[-־ ]?|שירי )קווין(?![א-ת])|freddie mercury|פרדי מרקורי|queen tribute", "Queen", "קווין", "Queen | Somebody to Love"),
     (r"אבבא|\babba\b", "ABBA", "אבבא", "ABBA | Dancing Queen"),
     (r"לד זפלין|led zeppelin", "Led Zeppelin", "לד זפלין", "Led Zeppelin | Whole Lotta Love"),
-    (r"דייוו?יד בואי|david bowie|\bbowie\b", "David Bowie", "דיוויד בואי", "David Bowie | Heroes"),
+    (r"ד(?:יי|י)וו?יד בואי|david bowie|\bbowie\b", "David Bowie", "דיוויד בואי", "David Bowie | Heroes"),
     (r"רדיוהד|radiohead", "Radiohead", "רדיוהד", "Radiohead | Karma Police"),
     (r"נירוו?אנה|nirvana", "Nirvana", "נירוונה", "Nirvana | Smells Like Teen Spirit"),
     (r"פרנק סינטרה|sinatra", "Frank Sinatra", "פרנק סינטרה", "Frank Sinatra | Fly Me to the Moon"),
@@ -114,6 +117,10 @@ MADE_OF = [(re.compile(rx, re.I), en, he, q) for rx, en, he, q in [
     (r"דיר סטרייטס|dire straits", "Dire Straits", "דייר סטרייטס", "Dire Straits | Sultans of Swing"),
     (r"דפש ?מוד|depeche mode", "Depeche Mode", "דפש מוד", "Depeche Mode | Enjoy the Silence"),
     (r"אום כולת['׳’]?ום|umm? kul?thum", "Umm Kulthum", "אום כולתום", "Umm Kulthum | Anta Oumri"),
+    (r"לסטינג|(?<![א-ת])סטינג(?![א-ת])|the police", "The Police", "סטינג והפוליס", "The Police | Every Breath You Take"),
+    (r"טאונז ואן זאנדט|townes van zandt", "Townes Van Zandt", "טאונז ואן זאנדט", "Townes Van Zandt | Pancho and Lefty"),
+    (r"סילבר ג['׳’]?וז|silver jews", "Silver Jews", "סילבר ג'וז", "Silver Jews | Random Rules"),
+    (r"חנות קטנה ומטריפה|little shop of horrors", "Little Shop of Horrors", "חנות קטנה ומטריפה", "Little Shop of Horrors | Skid Row"),
     (r"אדית פיאף|piaf", "Édith Piaf", "אדית פיאף", "Edith Piaf | La Vie en rose"),
 ]]
 VIBES = [(re.compile(rx, re.I), en, he, q) for rx, en, he, q in [
@@ -273,7 +280,7 @@ def score_of(find, film, year=None):
     for t in find(f"{film} soundtrack"):
         album, made = t.get("collectionName", ""), int((t.get("releaseDate") or "0")[:4])
         # One word ("Wicked") or no year is too little to go on.
-        if (len(k.split()) < 2 and not year) or (year and abs(made - year) > 1):
+        if (len(re.sub("^(the|a|an) ", "", k).split()) < 2 and not year) or (year and abs(made - year) > 1):
             continue
         if SCORE.search(album) and re.match(re.escape(k) + r"(?= |$)", key_of(album)):
             rest = key_of(re.split(r"[(\[:–-]", album)[0])
@@ -351,7 +358,8 @@ def page_clips(events, deadline, workers=12):
             except requests.RequestException:
                 return
         ids = list(dict.fromkeys([("yt", x) for x in YT.findall(h)] + [("vimeo", x) for x in VIMEO.findall(h)] +
-                                 [("bunny", x) for x in BUNNY.findall(h)] + [("mp4", x) for x in BUNNY_MP4.findall(h)]))
+                                 [("bunny", x) for x in BUNNY.findall(h)] + [("mp4", x) for x in BUNNY_MP4.findall(h)] +
+                                 [("tiktok", x) for x in TIKTOK.findall(h)] + [("spotify", x) for x in SPOTIFY.findall(h)]))
         with lock:
             found[e["title"]] = (e["source"], ids)
     with ThreadPoolExecutor(workers) as ex:
@@ -360,20 +368,57 @@ def page_clips(events, deadline, workers=12):
     return {t: [i for i in ids if seen[(src, i)] <= 2] for t, (src, ids) in found.items()}
 
 
-def check_clip(ids):
-    """The first video that exists and may be embedded, with its real title."""
-    for site, vid in ids[:3]:
+OEMBED = {"yt": ("https://www.youtube.com/watch?v={}", "https://www.youtube.com/oembed"),
+          "vimeo": ("https://vimeo.com/{}", "https://vimeo.com/api/oembed.json"),
+          "tiktok": ("https://www.tiktok.com/{}", "https://www.tiktok.com/oembed"),
+          "spotify": ("https://open.spotify.com/{}", "https://open.spotify.com/oembed")}
+
+
+def check_clip(ids, title=None):
+    """The first one that exists and may be embedded, with its real title."""
+    for site, vid in ids[:5]:
         if site in ("bunny", "mp4"):
             return dict(kind="clip", site=site, id=vid)
-        page = f"https://www.youtube.com/watch?v={vid}" if site == "yt" else f"https://vimeo.com/{vid}"
-        api = "https://www.youtube.com/oembed" if site == "yt" else "https://vimeo.com/api/oembed.json"
+        page, api = OEMBED[site][0].format(vid), OEMBED[site][1]
         try:
             r = requests.get(api, params=dict(url=page, format="json"), headers=HEADERS, timeout=15)
-            if r.ok:
-                return dict(kind="clip", site=site, id=vid, track=r.json().get("title"), url=page)
+            j = r.json() if r.ok else None
         except (requests.RequestException, ValueError):
-            pass
+            continue
+        if not j or (site in ("tiktok", "spotify") and not about(title, f"{j.get('title')} {j.get('author_name')}")):
+            continue
+        return dict(kind="clip", site=site, id=vid.split("/")[-1] if site == "tiktok" else vid, track=(j.get("title") or "")[:120], url=page)
     return None
+
+
+def about(title, text):
+    """The post names the act: the title's first two words, in either script."""
+    head, words = " ".join(key_of(title or "").split()[:2]), key_of(text).split()
+    n = len(head.split())
+    return len(head) > 3 and any(same_artist(head, " ".join(words[i:i + n])) for i in range(len(words)))
+
+
+def by_hand(titles):
+    """clips.json → {title: clip}; titles: {title: style}."""
+    picks, out, seen = json.loads(pathlib.Path(__file__).with_name("clips.json").read_text()), {}, {}
+
+    def clip(url, note):
+        if url not in seen:
+            ids = [("yt", x) for x in YT.findall(url)] + [("vimeo", x) for x in re.findall(r"vimeo\.com/(\d+)", url)]
+            tik = TIKTOK.findall(url)
+            c = check_clip(ids, None) or (tik and dict(kind="clip", site="tiktok", id=tik[0].split("/")[-1], url=url)) or None
+            seen[url] = c and {**c, "note": note}
+            if not c:
+                log.warning(f"sounds: clips.json link is gone: {url}")
+        return seen[url]
+    for t, style in titles.items():
+        k = key_of(t)
+        show = next((v for n, v in picks["shows"].items() if re.match(re.escape(key_of(n)) + r"(?= |$)", k)), None)
+        who = style == "standup" and next((u for n, u in picks["people"].items() if key_of(n) in k), None)
+        c = clip(show["url"], show.get("note", "found")) if show else clip(who, "person") if who else None
+        if c:
+            out[t] = c
+    return out
 
 
 # ── Run ──────────────────────────────────────────────────────────────────────
@@ -389,7 +434,7 @@ def find_sounds(events, known, budget=240):
     pages = [e for e in todo if e["source"] in CLIP_SOURCES and (e["link"] or "").startswith("http")]
     clips = page_clips(pages, deadline)
     with ThreadPoolExecutor(6) as ex:
-        clip = dict(zip(clips, ex.map(check_clip, clips.values())))
+        clip = dict(zip(clips, ex.map(check_clip, clips.values(), clips)))
     plays = {play_key(e["title"]): clip[e["title"]] for e in pages if e["style"] == "stage" and clip.get(e["title"])}
     films = {}
     for e in todo:
@@ -475,6 +520,17 @@ def _read(conn, redo=()):
     return rows, known
 
 
+def _silent(conn, found):
+    """{title: style} of what is listed and still has no clip."""
+    with conn.cursor() as cur:
+        cur.execute("""SELECT DISTINCT ON (title) title, description, source, category, subcategory, venue_name, tags FROM events e
+                       WHERE is_published AND duplicate_of IS NULL AND event_date >= CURRENT_DATE
+                         AND NOT EXISTS (SELECT 1 FROM sounds s WHERE s.key = e.title AND s.sound->>'kind' = 'clip') ORDER BY title""")
+        rows = [dict(zip(("title", "description", "source", "category", "subcategory", "venue_name", "tags"), r)) for r in cur.fetchall()]
+    rows = [e for e in rows if (found.get(e["title"]) or {}).get("kind") != "clip"]
+    return dict(zip((e["title"] for e in rows), styles(rows)))
+
+
 def _write(conn, found):
     from psycopg2.extras import Json, execute_values
     with conn.cursor() as cur:
@@ -488,6 +544,9 @@ def run(with_db, budget=240, redo=()):
     """Never holds a DB connection while looking things up (Neon drops idle ones)."""
     rows, known = with_db(_read, redo)
     found = find_sounds(rows, known, budget)
+    hand = by_hand(with_db(_silent, found))
+    found.update(hand)
+    log.info(f"sounds: {len(hand)} titles from clips.json")
     if found:
         with_db(_write, found)
     return found

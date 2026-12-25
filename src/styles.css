@@ -295,3 +295,4 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { bottom: auto; top: 78px; }
 
 .clip { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111; }
 a.listen { text-decoration: none; }
+.clip.spotify { aspect-ratio: auto; height: 232px; } .clip.tiktok { aspect-ratio: 9 / 13; max-height: 60dvh; }

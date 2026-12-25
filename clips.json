@@ -1,0 +1,30 @@
+{
+  "_": "Clips found by hand (search, social media) for shows whose own page has none. shows: how the title begins. people: a name anywhere in a stand-up title. Links: YouTube, Vimeo or TikTok. note 'maker' = another work by the same creator.",
+  "shows": {
+    "האפי אנדינג": {"url": "https://www.youtube.com/watch?v=D25gqfOUkfA", "note": "maker"},
+    "נשמות": {"url": "https://www.youtube.com/watch?v=9vRpo5_Fg5E"},
+    "אחרית הימים": {"url": "https://www.youtube.com/watch?v=ioMe7xM5kP8"},
+    "החטא ועונשו": {"url": "https://www.youtube.com/watch?v=DMy9ioQ80Gs"},
+    "מישהו לרוץ איתו": {"url": "https://www.youtube.com/watch?v=iIuf2DzsDuI"},
+    "משחקים בחצר האחורית": {"url": "https://www.youtube.com/watch?v=uxoRmXD-F4w"},
+    "מונגר": {"url": "https://vimeo.com/154446462"},
+    "ג'יזל האדומה": {"url": "https://www.youtube.com/watch?v=SK_bo_3x-3k"},
+    "Eifman Gala": {"url": "https://www.youtube.com/watch?v=Pg0YUQMb8DQ"},
+    "THISISPAIN": {"url": "https://www.youtube.com/watch?v=bRjsqfzrfU8"},
+    "דקהדאנס": {"url": "https://www.youtube.com/watch?v=xHKqtGXwDJE"}
+  },
+  "people": {
+    "אודי כגן": "https://www.youtube.com/watch?v=X59I2HF-LhQ",
+    "שחר חסון": "https://www.youtube.com/watch?v=X093c6uhnzI",
+    "יוסי גבני": "https://www.youtube.com/watch?v=acA14xU67yE",
+    "אורי ברויר": "https://www.youtube.com/watch?v=YggdDrm1t9Q",
+    "חגית גינזבורג": "https://www.youtube.com/watch?v=MpXrIfXa8OI",
+    "ארז שלם": "https://www.youtube.com/watch?v=WqVyI3rQTcc",
+    "דרור קרן": "https://www.youtube.com/watch?v=cafIRMPniRo",
+    "יונתן ברק": "https://www.youtube.com/watch?v=N28Zr3ba524",
+    "עדי אשכנזי": "https://www.youtube.com/watch?v=7e7mSvmnqmc",
+    "קובי מימון": "https://www.youtube.com/watch?v=tSKF_WCrUAM",
+    "אדיר מילר": "https://www.youtube.com/watch?v=CUgh2uJPFqw",
+    "דניאל סטיופין": "https://www.youtube.com/watch?v=B0jD0e5kFFQ"
+  }
+}

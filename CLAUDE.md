@@ -122,6 +122,9 @@ Runs after every refresh (4 min budget; leftovers wait for the next run) and sto
 results and misses in the `sounds` table by raw title; api/events.js joins them.
 Order: the act → a clip from the show's own page → a film's trailer (YouTube via
 Wikidata, else Dailymotion) → soundtrack / composer / original band → genre "vibe".
+- `clips.json`: clips found by hand (web and social search) for shows whose page has none,
+  by show title or by comedian. Every refresh applies it and logs links that died.
+  Add one there when a show is silent; note `maker` = another work by the same creator.
 - A wrong sound is worse than none: review with `--dry-run --out x.json` after
   changing the matching; look again with `--redo source_id`.
 - A vibe always says it is not these performers, and never stands in for an unknown band.

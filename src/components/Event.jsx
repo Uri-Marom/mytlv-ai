@@ -48,7 +48,7 @@ export function Listen({ ev, label, onClip }) {
   if (!url && !clip) return null;
   if (s?.kind === "vibe" && !label) return null;
   const on = !clip && now === url, name = lang === "he" ? s?.he || s?.name : s?.name;
-  const text = on ? t.stop : clip ? (["film", "stage"].includes(ev.style) ? t.trailer : t.watch) : ev.artist?.preview ? t.listen(ev.artist.name)
+  const text = on ? t.stop : clip ? (s.site === "spotify" ? t.hear : s.note !== "maker" && ["film", "stage"].includes(ev.style) ? t.trailer : t.watch) : ev.artist?.preview ? t.listen(ev.artist.name)
     : s.kind === "vibe" ? t.vibe(name) : s.score ? t.score : t.listen(name);
   // Dailymotion only plays inside sites registered with it, so its trailers open there.
   if (clip && s.site === "dm") return (
