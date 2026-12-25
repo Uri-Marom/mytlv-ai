@@ -60,6 +60,7 @@ SOURCES = [
     {"id": "venue_cca",            "label": "CCA Tel Aviv",       "indie": True},
     {"id": "venue_hateiva",        "label": "Hateiva",            "indie": True},
     {"id": "venue_yungyidish",      "label": "Yung Yidish",        "indie": True},
+    {"id": "handpicked",           "label": "Hand-picked",        "indie": True},
     {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
     {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
     {"id": "facebook",           "label": "Facebook Pages"},

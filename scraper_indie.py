@@ -11,13 +11,14 @@ plus two party calendars. All plain HTTP. Added 25 Dec 2026.
   venue_cca       CCA Tel Aviv          own site (sound + performance)
   venue_hateiva   Hateiva               Wix events embedded in the page
   venue_yungyidish  Yung Yidish         event list embedded in its calendar page
+  handpicked      handpicked.json: nights announced only on Instagram or in the press
   technoairlines  techno calendar       schema.org list; covers Sexy Fish etc.
   zygo            party ticketing       schema.org data on each event page
 
     python scraper_indie.py               # all, prints a summary
     python scraper_indie.py epgb zygo     # some
 """
-import html, json, logging, re, sys
+import html, json, logging, pathlib, re, sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote, urljoin
@@ -435,6 +436,19 @@ def scrape_zygo():
     return out
 
 
+def scrape_handpicked():
+    """Nights nobody publishes in a readable way. Required: title, venue, date."""
+    rows = json.loads(pathlib.Path(__file__).with_name("handpicked.json").read_text())
+    return [dict(
+        source="handpicked", source_id=f"{e['date']}-{_slug(e['venue'])}-{_slug(e['title'])}"[:120],
+        title=e["title"], description=e.get("description", ""),
+        category=e.get("category", "music"), subcategory=e.get("subcategory", "live"),
+        venue_name=e["venue"], event_date=date.fromisoformat(e["date"]),
+        start_time=e.get("start"), end_time=e.get("end"), image_url=None,
+        ticket_url=e.get("ticket"), source_url=e.get("link"), tags=e.get("tags", []),
+    ) for e in rows if date.fromisoformat(e["date"]) >= date.today()]
+
+
 SCRAPERS = {
     **{sid: (lambda sid=sid: scrape_smarticket(sid)) for sid in SMART},
     "venue_haezor":   scrape_haezor,
@@ -443,6 +457,7 @@ SCRAPERS = {
     "venue_cca":      scrape_cca,
     "venue_hateiva":  scrape_hateiva,
     "venue_yungyidish": scrape_yungyidish,
+    "handpicked":     scrape_handpicked,
     "technoairlines": scrape_technoairlines,
     "zygo":           scrape_zygo,
 }

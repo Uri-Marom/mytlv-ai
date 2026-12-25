@@ -55,4 +55,13 @@ assert len(_ld('<script type="application/ld+json">[{"@type":"Event"}]</script>'
 assert canonical_venue("Kibbutz Galuyot Rd 52, Tel Aviv-Yafo")["name"] == "The Place TLV"
 assert canonical_venue("Barby")["name"] == "Barby"
 assert canonical_venue("The Placebo Tribute") is None
+# Teder: the player's 00:00 isn't the start time, and Rafi is its own room
+from scraper_venues import _teder_when
+assert _teder_when(["00:00", "00:00", "443", "24.12.26", "22:00", "רפי", "Share"]) == (date(2026, 12, 24), "22:00", "Rafi")
+assert _teder_when(["00:00", "24.12.2026", "Share"]) == (date(2026, 12, 24), None, None)
+assert canonical_venue("ענן רחוב רענן 36")["name"] == "Anan Records" and canonical_venue("רענן 12") is None
+# Hand-picked nights are complete and at known venues
+import json, pathlib
+for e in json.loads((pathlib.Path(__file__).parent.parent / "handpicked.json").read_text()):
+    assert e["title"] and date.fromisoformat(e["date"]) and canonical_venue(e["venue"]), e
 print("pipeline tests pass")

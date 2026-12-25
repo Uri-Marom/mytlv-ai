@@ -113,6 +113,7 @@ export function shape(e) {
     description: decode(e.description).replace(/[ \t]+/g, " ").trim(),
     category: e.category, subcategory: e.subcategory,
     venue: e.venue_name || null, hood: v?.hood || e.neighborhood || null,
+    aka: v?.aka || undefined, also: v?.also || undefined,      // other names, for search
     at: PLACES[e.venue_name] || null,
     kind: v?.kind || null, size: v?.size || null,
     date: e.event_date, start: hhmm(e.start_time), end: hhmm(e.end_time),

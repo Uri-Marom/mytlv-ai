@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "../ctx.js";
-import { nameKey } from "../lib/link.js";
-import { useVenues } from "./Missing.jsx";
 
 const KEY = "fomo_owner";
 export const read = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
@@ -9,8 +7,7 @@ export const read = () => { try { return localStorage.getItem(KEY) || ""; } catc
 /** The owner's private view of what people asked for. Opened once with
  *  #/requests/<key>; the key is then remembered on this device. */
 export default function Requests({ code }) {
-  const { t, lang } = useApp();
-  const venues = useVenues();
+  const { findVenue, t, lang } = useApp();
   const [key] = useState(() => code || read());
   const [rows, setRows] = useState(null), [err, setErr] = useState(null), [busy, setBusy] = useState(null);
 
@@ -33,7 +30,7 @@ export default function Requests({ code }) {
     try { setRows(await call({ method: "PATCH", body: JSON.stringify({ id, status }) })); } catch (e) { setErr(e.message); }
     setBusy(null);
   };
-  const listed = r => venues.some(v => nameKey(v) === nameKey(r.name));
+  const listed = r => findVenue(r.name);
   const Group = ({ title, status, acts }) => {
     const list = rows.filter(r => r.status === status);
     return list.length > 0 && (

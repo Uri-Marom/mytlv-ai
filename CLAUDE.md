@@ -90,6 +90,10 @@ There are no accounts. Taste, saved nights and requests-made live in each
 browser's localStorage. `#/new` starts a friend with an empty taste; the plain URL
 starts with the owner's defaults; `#/taste/<code>` copies someone's taste.
 
+Nights announced only on Instagram or in the press go in `handpicked.json`
+(title, venue, date; optional start, end, description, link, ticket, tags), then
+`refresh_all.py --only handpicked`. `also` in `venues.py` adds search-only names.
+
 ## Taste model (src/lib/taste.js)
 
 - Told: styles you love / never want, followed and hidden venues, picks per day.

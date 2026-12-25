@@ -8,7 +8,9 @@ export default {
    "israeli",
    "indie"
   ],
-  "hood": "Jaffa Port"
+  "hood": "Jaffa Port",
+  "aka": "barby|בארבי",
+  "also": ""
  },
  "The Place TLV": {
   "kind": "underground_club",
@@ -17,7 +19,9 @@ export default {
    "trance",
    "techno"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "the place tlv|the place @ the place|kibbutz galuyot rd 52|קיבוץ גלויות 52",
+  "also": ""
  },
  "Zappa Tel Aviv": {
   "kind": "concert_hall",
@@ -26,7 +30,9 @@ export default {
    "israeli",
    "seated"
   ],
-  "hood": "Midtown"
+  "hood": "Midtown",
+  "aka": "zappa|זאפה|midtown",
+  "also": ""
  },
  "Hangar 11": {
   "kind": "concert_hall",
@@ -36,7 +42,9 @@ export default {
    "international",
    "electronic"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "hangar 11|האנגר 11|yordei ha-sira st 1|yordi hasira",
+  "also": ""
  },
  "Reading 3": {
   "kind": "concert_hall",
@@ -45,7 +53,9 @@ export default {
    "israeli",
    "electronic"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "reading 3|reading3|רדינג 3|רידינג 3|reading st 3",
+  "also": ""
  },
  "Gray Tel Aviv": {
   "kind": "concert_hall",
@@ -55,7 +65,9 @@ export default {
    "seated",
    "tribute"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "gray tel aviv|גריי תל אביב|grayclub",
+  "also": ""
  },
  "Duplex": {
   "kind": "concert_hall",
@@ -64,7 +76,9 @@ export default {
    "israeli",
    "mainstream"
   ],
-  "hood": "Montefiore"
+  "hood": "Montefiore",
+  "aka": "duplex|דופלקס|ha'shakh st|hashah 10",
+  "also": ""
  },
  "Mojo Studios": {
   "kind": "concert_hall",
@@ -73,7 +87,9 @@ export default {
    "rock",
    "indie"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "mojo studios|אולפני המוג'ו|המוג'ו",
+  "also": ""
  },
  "HaEzor (The Zone)": {
   "kind": "live_bar",
@@ -83,7 +99,9 @@ export default {
    "funk",
    "jam"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "haezor|האזור|the zone|harechev 13|ha-rekhev st 13|הרכב 13",
+  "also": ""
  },
  "Levontin 7": {
   "kind": "live_bar",
@@ -93,7 +111,9 @@ export default {
    "experimental",
    "electronic"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "levontin 7|levontin7|לבונטין 7|levontin st 7",
+  "also": ""
  },
  "Ozen Bar": {
   "kind": "live_bar",
@@ -103,7 +123,9 @@ export default {
    "jazz",
    "singer-songwriter"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "ozen|אוזן|king george st 48 ozen",
+  "also": ""
  },
  "Hoodna Bar": {
   "kind": "live_bar",
@@ -113,7 +135,9 @@ export default {
    "funk",
    "jam"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "hoodna|הודנה",
+  "also": ""
  },
  "Cuckoo's Nest": {
   "kind": "live_bar",
@@ -123,7 +147,9 @@ export default {
    "folk",
    "vintage"
   ],
-  "hood": "Jaffa"
+  "hood": "Jaffa",
+  "aka": "cuckoo|קן הקוקיה",
+  "also": ""
  },
  "Shablul Jazz": {
   "kind": "jazz_club",
@@ -131,7 +157,9 @@ export default {
   "vibes": [
    "jazz"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "shablul|שבלול",
+  "also": ""
  },
  "Beit Haamudim": {
   "kind": "jazz_club",
@@ -140,7 +168,9 @@ export default {
    "jazz",
    "nightly"
   ],
-  "hood": "Nahalat Binyamin"
+  "hood": "Nahalat Binyamin",
+  "aka": "beit haamudim|beit ha'amudim|בית העמודים",
+  "also": ""
  },
  "Amama Jazz": {
   "kind": "jazz_club",
@@ -148,7 +178,9 @@ export default {
   "vibes": [
    "jazz"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "amama|אמאמא",
+  "also": ""
  },
  "Jazz Kissa": {
   "kind": "jazz_club",
@@ -158,7 +190,9 @@ export default {
    "listening-bar",
    "vinyl"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "jazz kissa|jazzkissa|kissa jazz|קיסה|ג'אז קיסה",
+  "also": ""
  },
  "Gagarin": {
   "kind": "underground_club",
@@ -168,7 +202,9 @@ export default {
    "trance",
    "psytrance"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "gagarin|גגרין|kibbutz galuyot rd 13|salame 46",
+  "also": ""
  },
  "Room 48": {
   "kind": "underground_club",
@@ -178,7 +214,9 @@ export default {
    "house",
    "disco"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "room 48|room48|bootleg|king george st 48|king george 48",
+  "also": ""
  },
  "Art Club": {
   "kind": "underground_club",
@@ -188,7 +226,9 @@ export default {
    "house",
    "trance"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "art club|ארט קלאב|hazerem st 9|hashah 9|haze'rem",
+  "also": ""
  },
  "Haoman 17": {
   "kind": "underground_club",
@@ -198,7 +238,9 @@ export default {
    "trance",
    "big-room"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "haoman 17|haoman17|האומן 17|abarbanel st 88|abarbanel 88|abarbanel st 90",
+  "also": ""
  },
  "Collabo": {
   "kind": "underground_club",
@@ -208,7 +250,9 @@ export default {
    "art",
    "performance"
   ],
-  "hood": "Jaffa"
+  "hood": "Jaffa",
+  "aka": "collabo|קולאבו|derekh ben-zvi 47|derech ben tsvi 47|ben zvi 47|דרך בן צבי 47",
+  "also": ""
  },
  "Audiophil": {
   "kind": "underground_club",
@@ -218,7 +262,9 @@ export default {
    "hi-fi",
    "dj-school"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "audiophil|audio phil|האודיופיל|אודיופיל|hatnufa st 7|התנופה 7",
+  "also": ""
  },
  "Sexy Fish": {
   "kind": "underground_club",
@@ -228,7 +274,9 @@ export default {
    "acid",
    "techno"
   ],
-  "hood": "Nahalat Binyamin"
+  "hood": "Nahalat Binyamin",
+  "aka": "sexy fish",
+  "also": ""
  },
  "Hameretz 2": {
   "kind": "culture_space",
@@ -239,7 +287,9 @@ export default {
    "theatre",
    "parties"
   ],
-  "hood": "Kiryat HaMelacha"
+  "hood": "Kiryat HaMelacha",
+  "aka": "hameretz 2|hameretz2|המרץ 2|המרץ2|shvil hameretz 2|שביל המרץ 2",
+  "also": ""
  },
  "Radio EPGB": {
   "kind": "underground_club",
@@ -249,7 +299,9 @@ export default {
    "electronic",
    "eclectic"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "radio epgb|radio e.p.g.b|shadal 7|shadal st 7",
+  "also": ""
  },
  "Alphabet": {
   "kind": "underground_club",
@@ -258,7 +310,9 @@ export default {
    "house",
    "techno"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "alphabet|ahad ha'am 54|ahad haam st 54",
+  "also": ""
  },
  "Breakfast Club": {
   "kind": "underground_club",
@@ -268,7 +322,9 @@ export default {
    "house",
    "after-hours"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "breakfast club|rothschild 6|rotschild boulevard 6|rothschild blvd 6|rothschild boulevard 6",
+  "also": ""
  },
  "Schalter": {
   "kind": "underground_club",
@@ -277,7 +333,9 @@ export default {
    "techno",
    "house"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "schalter",
+  "also": ""
  },
  "FOMA": {
   "kind": "underground_club",
@@ -287,7 +345,9 @@ export default {
    "digital-art",
    "lounge"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "foma|פומה|hatnufa st 6|התנופה 6",
+  "also": ""
  },
  "Cloud Space": {
   "kind": "underground_club",
@@ -296,7 +356,9 @@ export default {
    "electronic",
    "art"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "cloud space|cloudspace|שוקן 27|shocken 27|shoken 27",
+  "also": ""
  },
  "Jimmy Who": {
   "kind": "mainstream_club",
@@ -305,7 +367,9 @@ export default {
    "mainstream",
    "hip-hop"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "jimmy who|jimmywho|rothschild blvd 24|שדרות רוטשילד 24|rothschild 24",
+  "also": ""
  },
  "GOAT TLV": {
   "kind": "mainstream_club",
@@ -314,7 +378,9 @@ export default {
    "mainstream",
    "hip-hop"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "goat",
+  "also": ""
  },
  "John Doe": {
   "kind": "mainstream_club",
@@ -322,7 +388,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "john doe|rothschild blvd 19",
+  "also": ""
  },
  "Hive": {
   "kind": "mainstream_club",
@@ -332,7 +400,9 @@ export default {
    "house",
    "24+"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "hive|rothschild blvd 33|rothschild 33|menta",
+  "also": ""
  },
  "Rabbit": {
   "kind": "mainstream_club",
@@ -340,7 +410,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "rabbit|rothschild blvd 14",
+  "also": ""
  },
  "Moonchild": {
   "kind": "mainstream_club",
@@ -350,7 +422,9 @@ export default {
    "big-room",
    "international-djs"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "moonchild|moon child|מון צ׳ילד|מון צ'ילד|hangar 23",
+  "also": ""
  },
  "Cappella": {
   "kind": "mainstream_club",
@@ -359,7 +433,9 @@ export default {
    "mainstream",
    "temple"
   ],
-  "hood": "Sarona"
+  "hood": "Sarona",
+  "aka": "cappella|capella|haarba'a st 28",
+  "also": ""
  },
  "ZUZU TLV": {
   "kind": "mainstream_club",
@@ -367,7 +443,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "Montefiore"
+  "hood": "Montefiore",
+  "aka": "zuzu|tversky st 14",
+  "also": ""
  },
  "Poupée": {
   "kind": "mainstream_club",
@@ -376,7 +454,9 @@ export default {
    "mainstream",
    "techno"
   ],
-  "hood": "Yehuda Halevi"
+  "hood": "Yehuda Halevi",
+  "aka": "poupee|poupée|יהודה הלוי 46",
+  "also": ""
  },
  "Panda TLV": {
   "kind": "mainstream_club",
@@ -384,7 +464,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "Nahalat Binyamin"
+  "hood": "Nahalat Binyamin",
+  "aka": "panda|nahalat binyamin st 52",
+  "also": ""
  },
  "Lost & Found": {
   "kind": "mainstream_club",
@@ -393,7 +475,9 @@ export default {
    "mainstream",
    "hip-hop"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "lost & found|lost and found|kibbutz galuyot rd 47|קיבוץ גלויות 47",
+  "also": ""
  },
  "Noor Gallery": {
   "kind": "mainstream_club",
@@ -402,7 +486,9 @@ export default {
    "30+",
    "gallery"
   ],
-  "hood": "Jaffa"
+  "hood": "Jaffa",
+  "aka": "noor|the gallery|pinkhas ben ya'ir st 5",
+  "also": ""
  },
  "Gallery TLV": {
   "kind": "mainstream_club",
@@ -410,7 +496,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "gallery tlv|yegi'a kapayim st 10",
+  "also": ""
  },
  "Beit Panorama": {
   "kind": "mainstream_club",
@@ -418,7 +506,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "beit panorama|panorama|derekh ben-zvi 84",
+  "also": ""
  },
  "Emesh": {
   "kind": "bar_dj",
@@ -427,7 +517,9 @@ export default {
    "mainstream",
    "party-bar"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "emesh|אמש|lilienblum st 30|lilienblum 30",
+  "also": ""
  },
  "4Tres": {
   "kind": "underground_club",
@@ -436,7 +528,9 @@ export default {
    "techno",
    "rave"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "4tres|moshe maor st 3",
+  "also": ""
  },
  "Kuli Alma": {
   "kind": "bar_dj",
@@ -446,7 +540,9 @@ export default {
    "art",
    "live"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "kuli alma|kulialma|כולי עלמא|mikve israel st 10|mikve israel 10",
+  "also": ""
  },
  "Teder": {
   "kind": "bar_dj",
@@ -456,7 +552,9 @@ export default {
    "indie",
    "outdoor"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "teder|teder.fm|התדר|תדר|beit romano|בית רומנו|derech jaffa 9|דרך יפו 9",
+  "also": ""
  },
  "Rafi": {
   "kind": "underground_club",
@@ -466,7 +564,9 @@ export default {
    "techno",
    "club-nights"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "rafi|rafi club|מועדון רפי|קלאב רפי",
+  "also": "teder.fm|התדר"
  },
  "Sputnik": {
   "kind": "bar_dj",
@@ -475,7 +575,9 @@ export default {
    "garden",
    "multi-room"
   ],
-  "hood": "Allenby"
+  "hood": "Allenby",
+  "aka": "sputnik|ספוטניק|allenby 122",
+  "also": ""
  },
  "Pasáž": {
   "kind": "bar_dj",
@@ -485,7 +587,9 @@ export default {
    "indie",
    "late"
   ],
-  "hood": "Allenby"
+  "hood": "Allenby",
+  "aka": "pasaz|pasáž|פסאז|allenby 94",
+  "also": ""
  },
  "Skyriders": {
   "kind": "bar_dj",
@@ -494,7 +598,32 @@ export default {
    "dark-room",
    "house"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "skyriders|sky riders|סקיי ריידרס|raanan 1|רענן 1",
+  "also": ""
+ },
+ "Anan Records": {
+  "kind": "bar_dj",
+  "size": "intimate",
+  "vibes": [
+   "listening-bar",
+   "vinyl",
+   "indie"
+  ],
+  "hood": "Florentin",
+  "aka": "anan records|anan bar|ענן בר|ענן רקורדס|רענן 36|raanan 36|ra'anan st 36|raanan st 36|ענן רחוב רענן 36",
+  "also": ""
+ },
+ "HaGefen": {
+  "kind": "bar_dj",
+  "size": "intimate",
+  "vibes": [
+   "wine",
+   "courtyard"
+  ],
+  "hood": "Jaffa",
+  "aka": "hagefen|hagafen|הגפן חצר יין|חצר היין הגפן|נעם 3|נועם 3|noam st 3",
+  "also": ""
  },
  "Mozambique": {
   "kind": "bar_dj",
@@ -503,7 +632,9 @@ export default {
    "cocktails",
    "moody"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "mozambique",
+  "also": ""
  },
  "Dopo": {
   "kind": "bar_dj",
@@ -512,7 +643,9 @@ export default {
    "house",
    "vinyl"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "dopo",
+  "also": ""
  },
  "Uganda Bar": {
   "kind": "bar_dj",
@@ -522,7 +655,9 @@ export default {
    "vinyl",
    "art"
   ],
-  "hood": "Florentin"
+  "hood": "Florentin",
+  "aka": "uganda|אוגנדה",
+  "also": ""
  },
  "Bar Giora": {
   "kind": "bar_dj",
@@ -531,7 +666,9 @@ export default {
    "neighborhood",
    "live"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "bar giora|bar giyora|בר גיורא",
+  "also": ""
  },
  "Abraxas": {
   "kind": "bar_dj",
@@ -540,7 +677,9 @@ export default {
    "late",
    "loud"
   ],
-  "hood": "Rothschild"
+  "hood": "Rothschild",
+  "aka": "abraxas|lilienblum 40",
+  "also": ""
  },
  "Drama Bar": {
   "kind": "bar_dj",
@@ -548,7 +687,9 @@ export default {
   "vibes": [
    "mainstream"
   ],
-  "hood": "Nahalat Binyamin"
+  "hood": "Nahalat Binyamin",
+  "aka": "drama bar|דרמה בר",
+  "also": ""
  },
  "Shalvata": {
   "kind": "open_air",
@@ -558,7 +699,9 @@ export default {
    "sunset",
    "house"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "shalvata|שלוותה|hangar 28",
+  "also": ""
  },
  "Hilton Bay'z": {
   "kind": "open_air",
@@ -568,7 +711,9 @@ export default {
    "rooftop",
    "sunset"
   ],
-  "hood": "Hilton Beach"
+  "hood": "Hilton Beach",
+  "aka": "bayz|bay'z|hilton beach",
+  "also": ""
  },
  "Tel Aviv Port": {
   "kind": "open_air",
@@ -577,7 +722,9 @@ export default {
    "outdoor",
    "festival"
   ],
-  "hood": "Tel Aviv Port"
+  "hood": "Tel Aviv Port",
+  "aka": "נמל תל אביב|tel aviv port",
+  "also": ""
  },
  "Yarkon Park": {
   "kind": "arena",
@@ -586,7 +733,9 @@ export default {
    "stadium",
    "festival"
   ],
-  "hood": "Yarkon Park"
+  "hood": "Yarkon Park",
+  "aka": "yarkon park|פארק הירקון|ganei yehoshua|גני יהושע|rokach blvd 73",
+  "also": ""
  },
  "Menora Mivtachim Arena": {
   "kind": "arena",
@@ -594,7 +743,9 @@ export default {
   "vibes": [
    "stadium"
   ],
-  "hood": "Yad Eliyahu"
+  "hood": "Yad Eliyahu",
+  "aka": "menora|מנורה|yigal alon 51",
+  "also": ""
  },
  "Heichal HaTarbut": {
   "kind": "arena",
@@ -604,7 +755,9 @@ export default {
    "classical",
    "israeli"
   ],
-  "hood": "Habima"
+  "hood": "Habima",
+  "aka": "היכל התרבות|culture hall|heichal hatarbut|bronfman",
+  "also": ""
  },
  "Expo Tel Aviv": {
   "kind": "arena",
@@ -613,7 +766,9 @@ export default {
    "festival",
    "big-room"
   ],
-  "hood": "North TLV"
+  "hood": "North TLV",
+  "aka": "expo|אקספו|rokach blvd 101|התערוכה 3|hata'arucha st 3|ganey hata'arucha",
+  "also": ""
  },
  "Tel Aviv Opera House": {
   "kind": "arena",
@@ -623,7 +778,9 @@ export default {
    "opera",
    "seated"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "opera house|בית האופרה|tel aviv performing arts center|המשכן לאמנויות הבמה",
+  "also": ""
  },
  "Tmuna Theater": {
   "kind": "culture_space",
@@ -633,7 +790,9 @@ export default {
    "theatre",
    "live"
   ],
-  "hood": "Jaffa"
+  "hood": "Jaffa",
+  "aka": "tmuna|תמונע",
+  "also": ""
  },
  "Tzavta": {
   "kind": "culture_space",
@@ -643,7 +802,9 @@ export default {
    "theatre",
    "seated"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "tzavta|צוותא",
+  "also": ""
  },
  "Beit Radical": {
   "kind": "culture_space",
@@ -653,7 +814,9 @@ export default {
    "cinema",
    "community"
   ],
-  "hood": "Herzl Hill"
+  "hood": "Herzl Hill",
+  "aka": "beit radical|radical idea house|בית רדיקל",
+  "also": ""
  },
  "Radical – HaMartef": {
   "kind": "live_bar",
@@ -663,7 +826,9 @@ export default {
    "record-club",
    "experimental"
   ],
-  "hood": "Herzl Hill"
+  "hood": "Herzl Hill",
+  "aka": "hamartef|המרתף|radical basement|radical – hamartef|radical - hamartef",
+  "also": ""
  },
  "Felicja": {
   "kind": "culture_space",
@@ -673,7 +838,9 @@ export default {
    "experimental",
    "live"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "felicja|פליציה",
+  "also": ""
  },
  "Hateiva": {
   "kind": "culture_space",
@@ -683,7 +850,9 @@ export default {
    "experimental",
    "live"
   ],
-  "hood": "Jaffa"
+  "hood": "Jaffa",
+  "aka": "hateiva|התיבה|שדרות ירושלים 19",
+  "also": ""
  },
  "Yung Yidish": {
   "kind": "culture_space",
@@ -693,7 +862,9 @@ export default {
    "cabaret",
    "live"
   ],
-  "hood": "Central Bus Station"
+  "hood": "Central Bus Station",
+  "aka": "yung yidish|yung yiddish|יונג יידיש",
+  "also": ""
  },
  "CCA Tel Aviv": {
   "kind": "culture_space",
@@ -703,7 +874,9 @@ export default {
    "performance",
    "sound-art"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "cca tel aviv|cca:|center for contemporary art|המרכז לאמנות עכשווית",
+  "also": ""
  },
  "Inbal Dance Theater": {
   "kind": "culture_space",
@@ -712,7 +885,9 @@ export default {
    "dance",
    "live"
   ],
-  "hood": "Neve Tzedek"
+  "hood": "Neve Tzedek",
+  "aka": "inbal dance|מחול ענבל",
+  "also": ""
  },
  "Bascula": {
   "kind": "culture_space",
@@ -722,7 +897,9 @@ export default {
    "queer",
    "performance"
   ],
-  "hood": "South TLV"
+  "hood": "South TLV",
+  "aka": "bascula|בסקולה",
+  "also": ""
  },
  "Habima Theatre": {
   "kind": "culture_space",
@@ -731,7 +908,9 @@ export default {
    "theatre",
    "seated"
   ],
-  "hood": "Habima"
+  "hood": "Habima",
+  "aka": "habima|הבימה",
+  "also": ""
  },
  "Cameri Theatre": {
   "kind": "theatre_hall",
@@ -740,7 +919,9 @@ export default {
    "theatre",
    "seated"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "cameri|הקאמרי",
+  "also": ""
  },
  "Tel Aviv Cinematheque": {
   "kind": "cinema",
@@ -749,7 +930,9 @@ export default {
    "cinema",
    "arthouse"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "cinematheque|סינמטק",
+  "also": ""
  },
  "Suzanne Dellal": {
   "kind": "theatre_hall",
@@ -758,7 +941,9 @@ export default {
    "dance",
    "seated"
   ],
-  "hood": "Neve Tzedek"
+  "hood": "Neve Tzedek",
+  "aka": "suzanne dellal|סוזן דלל|סוזאן דלל",
+  "also": ""
  },
  "Beit Zioni America": {
   "kind": "theatre_hall",
@@ -767,7 +952,9 @@ export default {
    "seated",
    "israeli"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "beit zioni america|בית ציוני אמריקה",
+  "also": ""
  },
  "Beit HaHayal": {
   "kind": "theatre_hall",
@@ -776,7 +963,9 @@ export default {
    "seated",
    "israeli"
   ],
-  "hood": "North"
+  "hood": "North",
+  "aka": "beit hahayal|בית החייל",
+  "also": ""
  },
  "Smolarz Auditorium": {
   "kind": "theatre_hall",
@@ -785,7 +974,9 @@ export default {
    "seated",
    "classical"
   ],
-  "hood": "Ramat Aviv"
+  "hood": "Ramat Aviv",
+  "aka": "smolarz|סמולרש",
+  "also": ""
  },
  "Eretz Israel Museum": {
   "kind": "museum",
@@ -794,7 +985,9 @@ export default {
    "talks",
    "art"
   ],
-  "hood": "Ramat Aviv"
+  "hood": "Ramat Aviv",
+  "aka": "eretz israel museum|muza|מוזיאון ארץ ישראל|מוזיאון ארץ־ישראל",
+  "also": ""
  },
  "Tel Aviv Museum of Art": {
   "kind": "museum",
@@ -803,7 +996,9 @@ export default {
    "art",
    "classical"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "tel aviv museum of art|מוזיאון תל אביב לאומנות|מוזיאון תל אביב לאמנות",
+  "also": ""
  },
  "Nahum Gutman Museum": {
   "kind": "museum",
@@ -812,7 +1007,9 @@ export default {
    "art",
    "talks"
   ],
-  "hood": "Neve Tzedek"
+  "hood": "Neve Tzedek",
+  "aka": "gutman museum|מוזיאון נחום גוטמן",
+  "also": ""
  },
  "Liebling Haus": {
   "kind": "museum",
@@ -822,7 +1019,9 @@ export default {
    "talks",
    "cinema"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "liebling haus|בית ליבלינג",
+  "also": ""
  },
  "Beit Tami": {
   "kind": "community",
@@ -830,7 +1029,9 @@ export default {
   "vibes": [
    "community"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "בית תמי|beit tami",
+  "also": ""
  },
  "Tel Aviv LGBTQ Center": {
   "kind": "community",
@@ -839,7 +1040,9 @@ export default {
    "community",
    "queer"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "lgbtq center|lgbt center|המרכז הגאה",
+  "also": ""
  },
  "Matmon": {
   "kind": "culture_space",
@@ -849,7 +1052,9 @@ export default {
    "cinema",
    "community"
   ],
-  "hood": "Tel Aviv"
+  "hood": "Tel Aviv",
+  "aka": "matmon|מטמון",
+  "also": ""
  },
  "Comedy Bar": {
   "kind": "comedy_club",
@@ -857,7 +1062,9 @@ export default {
   "vibes": [
    "stand-up"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "comedy bar|קומדי בר",
+  "also": ""
  },
  "Stand Up Factory": {
   "kind": "comedy_club",
@@ -865,6 +1072,8 @@ export default {
   "vibes": [
    "stand-up"
   ],
-  "hood": "City Center"
+  "hood": "City Center",
+  "aka": "stand up factory|סטנד אפ פקטורי",
+  "also": ""
  }
 };

@@ -12,14 +12,13 @@ export const VenueList = ({ venues }) => <datalist id="venues">{venues.map(v => 
 
 /** Ask for a place to be listed, or put a single night on your own wall. */
 export default function Missing({ prefill }) {
-  const { addCustom, ask, prefs, setPrefs, setVenue, now, t } = useApp();
+  const { addCustom, ask, findVenue: find, prefs, setPrefs, setVenue, now, t } = useApp();
   const venues = useVenues();
   const blank = { title: "", venue: "", date: now, start: "21:00", link: "" };
   const [f, setF] = useState({ ...blank, ...prefill });
   const [tab, setTab] = useState(prefill?.tab || "place");
   const [err, setErr] = useState(null), [busy, setBusy] = useState(false);
   const set = k => e => { setErr(null); setF({ ...f, [k]: e.target.value }); };
-  const find = name => venues.find(v => nameKey(v) === nameKey(name));
   const asking = f.title.trim() || nameFromLink(cleanLink(f.link));
   const listed = tab === "place" && nameKey(asking) ? find(asking) : null;
 

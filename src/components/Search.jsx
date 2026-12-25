@@ -31,7 +31,7 @@ export default function Search({ onClose }) {
     return () => removeEventListener("keydown", k);
   }, [onClose]);
   const index = useMemo(() => events.filter(e => nightOf(e) >= now).map(e => [e,
-    [e.title, e.venue, e.hood, e.artist?.name, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he"), e.description]
+    [e.title, e.venue, e.aka, e.also, e.hood, e.artist?.name, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he"), e.description]
       .join(" ").toLowerCase()]), [events, now]);
   const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const hits = terms.length ? index.filter(([, s]) => terms.every(w => s.includes(w))).map(x => x[0]) : [];

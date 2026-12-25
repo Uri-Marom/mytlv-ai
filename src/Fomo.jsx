@@ -75,6 +75,13 @@ export default function Fomo() {
   // ── Taste ──────────────────────────────────────────────────────────────────
   const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
   const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden]); // eslint-disable-line
+  // Any name a venue goes by → its name here, for venues with something listed.
+  const findVenue = useMemo(() => {
+    const m = new Map();
+    for (const e of events) if (e.venue && !e.mine && nightOf(e) >= now)
+      for (const n of [e.venue, ...(e.aka || "").split("|")]) if (!m.has(nameKey(n))) m.set(nameKey(n), e.venue);
+    return n => (nameKey(n) && m.get(nameKey(n))) || null;
+  }, [events, now]);
   const nights = useMemo(() => byNight(events), [events]);
   const scores = useMemo(() => {
     const runs = {};
@@ -183,7 +190,7 @@ export default function Fomo() {
     goDay(now);
   }, [kind, arg]);     // eslint-disable-line
 
-  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom, addMissing, ask,
+  const ctx = { events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, forget, addCustom, removeCustom, addMissing, ask, findVenue,
                 toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;

@@ -52,6 +52,9 @@ ADDRESS = {
     "Enav Cultural Center": "=מרכז ענב לתרבות",
     "Beit Hamecholot, Jaffa Port": "=Jaffa Port",
     "John Doe": "רוטשילד 19",
+    "Skyriders": "רענן 1",
+    "Anan Records": "רענן 36",
+    "HaGefen": (32.0518, 34.7575),                # Noam 3, by Cuckoo's Nest
     "4Tres": "משה מאור 3",
     "Hilton Bay'z": (32.09013, 34.76982),
 }

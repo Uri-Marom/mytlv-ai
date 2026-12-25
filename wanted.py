@@ -8,6 +8,7 @@ Places people asked for in the app ("Add something missing").
     python3 wanted.py --link                   # your private page in the app
     python3 wanted.py --close 12 added         # a source now covers it
     python3 wanted.py --close 13 no "Instagram only"
+    python3 wanted.py --close 14 yes "no calendar; nights by hand"
 """
 import argparse
 import os
@@ -42,14 +43,14 @@ def close(conn, id_, status, note):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--all", action="store_true")
-    p.add_argument("--close", nargs="+", metavar=("ID", "added|no"))
+    p.add_argument("--close", nargs="+", metavar=("ID", "added|yes|no"))
     p.add_argument("--link", action="store_true", help="print your private page's address")
     a = p.parse_args()
     if a.link:
         sys.exit(print(f"https://tlv-events.vercel.app/#/requests/{os.environ['REQUESTS_KEY']}"))
     if a.close:
-        if len(a.close) not in (2, 3) or not a.close[0].isdigit() or a.close[1] not in ("added", "no"):
-            p.error("--close ID added|no [note]")
+        if len(a.close) not in (2, 3) or not a.close[0].isdigit() or a.close[1] not in ("added", "yes", "no"):
+            p.error("--close ID added|yes|no [note]")
         with_db(close, int(a.close[0]), a.close[1], a.close[2] if len(a.close) > 2 else None)
     else:
         with_db(show, a.all)

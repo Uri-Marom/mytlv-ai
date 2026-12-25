@@ -948,6 +948,26 @@ def _scrape_ozen(cfg) -> list[VenueEvent]:
 
 # ── Teder.fm scraper (static HTML) ────────────────────────────────────────────
 
+def _teder_when(lines):
+    """The page header reads: date / time / room ("24.12.26", "22:00", "רפי").
+    Anything before it is the radio player, whose clock says 00:00."""
+    from venues import canonical_venue
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})", line)
+        if not m:
+            continue
+        try:
+            d = date(int(m[3]) % 100 + 2000, int(m[2]), int(m[1]))
+        except ValueError:
+            continue
+        rest = lines[i + 1:i + 3]
+        start = rest[0] if rest and re.fullmatch(r"\d{1,2}:\d{2}", rest[0]) else None
+        room = rest[1] if start and len(rest) > 1 else rest[0] if rest else ""
+        v = canonical_venue(room, f"מועדון {room}") if len(room) < 40 else None
+        return d, start, v["name"] if v else None
+    return None, None, None
+
+
 def _scrape_teder(cfg) -> list[VenueEvent]:
     import requests
     from bs4 import BeautifulSoup
@@ -986,22 +1006,8 @@ def _scrape_teder(cfg) -> list[VenueEvent]:
         title = re.sub(r"^\d+\.\d+\s*[•·]\s*!?", "", title).strip()  # strip "12.6 • "
         if not title: continue
 
-        # Date: "DD.MM.YY" or "DD.MM.YYYY" in text lines
-        ev_date, start_time, description = None, None, ""
-        for line in lines:
-            if not ev_date:
-                m = re.search(r"(\d{1,2})\.(\d{2})\.(\d{2,4})", line)
-                if m:
-                    day, mon = int(m.group(1)), int(m.group(2))
-                    yr_raw = m.group(3)
-                    yr = int(yr_raw) if len(yr_raw) == 4 else 2000 + int(yr_raw)
-                    try: ev_date = date(yr, mon, day)
-                    except ValueError: pass
-            if not start_time:
-                m = re.search(r"^(\d{1,2}:\d{2})$", line)
-                if m: start_time = m.group(1)
-            if len(line) > 80 and not description:
-                description = line[:400]
+        ev_date, start_time, venue = _teder_when(lines)
+        description = next((l[:400] for l in lines if len(l) > 80), "")
 
         if not ev_date or ev_date < today: continue
 
@@ -1010,7 +1016,7 @@ def _scrape_teder(cfg) -> list[VenueEvent]:
             source="venue_teder",
             source_id=source_id,
             title=title,
-            venue_name=cfg["label"],
+            venue_name=venue or cfg["label"],
             neighborhood=cfg["neighborhood"],
             category="music",
             subcategory="live",
