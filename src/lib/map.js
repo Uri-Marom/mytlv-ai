@@ -9,12 +9,27 @@ const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 function pinEl(p) {
   const b = document.createElement("button");
   b.type = "button";
+  b.dataset.id = p.id;
   b.className = `pin s-${p.style}${p.pick ? " pick" : ""}${p.active ? " active" : ""}`;
   b.textContent = p.n > 1 ? p.n : "";
   b.setAttribute("aria-label", p.label);
-  b.title = p.label;
+  const name = document.createElement("span");       // shown on the chosen pin, and on all when zoomed in
+  name.className = "pinname"; name.dir = "auto"; name.textContent = p.name;
+  b.append(name);
   return b;
 }
+/** The pin whose centre is closest to the finger. Phone browsers snap a tap to a
+ *  nearby element, which picks the wrong one when pins are close together. */
+function tapped(el, e, own) {
+  if (!e?.detail || !e.clientX) return own;                    // keyboard
+  let best = own, min = Infinity;
+  for (const b of el.querySelectorAll(".pin")) {
+    const r = b.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+    if (d < min) { min = d; best = b.dataset.id; }
+  }
+  return best;
+}
+const NAMES_FROM = 16;
 const rank = p => (p.active ? 1000 : p.pick ? 500 : 0);
 
 let loading;
@@ -50,12 +65,14 @@ async function google(el, { lang, onTap, onReject }) {
     }
     onRemove() { this.node.remove(); }
   }
+  const names = () => el.classList.toggle("names", map.getZoom() >= NAMES_FROM);
+  map.addListener("zoom_changed", names);
   let pins = [], me;
   return {
     kind: "google",
-    pins(list) { pins.forEach(p => p.setMap(null)); pins = list.map(p => new Html(p.at, pinEl(p), rank(p), () => onTap(p.id))); },
+    pins(list) { pins.forEach(p => p.setMap(null)); pins = list.map(p => new Html(p.at, pinEl(p), rank(p), e => onTap(tapped(el, e, p.id)))); },
     me(p) { me?.setMap(null); me = p && new Html(p, Object.assign(document.createElement("i"), { className: "mepin" }), 2000); },
-    fit(points) { const b = new g.LatLngBounds(); points.forEach(p => b.extend({ lat: p[0], lng: p[1] })); map.fitBounds(b, 40); },
+    fit(points) { const b = new g.LatLngBounds(); points.forEach(p => b.extend({ lat: p[0], lng: p[1] })); map.fitBounds(b, { top: 72, right: 40, bottom: 56, left: 40 }); },
     pan(p) { map.panTo({ lat: p[0], lng: p[1] }); },
     destroy() { pins.forEach(p => p.setMap(null)); me?.setMap(null); el.replaceChildren(); },
   };
@@ -71,6 +88,7 @@ async function leaflet(el, { onTap }) {
   }).addTo(map);
   const watch = new ResizeObserver(() => map.invalidateSize());
   watch.observe(el);
+  map.on("zoomend", () => el.classList.toggle("names", map.getZoom() >= NAMES_FROM));
   const layer = L.layerGroup().addTo(map);
   const html = (node, at, z) => L.marker(at, { icon: L.divIcon({ html: node, className: "pinbox", iconSize: [0, 0] }), keyboard: false, zIndexOffset: z });
   let me;
@@ -78,10 +96,10 @@ async function leaflet(el, { onTap }) {
     kind: "leaflet",
     pins(list) {
       layer.clearLayers();
-      for (const p of list) html(pinEl(p), p.at, rank(p)).on("click", () => onTap(p.id)).addTo(layer);
+      for (const p of list) html(pinEl(p), p.at, rank(p)).on("click", e => onTap(tapped(el, e.originalEvent, p.id))).addTo(layer);
     },
     me(p) { me?.remove(); me = p && html(Object.assign(document.createElement("i"), { className: "mepin" }), p, 2000).addTo(map); },
-    fit(points) { map.fitBounds(points, { padding: [36, 36], maxZoom: 16 }); },
+    fit(points) { map.fitBounds(points, { paddingTopLeft: [40, 72], paddingBottomRight: [40, 56], maxZoom: 16 }); },
     pan(p) { map.panTo(p); },
     destroy() { watch.disconnect(); map.remove(); },
   };
