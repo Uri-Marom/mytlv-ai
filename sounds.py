@@ -39,6 +39,8 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS sounds (
     at    DATE NOT NULL DEFAULT CURRENT_DATE)"""
 RECHECK = 14                          # days before a miss is tried again
 
+MIXED = {"tickchak"}                  # their pages also show other acts' videos: the title must name this one
+
 # Sources whose show pages carry videos (surveyed 25 Dec 2026; the others had none).
 CLIP_SOURCES = {"tickchak", "venue_habima", "venue_cameri", "venue_lessin", "venue_shablul", "suzanne_dellal", "venue_hameretz2", "venue_gesher",
                 "venue_tmuna", "venue_inbal", "venue_icm", "venue_haezor", "venue_opera", "cinematheque", "venue_gagarin",
@@ -374,7 +376,7 @@ OEMBED = {"yt": ("https://www.youtube.com/watch?v={}", "https://www.youtube.com/
           "spotify": ("https://open.spotify.com/{}", "https://open.spotify.com/oembed")}
 
 
-def check_clip(ids, title=None):
+def check_clip(ids, title=None, strict=False):
     """The first one that exists and may be embedded, with its real title."""
     for site, vid in ids[:5]:
         if site in ("bunny", "mp4"):
@@ -385,7 +387,7 @@ def check_clip(ids, title=None):
             j = r.json() if r.ok else None
         except (requests.RequestException, ValueError):
             continue
-        if not j or (site in ("tiktok", "spotify") and not about(title, f"{j.get('title')} {j.get('author_name')}")):
+        if not j or ((strict or site in ("tiktok", "spotify")) and not about(title, f"{j.get('title')} {j.get('author_name')}")):
             continue
         return dict(kind="clip", site=site, id=vid.split("/")[-1] if site == "tiktok" else vid, track=(j.get("title") or "")[:120], url=page)
     return None
@@ -433,8 +435,9 @@ def find_sounds(events, known, budget=240):
 
     pages = [e for e in todo if e["source"] in CLIP_SOURCES and (e["link"] or "").startswith("http")]
     clips = page_clips(pages, deadline)
+    mixed = {e["title"] for e in pages if e["source"] in MIXED}
     with ThreadPoolExecutor(6) as ex:
-        clip = dict(zip(clips, ex.map(check_clip, clips.values(), clips)))
+        clip = dict(zip(clips, ex.map(check_clip, clips.values(), clips, [t in mixed for t in clips])))
     plays = {play_key(e["title"]): clip[e["title"]] for e in pages if e["style"] == "stage" and clip.get(e["title"])}
     films = {}
     for e in todo:
