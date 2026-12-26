@@ -149,6 +149,7 @@ export default function Mine() {
         <section className="panel"><h2>{t.invite}</h2><p>{t.inviteSub}</p><button className="btn ghost" onClick={invite}><Icon n="share" />{t.inviteGo}</button></section>
         <Freshness />
       </div>
+      <p className="fine"><bdi>FOMO {__VERSION__}</bdi></p>
     </main>
   );
 }

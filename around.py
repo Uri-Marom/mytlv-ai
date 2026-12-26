@@ -55,6 +55,27 @@ VIBES = {"מוזיקה ודיג׳יי": "music", "מוזיקה חיה": "live", 
 DAYS = "ראשון שני שלישי רביעי חמישי שישי שבת".split()
 
 
+def book_link(md):
+    """The place's own booking page, as its listing gives it."""
+    m = re.search(r"https?://(?:www\.)?(?:ontopo\.co(?:m|\.il)|tabitisrael\.co\.il/(?!gift))/?[^\s)\"'<>]+", md)
+    return re.sub(r"^http:", "https:", re.sub(r"\?(?:source|utm_source)=[^&]*$", "", m[0])) if m else None
+
+
+def tabit(ps, hand):
+    """Tabit takes the date, time and party size in the link, given the restaurant's id (tabitisrael.co.il/llms.txt)."""
+    ids, links = ({k: v for n, v in (hand.get(x) or {}).items() for k in name_keys(n)} for x in ("tabit", "book"))
+    for p in ps:
+        ks = name_keys(p["name"])
+        p["book"] = next((links[k] for k in ks if k in links), p.get("book"))
+        m = re.search(r"tabitisrael.*[?&]orgId=([0-9a-f]{24})", p["book"] or "")
+        if i := (m and m[1]) or ((not p["book"] or "tabitisrael" in p["book"]) and next((ids[k] for k in ks if k in ids), None)):
+            p["tabit"] = i
+            p.pop("book")
+        elif not p["book"]:
+            p.pop("book")
+    return ps
+
+
 def detail(md):
     """What a place's own page says: address, kind, price, hours."""
     first = lambda rx, s=md: (re.search(rx, s, re.M) or [None, None])[1]
@@ -73,6 +94,7 @@ def detail(md):
             "rating": float(rating[1] or rating[2]) if rating else None, "reviews": int((n[1] or n[2]).replace(",", "")) if n else 0,
             "price": len(price[0]) if price else None, "hours": hours, "ig": first(r"\((https://www\.instagram\.com/[^)]+)\)"),
             "addr": first(r"\nכתובת\n\n([^\n]+)") or first(r"^📍 ([^\n⭐]+\d[^\n⭐]*)$") or first(r"איך מגיעים \*\*([^*]+)\*\*"),
+            "book": book_link(md),
             "chef": first(r"## בקצרה[\s\S]*?\nשף\n\n([^\n]+)"), "kitchen": first(r"## בקצרה[\s\S]*?\nמטבח\n\n([^\n]+)"),
             "per": int(x) if (x := first(r"מ?כ?-?(\d{2,4}) ₪ לאדם")) else None}
 
@@ -84,7 +106,7 @@ def kind_of(what):
 def tidy(d, name, what, tags, **more):
     blob = f"{what} {d['kitchen'] or ''} {d['about']} {' '.join(tags)}"
     return {k: v for k, v in {"name": name, "kind": kind_of(what), "what": what, "cuisine": next((c for c, rx in CUISINE if re.search(rx, blob)), None), "vibe": sorted({VIBES[t] for t in tags if t in VIBES}),
-            **{k: d[k] for k in ("at", "addr", "rating", "reviews", "price", "hours", "ig", "chef", "per")}, **more}.items() if v not in (None, "", [], {})}
+            **{k: d[k] for k in ("at", "addr", "rating", "reviews", "price", "hours", "ig", "chef", "per", "book")}, **more}.items() if v not in (None, "", [], {})}
 
 
 def places():
@@ -297,6 +319,7 @@ def collect(with_db=None):
     if len(ps) < 60:
         failed.add("place")
     else:
+        tabit(ps, hand)
         for g in link_groups(ps, hand["groups"]):
             rows.append(("group", "g-" + g["id"], g))
         rows += [("place", p["id"], p) for p in ps]

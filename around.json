@@ -1,9 +1,11 @@
 {
-  "book": {},
+  "book": {"גוצ'ה דיזינגוף": "https://ontopo.com/he/il/page/66387665", "אנור": "https://ontopo.com/he/il/page/35728220", "דריה": "https://ontopo.com/he/il/page/58509938", "פסטל": "https://ontopo.com/he/il/page/85898832", "בית תאילנדי": "https://ontopo.com/he/il/page/63465729", "קלארו": "https://ontopo.co.il/clarotlv", "מלגו ומלבר": "https://ontopo.co.il/milgomilbar", "או.סי.די": "https://ontopo.co.il/ocd", "הדסון": "https://ontopo.com/he/il/page/92184508"},
+ "check": {"OKU": "https://tabitisrael.co.il/site/oku"},
+ "tabit": {"קפה בכרם": "65bf5d046b9e417bf866cb3f", "אלאלי": "670bba82bee77f78b203a63c", "אלנה": "5d396868f8384373d63458b8", "בר 51": "5c77adcd17187875bc13f2cf", "דוק": "60ab7a96e463ba173196d5ce", "ג'ורג' וג'ון": "5ae8143a44be5d1200a15359", "הוטל מונטיפיורי": "5a6d9ad952ddc02400a507a1", "משייה": "59f6e8a0dd87c02200c8488c", "אופא": "62692211f0e80682598dc05b", "טוטו": "612c94440d569b1367ca96a9", "היבה": "613f0d252587d979ae0aa702", "כריסטוף": "63a30ce5cb542d6abbec680f"},
   "sites": {
     "ARC": "https://www.limited-edition.co.il/hotels/the-jaffa-hotel/arc-restaurant"
   },
-  "_": "Kept by hand, each with where it was read. groups: who is behind what (names as HappyTLV spells them, or a new name). nights: one-off (date), weekly (days 0=Sunday, until) food nights. moves: goodbyes and what is coming; openings arrive by themselves. shows: exhibitions whose site gives no dates.",
+  "_": "Kept by hand, each with where it was read. groups: who is behind what (names as HappyTLV spells them, or a new name). nights: one-off (date), weekly (days 0=Sunday, until) food nights. moves: goodbyes and what is coming; openings arrive by themselves. shows: exhibitions whose site gives no dates. 'tabit': name → Tabit id, taken from the restaurant's own site. 'check': an opening with a Tabit page, not known to take bookings yet.",
   "groups": [
     {"id": "bellboy", "he": "קבוצת בל בוי", "en": "Bellboy group", "who": "אריאל לייזגולד", "places": ["בל בוי Bellboy", "223", "פנטסטיק (Fantastic)", "פליקס"], "src": "https://bellboygroup.com/barservices/"},
     {"id": "shani", "he": "אייל שני ושחר סגל", "en": "Eyal Shani & Shahar Segal", "places": ["הסלון של אייל שני", "רומנו", "גילה וננסי"], "src": "https://tlvonline.co.il/%D7%A4%D7%A0%D7%90%D7%99/%D7%92%D7%99%D7%9C%D7%94-%D7%95%D7%A0%D7%A0%D7%A1%D7%99-%D7%90%D7%99%D7%99%D7%9C-%D7%A9%D7%A0%D7%99-%D7%A0%D7%A1%D7%92%D7%A8%D7%AA"},

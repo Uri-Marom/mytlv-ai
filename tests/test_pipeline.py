@@ -125,4 +125,10 @@ assert _cl.bravo_sessions('<a data-seance-id="1" data-city="ירושלים" data
 assert _cl._music("ים רביב", "גיטרה ופסנתר")[0] == "live" and _cl._music("אוריין לבנת טריו", "ג'אז")[0] == "jazz" and _cl._music("שלישיית עתר", "ג'אז וברהמס")[0] == "classical"
 import scraper_indie as _in
 assert _in.TLV_HALLS.search('מוזיאון ת"א - אולם רקנאטי') and not _in.TLV_HALLS.search("אודיטוריום - היכל התרבות ראשון לציון") and not _in.TLV_HALLS.search("אולם רפפורט")
+import around as _ar, booking as _bk
+assert _ar.book_link("[x](http://ontopo.co.il/45578355?source=happyTLV) [y](https://tabitisrael.co.il/a)") == "https://ontopo.co.il/45578355"
+_p = _ar.tabit([{"name": "א", "book": "https://tabitisrael.co.il/x/create-reservation?step=search&orgId=" + "a" * 24}, {"name": "ב"}, {"name": "ג", "book": "https://ontopo.co.il/g"}, {"name": "ד"}], {"tabit": {"ב": "b" * 24, "ג": "c" * 24}, "book": {}})
+assert [(x.get("tabit", "")[:1], bool(x.get("book"))) for x in _p] == [("a", False), ("b", False), ("", True), ("", False)]
+_m = _bk.attach([{"type": "opening", "place": "OKU"}, {"type": "opening", "place": "ZZ"}], {}, {"check": {"OKU": "https://tabitisrael.co.il/site/oku"}})
+assert _m[0].get("check") and not _m[0].get("book") and not _m[1].get("check")
 print("pipeline tests pass")

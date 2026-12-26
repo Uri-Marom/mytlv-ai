@@ -288,3 +288,14 @@ test("wanted: needs tickets, sold out, back again, a date added, done", () => {
   const F = E.map(e => ({ ...e, tags: [] })), q = watchSoldOut(F, p, T0); assert.equal(q.back[2], T0);
   r = bk(F.slice(0, 2), q); assert.deepEqual(r.news.map(x => [x.ev.id, x.why[0]]), [[2, "back"]]);
 });
+
+import { tabitLink, tableNights, tableTimes, toUtc } from "../src/lib/table.js";
+test("a table on Tabit: UTC with the season's offset, after midnight counted by the evening before", () => {
+  // The three examples in Tabit's own guide.
+  assert.equal(toUtc("2026-11-05", "20:00"), "2026-11-05T18:00:00Z"); assert.equal(toUtc("2026-11-27", "00:30"), "2026-11-26T22:30:00Z"); assert.equal(toUtc("2026-11-06", "01:00"), "2026-11-05T23:00:00Z");
+  assert.equal(toUtc("2027-07-01", "20:00"), "2027-07-01T17:00:00Z");
+  const p = { hours: { 0: ["18:00", "01:00"], 1: ["12:00", "23:00"] } }, at = new Date("2026-12-27T17:10:00Z");       // Sunday 19:10
+  assert.deepEqual(tableTimes(p, "2026-12-27", at), ["19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "00:00"]);
+  assert.deepEqual(tableNights(p, at, 8), ["2026-12-27", "2026-12-28", "2027-01-03"]); assert.equal(tableTimes(p, "2026-12-28", at)[0], "12:00");
+  assert.match(tabitLink("a".repeat(24), "2027-01-03", "20:30", 4), /orgId=a{24}&timestamp=2027-01-03T18:30:00Z&seats_count=4&createReservation=true$/);
+});

@@ -45,4 +45,5 @@ function devApi() {
   };
 }
 
-export default defineConfig({ plugins: [react(), devApi()] });
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+export default defineConfig({ define: { __VERSION__: JSON.stringify(version.replace(/\.0$/, "")) }, plugins: [react(), devApi()] });

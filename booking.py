@@ -102,9 +102,13 @@ def attach(moves, pages, hand):
             m["walkin"] = True
             continue
         k = key(name)
+        check = {key(n): u for n, u in (hand.get("check") or {}).items()}.get(k)
         link = book.get(k) or ours.get(k) or (sites.get(k) and site_link(sites[k]))
         if link:
-            m["book"] = link
+            # A Tabit page may exist before bookings open, and we cannot tell: let people look.
+            m["check" if "tabitisrael" in link else "book"] = link
+        elif check:
+            m["check"] = check
     return moves
 
 
@@ -136,5 +140,5 @@ def run(with_db, moves, hand):
     except Exception as e:
         log.warning(f"booking: {e}")
     attach(moves, pages, hand)
-    log.info("booking: " + ", ".join(f"{m['name']}{' ✓' if m.get('book') else ' (walk in)' if m.get('walkin') else ''}" for m in moves if m.get("name")))
+    log.info("booking: " + ", ".join(f"{m['name']}{' ✓' if m.get('book') else ' (Tabit page)' if m.get('check') else ' (walk in)' if m.get('walkin') else ''}" for m in moves if m.get("name")))
     return moves

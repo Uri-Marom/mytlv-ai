@@ -88,7 +88,7 @@ export default function Eat({ data, day, go }) {
               <small>{m.type === "closing" ? `${m.exact ? t.lastDay : t.endOf} ${fmt(m.date, lang, D)}` : m.type === "opening" ? fmt(m.date, lang, { day: "numeric", month: "short" }) : ""}{m.via && ` · ${t.via(m.via)}`}</small></span></a>
             {m.type === "closing" || m.walkin ? null
               : m.book ? <a className="btn bookit" href={m.book} target="_blank" rel="noopener noreferrer">{t.bookT}</a>
-              : <button className="btn ghost bell" aria-pressed={waiting(m)} onClick={() => ring(m)}><Icon n="bell" size={18} fill={waiting(m)} />{waiting(m) ? t.letMeOn : t.letMe}</button>}
+              : <span className="asks">{m.check && <a className="btn ghost" href={m.check} target="_blank" rel="noopener noreferrer">{t.checkT}</a>}<button className="btn ghost bell" aria-pressed={waiting(m)} onClick={() => ring(m)}><Icon n="bell" size={18} fill={waiting(m)} />{waiting(m) ? t.letMeOn : t.letMe}</button></span>}
           </li>))}</ul>
         {!allMoves && moves.length > few.length && <button className="quietbtn" onClick={() => setAllMoves(true)}>{t.moreC}</button>}</section>}
 

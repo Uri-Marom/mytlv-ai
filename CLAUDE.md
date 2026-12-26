@@ -1,5 +1,7 @@
 # FOMO — Claude Code Project Guide
 
+Version 0.1 (26 Dec 2026, tag `v0.1`): the owner uses it and sends feedback. The number in `package.json` shows at the bottom of Mine.
+
 ## Project overview
 
 FOMO shows everything on in a city, narrowed to what the user would actually go
@@ -202,7 +204,11 @@ Style `classical`, in Music. A pop singer in the Philharmonic's hall stays `conc
 An opening shows "Book a table" once a booking page is found, else "Let me know" (`prefs.wait`, on the device only); a yellow bar in Days says when.
 - Ontopo's own sitemap is NOT kept up (ARC was missing) and its search is under /api/, which robots.txt forbids. We read its magazine's feed for
   links to restaurant pages (table `booking`), and the place's own site if listed in `around.json` "sites"; hand-found links go in "book".
-- A page counts only if it says "הזמינו שולחן ב". Tabit refuses automated reading: a place only on Tabit is found only through its own site.
+- A page counts only if it says "הזמינו שולחן ב". Tabit blocks automated browsers, so we cannot tell when a place there opens bookings:
+  its page goes in `around.json` "check" by hand and shows as "Check on Tabit". Do not work around the block.
+- Booking from a place's page: `book` (its Ontopo page, from HappyTLV or `around.json` "book") is a plain link. `tabit` (id, `around.json` "tabit",
+  taken from the restaurant's own site) gives a form: `lib/table.js` builds the link as tabitisrael.co.il/llms.txt describes. Opening that link
+  holds a real table for a few minutes: tests may read it, never open it. Check whose page an Ontopo link is; chains link to several branches.
 - Counter food (`NO_TABLES`) gets no button. Openings without bookings are kept 200 days, though the news page drops them sooner.
 
 ## Around town (around.py)
