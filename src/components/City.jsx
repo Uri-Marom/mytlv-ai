@@ -33,9 +33,12 @@ function Food({ data, focus }) {
   const { places, groups } = data, food = prefs.food || { yes: [], no: [] };
   const c = useMemo(() => clock(), [now, data]);     // eslint-disable-line
   const by = useMemo(() => new Map(places.map(p => [nameKey(p.name.replace(/\(.*\)/, "")), p])), [places]);
-  const ranks = useMemo(() => rankPlaces(places, food), [places, prefs.food]);     // eslint-disable-line
+  // A ♥ must not move anything under the finger: the order follows the taste they came in with, until they ask.
+  const [settled, setSettled] = useState(food);
+  const fresh = JSON.stringify(settled) !== JSON.stringify(food);
+  const ranks = useMemo(() => rankPlaces(places, settled), [places, settled]);
   const score = p => ranks.get(p.id).score - (me ? Math.min(6, (away(p, me) ?? 5000) / 500) : 0);
-  const best = L => L.map(p => [p, score(p)]).filter(x => x[1] > -50).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const best = L => L.filter(p => !food.no.includes(p.id)).map(p => [p, score(p)]).filter(x => x[1] > -50).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 
   // Jump to a place from a chip, the search or a link.
   const show = id => { setShown(id); setTimeout(() => document.getElementById("focus")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60); };
@@ -50,7 +53,7 @@ function Food({ data, focus }) {
   const happy = places.map(p => [p, happyAt(p, c)]).filter(x => x[1] && x[1].st !== "over");
   const on = best(happy.filter(x => x[1].st === "on").map(x => x[0])), later = best(happy.filter(x => x[1].st === "later").map(x => x[0]));
   const nights = comingNights(data.nights, now), moves = comingMoves(data.moves, now), few = moves.filter((m, i) => m.type !== "opening" || i < 6).slice(0, 8);
-  const picks = best(places.filter(p => !food.yes.includes(p.id))).slice(0, 8), mine = places.filter(p => food.yes.includes(p.id));
+  const picks = best(places.filter(p => !settled.yes.includes(p.id))).slice(0, 8), mine = places.filter(p => settled.yes.includes(p.id));
   const list = best(places).filter(p => (!kind || p.kind === kind) && (!openOnly || openAt(p, c)) && matches(p, q));
   const focused = places.find(p => p.id === shown);
 
@@ -58,7 +61,7 @@ function Food({ data, focus }) {
     const h = happyAt(p, c), d = away(p, me), like = why && ranks.get(p.id).like, sameWho = like && like.group && like.group === p.group;
     const facts = [kindName(p.kind, lang), foodName(p.cuisine, lang), hoodName(p.hood, lang), d != null && t.walk?.(walkMins(d)), "₪".repeat(p.price || 0)].filter(Boolean);
     return (
-      <li className="row place" id={as}>
+      <li className="row place" id={as} key={p.id}>
         <button className="rowhit" aria-expanded={shown === p.id && !!as} onClick={() => (as ? setShown(null) : show(p.id))}>
           <span className="what"><strong dir="auto">{p.name}</strong><small>{facts.join(" · ")}</small>
             {like ? <small className="reason">{(sameWho ? t.byOf : t.likeOf)(like.name)}</small> : null}
@@ -84,20 +87,20 @@ function Food({ data, focus }) {
           {p.ig && <a className="btn ghost" href={p.ig} target="_blank" rel="noopener noreferrer">Instagram</a>}
           <a className="btn ghost" href={p.url} target="_blank" rel="noopener noreferrer">{t.detailsC}</a>
         </div>
-        {others.length > 0 && <><h3><a href={g.src} target="_blank" rel="noopener noreferrer">{t.sameWho(lang === "he" ? g.he : g.en)}</a></h3><Chips list={others} /></>}
-        <h3>{t.sameVibe}</h3><Chips list={similar(p, places)} />
+        {others.length > 0 && <><h3><a href={g.src} target="_blank" rel="noopener noreferrer">{t.sameWho(lang === "he" ? g.he : g.en)}</a></h3>{Chips({ list: others })}</>}
+        <h3>{t.sameVibe}</h3>{Chips({ list: similar(p, places) })}
       </section>);
   };
 
   const happyHour = (
       <section className="rest"><h2>{on.length ? t.hhNow : t.hhLater}</h2>
-        {on.length || later.length ? <ul className="rows">{(on.length ? on : later).slice(0, 8).map(p => <Place key={p.id} p={p} />)}</ul> : <p>{t.hhNone}</p>}</section>);
+        {on.length || later.length ? <ul className="rows">{(on.length ? on : later).slice(0, 8).map(p => Place({ p }))}</ul> : <p>{t.hhNone}</p>}</section>);
 
   return (
     <>
       <p className="lede">{t.eatSub}</p>
       {navigator.geolocation && <button className="toggle near" aria-pressed={geo === "on"} disabled={geo === "asking"} onClick={locate}><Icon n="pin" size={18} />{geo === "asking" ? t.finding : t.nearMe}</button>}
-      {focused && <Full p={focused} />}
+      {focused && Full({ p: focused })}
 
       {on.length > 0 && happyHour}
       {moves.length > 0 && <section className="rest"><h2>{t.moves}</h2><p>{t.movesSub}</p>
@@ -116,13 +119,14 @@ function Food({ data, focus }) {
 
       {!on.length && happyHour}
 
-      <section className="rest"><h2>{mine.length ? t.forYouC : t.start}</h2><ul className="rows">{picks.map(p => <Place key={p.id} p={p} why />)}</ul></section>
+      <section className="rest"><h2>{mine.length ? t.forYouC : t.start}</h2><ul className="rows">{picks.map(p => Place({ p, why: true }))}</ul>
+        {fresh && <button className="btn ghost" onClick={() => setSettled(food)}>{t.resort}</button>}</section>
 
       <section className="rest"><h2>{t.allC}</h2>
         <div className="searchbar"><Icon n="search" /><input value={q} onChange={e => { setQ(e.target.value); setN(20); }} placeholder={t.findPlace} aria-label={t.findPlace} dir="auto" enterKeyHint="search" /></div>
         <div className="chips"><button aria-pressed={openOnly} onClick={() => setOpenOnly(x => !x)}>{t.openNow}</button>{KINDS.map(k => <button key={k} aria-pressed={kind === k} onClick={() => { setKind(kind === k ? null : k); setN(20); }}>{kindName(k, lang)}</button>)}</div>
         <p className="count">{t.allN(list.length)}</p>
-        {list.length ? <ul className="rows">{list.slice(0, n).map(p => <Place key={p.id} p={p} />)}</ul> : <p>{t.noneHere}</p>}
+        {list.length ? <ul className="rows">{list.slice(0, n).map(p => Place({ p }))}</ul> : <p>{t.noneHere}</p>}
         {list.length > n && <button className="btn ghost" onClick={() => setN(n + 30)}>{t.moreC}</button>}</section>
       <p className="credit">{t.credit} <a href="https://www.happytlv.com/" target="_blank" rel="noopener noreferrer">HappyTLV</a> · {t.openings} <a href="https://delivapp.com/il/he/local" target="_blank" rel="noopener noreferrer">DelivApp Local</a></p>
     </>
@@ -132,21 +136,22 @@ function Food({ data, focus }) {
 function Shows({ list }) {
   const { prefs, setPrefs, t, lang } = useApp(), now = cityNow().date;      // museums go by the calendar, not by the night
   const [kind, setKind] = useState(null), see = prefs.see || [];
+  const [first] = useState(see);           // same here: a ♥ marks, it does not move
   const s = useMemo(() => sortShows(list.filter(x => !kind || x.kind === kind), now), [list, kind, now]);
   const all = [...s.last, ...s.on, ...s.soon, ...s.long];
   const keep = id => setPrefs(p => ({ ...p, see: (p.see || []).includes(id) ? p.see.filter(x => x !== id) : [...(p.see || []), id] }));
   const M = { day: "numeric", month: "short" }, when = x => { const y = x.to && x.to.slice(0, 4) !== now.slice(0, 4) && x.to.slice(0, 4) - now.slice(0, 4) > 0 && x.left > 200 ? { ...M, year: "numeric" } : M;
     return x.from > now ? t.from(fmt(x.from, lang, M)) : x.left != null && x.left <= 14 ? `${t.daysLeft(x.left)} · ${t.until(fmt(x.to, lang, M))}` : x.to ? t.until(fmt(x.to, lang, y)) : ""; };
-  const Group = ({ title, list: L }) => L.length > 0 && <section className="rest"><h2>{title}</h2><ul className="shows">{L.map(x => (
+  const Group = ({ title, list: L }) => L.length > 0 && <section className="rest" key={title}><h2>{title}</h2><ul className="shows">{L.map(x => (
     <li key={x.id}><a href={x.url} target="_blank" rel="noopener noreferrer">
       <Pic x={x} /><span className="what"><b className={x.left != null && x.left <= 14 && !(x.from > now) ? "hl" : ""}>{when(x)}</b><strong dir="auto">{x.title}</strong>{x.artist && <small dir="auto">{x.artist}</small>}<small><bdi>{x.venue}</bdi></small></span></a>
       <button className={`iconbtn heart ${see.includes(x.id) ? "on" : ""}`} aria-pressed={see.includes(x.id)} aria-label={`${t.wantSee}: ${x.title}`} title={t.wantSee} onClick={() => keep(x.id)}><Icon n="heart" fill={see.includes(x.id)} /></button></li>))}</ul></section>;
-  const mine = all.filter(x => see.includes(x.id)), rest = L => L.filter(x => !see.includes(x.id));
+  const mine = all.filter(x => first.includes(x.id)), rest = L => L.filter(x => !first.includes(x.id));
   return (
     <>
       <p className="lede">{t.artSub}</p>
       <div className="chips"><button aria-pressed={!kind} onClick={() => setKind(null)}>{t.everything}</button>{["museum", "gallery", "indie"].map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)}>{t[k]}</button>)}</div>
-      <Group title={t.wantSee} list={mine} /><Group title={t.lastDays} list={rest(s.last)} /><Group title={t.onNowC} list={rest(s.on)} /><Group title={t.openSoon} list={rest(s.soon)} /><Group title={t.longRun} list={rest(s.long)} />
+      {Group({ title: t.wantSee, list: mine })}{Group({ title: t.lastDays, list: rest(s.last) })}{Group({ title: t.onNowC, list: rest(s.on) })}{Group({ title: t.openSoon, list: rest(s.soon) })}{Group({ title: t.longRun, list: rest(s.long) })}
       {!all.length && <p className="hint">{t.noneHere}</p>}
     </>
   );

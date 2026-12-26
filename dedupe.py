@@ -149,6 +149,9 @@ def _rank(e):
 # ── Matching ─────────────────────────────────────────────────────────────────
 
 def is_duplicate(a, b):
+    # The same film at two cinemas is two choices, not one listing twice.
+    if a["subcategory"] == b["subcategory"] == "film" and _venue_key(a) and _venue_key(b) and _venue_key(a) != _venue_key(b):
+        return False
     d = _tdiff(a, b)
     va, vb = _venue_key(a), _venue_key(b)
     cross = a["source"] != b["source"]

@@ -155,6 +155,7 @@ DEFAULT = {"underground": ("electronic", "אלקטרוני", "Bicep | Glue"),
 ORCHESTRA = ("orchestra", "תזמורת", "Beethoven | Symphony No. 7 Allegretto")
 MUSICAL = {"concerts", "indie", "jazz", "underground", "mainstream", "bars"}
 NAMED = re.compile(r"\(([A-Z][\w'’.-]+(?: [A-Z&][\w'’.-]*){0,3})\)")
+FILMS = ("film", "cinema")
 FILM_EN = re.compile(r"\|\s*([A-Za-z0-9][^|\n]*?)(?=\s+[א-ת]|\s*[|\n]|$)")
 CONCERT = re.compile(r"מנצח|קונצרט|סימפונ|פסנתר|כנר|קאמרי|רסיטל")      # not a pop act with the Philharmonic
 CLASSICAL = {"venue_ipo", "venue_icm", "venue_opera"}
@@ -413,8 +414,18 @@ def by_hand(titles):
             if not c:
                 log.warning(f"sounds: clips.json link is gone: {url}")
         return seen[url]
+    try:
+        from scraper_city import jaffa_cards
+        cinema = {key_of(c["title"]): c["trailer"] for c in jaffa_cards().values() if c["trailer"]} if "film" in titles.values() else {}
+    except Exception as e:
+        log.warning(f"sounds: Jaffa Cinema trailers: {e}")
+        cinema = {}
     for t, style in titles.items():
         k = key_of(t)
+        if style == "film" and k in cinema:                      # Jaffa Cinema links a trailer for each of its films
+            if c := clip(cinema[k], "found"):
+                out[t] = c
+                continue
         show = next((v for n, v in picks["shows"].items() if re.match(re.escape(key_of(n)) + r"(?= |$)", k)), None)
         who = style == "standup" and next((u for n, u in picks["people"].items() if key_of(n) in k), None)
         c = clip(show["url"], show.get("note", "found")) if show else clip(who, "person") if who else None
@@ -441,7 +452,7 @@ def find_sounds(events, known, budget=240):
     plays = {play_key(e["title"]): clip[e["title"]] for e in pages if e["style"] == "stage" and clip.get(e["title"])}
     films = {}
     for e in todo:
-        if e["style"] == "film":
+        if e["style"] in FILMS:
             t, d = e["title"], e["description"] or ""
             name = film_name(d)
             if clip.get(t) and not related(clip[t].get("track"), t, name):
@@ -475,7 +486,7 @@ def find_sounds(events, known, budget=240):
             m = made_of(style, t, d, e["source"])
             if m:
                 out[t] = shared("music", *m)
-            elif names or style == "film":
+            elif names or style in FILMS:
                 late.append((e, names))
             else:
                 v = vibe(style, t, d, e["source"])
@@ -484,7 +495,7 @@ def find_sounds(events, known, budget=240):
             t, d, s = e["title"], e["description"] or "", None
             for n in names[:2]:
                 s = s or act(find, n)
-            if e["style"] == "film" and (film := film_name(d)):
+            if e["style"] in FILMS and (film := film_name(d)):
                 s = score_of(find, film, film_year(d))
                 s = s and {**s, "kind": "music", "name": film, "score": True}
             v = None if s else vibe(e["style"], t, d, e["source"])

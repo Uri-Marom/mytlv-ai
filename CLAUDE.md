@@ -36,6 +36,7 @@ refresh_all.py            orchestrator: all sources in parallel → DB → rules
 scraper_culture.py        Levontin 7, Cinematheque, Suzanne Dellal, Leaan, Luma (plain HTTP)
 scraper_indie.py          Shablul, Felicja, Inbal, HaEzor, EPGB, FOMA, CCA, Hateiva, Yung Yidish, Techno Airlines, Zygo
 scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Conservatory, Eventer
+scraper_city.py           Jaffa Cinema, Lev, city hall's calendar (markets, tours, books, screenings), bookshops
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
@@ -150,6 +151,21 @@ marathons do not publish who is on, so they cannot be found by comedian.
   counts ×1.5 for that alone. Without one it counts for everything, split among a cast.
 - Nights they were at: `#/been` and the Past switch in search, from `api/past.js` (listings
   since June 2026). Ratings are signals with `been: true`; a play or film already seen is not picked again.
+
+## Cinema, markets, tours, books (scraper_city.py)
+
+- Two cinema styles: `film` is independent (Cinematheque, Jaffa Cinema, community screenings),
+  `cinema` is regular (venue kind `multiplex`: Lev). `QUIET` in taste.js keeps `cinema` out of the
+  day's main list, picks from outside and the wildcard unless it is loved; its chip still shows it.
+- Lev: one row per film per day from its ticket shop. Its main site disallows /wp-admin (the
+  schedule loader), so do not use that. Multiplexes outside the city (Planet Ayalon, Glilot) are left out.
+- `tlv_city` reads the whole municipal calendar (about 870 listings) and keeps only what `KINDS`
+  names, for adults: no kids, courses, workshops, Zoom. Kids and sport were left out on request.
+- `styleOf` also recognises tours, book events and fairs by title from any other source.
+- The same film at two cinemas is never a duplicate (dedupe.py).
+- `api/past.js` also returns plays and films still running, without a date, and `api/_shows.js`:
+  productions known only by name (add one there when someone says "I saw X" and it is not found).
+- Lists never re-sort on a ♥ (City.jsx keeps `settled`); an "Update suggestions" button does it.
 
 ## Around town (around.py, City tab)
 

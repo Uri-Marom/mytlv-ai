@@ -8,15 +8,20 @@ export const STYLE_NAMES = {
   standup:     { en: "Stand-up",        he: "סטנדאפ" },
   stage:       { en: "Theatre",         he: "תיאטרון" },
   dance:       { en: "Dance",           he: "מחול" },
-  film:        { en: "Film",            he: "קולנוע" },
+  film:        { en: "Indie cinema",    he: "קולנוע עצמאי" },
+  cinema:      { en: "Regular cinema",  he: "קולנוע רגיל" },
   talks:       { en: "Talks & culture", he: "הרצאות ותרבות" },
+  books:       { en: "Books & readings", he: "ספרים וקריאה" },
+  tours:       { en: "Tours",           he: "סיורים" },
+  markets:     { en: "Markets & fairs", he: "שווקים וירידים" },
 };
 export const STYLE_HINT = {
   indie: { en: "Barby, Levontin 7", he: "בארבי, לבונטין 7" }, underground: { en: "Audiophil, Gagarin", he: "אודיופיל, גגרין" },
   jazz: { en: "Shablul, Jazz Kissa", he: "שבלול, ג׳אז קיסה" }, bars: { en: "Teder, Kuli Alma", he: "התדר, כולי עלמא" },
   concerts: { en: "Menora, Heichal HaTarbut", he: "מנורה, היכל התרבות" }, mainstream: { en: "Moonchild, Jimmy Who", he: "מון צ׳יילד, ג׳ימי הו" },
   standup: { en: "Comedy Bar", he: "קומדי בר" }, stage: { en: "Tmuna, Tzavta", he: "תמונע, צוותא" },
-  dance: { en: "Suzanne Dellal", he: "סוזן דלל" }, film: { en: "Cinematheque", he: "סינמטק" }, talks: { en: "Radical, museums", he: "רדיקל, מוזיאונים" },
+  dance: { en: "Suzanne Dellal", he: "סוזן דלל" }, film: { en: "Cinematheque, Jaffa Cinema", he: "סינמטק, קולנוע יפו" }, cinema: { en: "Lev", he: "לב" },
+  books: { en: "Launches, book clubs", he: "השקות, מועדוני קריאה" }, tours: { en: "Architecture, open houses", he: "אדריכלות, בתים פתוחים" }, markets: { en: "Vintage, records, food", he: "וינטג׳, תקליטים, אוכל" }, talks: { en: "Radical, museums", he: "רדיקל, מוזיאונים" },
 };
 const GENRES = {
   metal: ["Metal", "מטאל"], punk: ["Punk", "פאנק-רוק"], indie: ["Indie", "אינדי"], jazz: ["Jazz", "ג׳אז"], soul: ["Soul & funk", "סול ופאנק"],
@@ -94,10 +99,10 @@ const EN = {
   city: "City", cityT: "Around town", eat: "Food & drink", art: "Exhibitions", cityWait: "Looking around", cityFail: "Couldn’t load this.",
   eatSub: "Kept apart from your nights. ♥ a place and I’ll find more by the same people, or with the same feel.", artSub: "Museums, galleries and small spaces. Open for weeks, so no rush, until there is.",
   moves: "Hello, goodbye", movesSub: "Last chances first, then what’s new", closing: "Closing", coming: "Coming", opening: "New", lastDay: "Last night", endOf: "Around", via: v => `via ${v}`,
-  specials: "Only on certain days", specialsSub: "Tastings, pop-ups and weekly nights", tasting: "Tasting", popup: "Pop-up", weekly: "Weekly", food: "Food night",
+  specials: "Only on certain days", specialsSub: "Tastings, pop-ups, markets and weekly nights", tasting: "Tasting", popup: "Pop-up", weekly: "Weekly", food: "Food night", market: "Market",
   hhNow: "Happy hour now", hhLater: "Happy hour later today", hhNone: "No happy hours left today.", till: x => `until ${x}`, happy: "Happy hour", hhDays: "Days",
   forYouC: "More like what you like", start: "Good places to start", allC: "All places", allN: n => `${n} places`, findPlace: "Name, street or food", openNow: "Open now", moreC: "Show more", noneHere: "Nothing matches.",
-  sameWho: g => `Same people: ${g}`, sameVibe: "Similar feel", likeOf: v => `Like ${v}`, byOf: v => `Same people as ${v}`, yes2: "My kind of place", no2: "Not for me", route: "Map", detailsC: "More", today2: "Today", shut: "Closed today", credit: "Happy hours and place details:", openings: "New places:", perHead: n => `about ₪${n} a head`, noted: "Got it. Fewer like that.",
+  sameWho: g => `Same people: ${g}`, sameVibe: "Similar feel", likeOf: v => `Like ${v}`, byOf: v => `Same people as ${v}`, yes2: "My kind of place", no2: "Not for me", route: "Map", detailsC: "More", today2: "Today", shut: "Closed today", credit: "Happy hours and place details:", openings: "New places:", perHead: n => `about ₪${n} a head`, noted: "Got it. Fewer like that.", resort: "Update suggestions",
   wantSee: "Want to see", lastDays: "Last days", onNowC: "Open now", openSoon: "Opening soon", longRun: "Here for a long time", until: d => `Until ${d}`, from: d => `From ${d}`, daysLeft: n => (n <= 0 ? "Last day" : n === 1 ? "1 day left" : `${n} days left`), museum: "Museums", gallery: "Galleries", indie: "Small spaces", everything: "Everything",
   lang: "עב", prev: "Earlier", nextB: "Later",
 };
@@ -169,10 +174,10 @@ const HE = {
   city: "בעיר", cityT: "מסתובבים בעיר", eat: "אוכל ושתייה", art: "תערוכות", cityWait: "מסתכל מה יש", cityFail: "הטעינה לא הצליחה.",
   eatSub: "בנפרד מהערבים שלך. ♥ על מקום, ואמצא עוד של אותם אנשים או באותה אווירה.", artSub: "מוזיאונים, גלריות וחללים קטנים. פתוח שבועות, אז אין לחץ, עד שיש.",
   moves: "שלום ולהתראות", movesSub: "קודם מה שנסגר, אחר כך מה שחדש", closing: "נסגר", coming: "בדרך", opening: "חדש", lastDay: "ערב אחרון", endOf: "בערך", via: v => `לפי ${v}`,
-  specials: "רק בימים מסוימים", specialsSub: "טעימות, פופ־אפים וערבים קבועים", tasting: "טעימות", popup: "פופ־אפ", weekly: "כל שבוע", food: "ערב אוכל",
+  specials: "רק בימים מסוימים", specialsSub: "טעימות, פופ־אפים, שווקים וערבים קבועים", tasting: "טעימות", popup: "פופ־אפ", weekly: "כל שבוע", food: "ערב אוכל", market: "שוק",
   hhNow: "האפי האוור עכשיו", hhLater: "האפי האוור בהמשך היום", hhNone: "אין עוד האפי האוור היום.", till: x => `עד ${x}`, happy: "האפי האוור", hhDays: "ימים",
   forYouC: "עוד כמו מה שאהבת", start: "מקומות טובים להתחיל", allC: "כל המקומות", allN: n => `${n} מקומות`, findPlace: "שם, רחוב או סוג אוכל", openNow: "פתוח עכשיו", moreC: "עוד", noneHere: "אין התאמה.",
-  sameWho: g => `אותם אנשים: ${g}`, sameVibe: "אווירה דומה", likeOf: v => `כמו ${v}`, byOf: v => `של האנשים מ־${v}`, yes2: "מקום בשבילי", no2: "לא בשבילי", route: "מפה", detailsC: "עוד", today2: "היום", shut: "סגור היום", credit: "האפי האוור ופרטי המקומות:", openings: "מקומות חדשים:", perHead: n => `בערך ${n} ₪ לאדם`, noted: "הבנתי. פחות כאלה.",
+  sameWho: g => `אותם אנשים: ${g}`, sameVibe: "אווירה דומה", likeOf: v => `כמו ${v}`, byOf: v => `של האנשים מ־${v}`, yes2: "מקום בשבילי", no2: "לא בשבילי", route: "מפה", detailsC: "עוד", today2: "היום", shut: "סגור היום", credit: "האפי האוור ופרטי המקומות:", openings: "מקומות חדשים:", perHead: n => `בערך ${n} ₪ לאדם`, noted: "הבנתי. פחות כאלה.", resort: "לעדכן את ההצעות",
   wantSee: "רוצה לראות", lastDays: "ימים אחרונים", onNowC: "פתוח עכשיו", openSoon: "נפתח בקרוב", longRun: "כאן לאורך זמן", until: d => `עד ${d}`, from: d => `מ־${d}`, daysLeft: n => (n <= 0 ? "יום אחרון" : n === 1 ? "נשאר יום" : `נשארו ${n} ימים`), museum: "מוזיאונים", gallery: "גלריות", indie: "חללים קטנים", everything: "הכול",
   lang: "EN", prev: "קודם", nextB: "הבא",
 };

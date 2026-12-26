@@ -228,3 +228,11 @@ test("weekly nights land on their next day, goodbyes come first, exhibitions sor
   const S = sortShows([{ id: "l", from: "2026-11-01", to: "2026-12-31" }, { id: "o", from: "2026-11-01", to: "2027-03-01" }, { id: "s", from: "2027-01-08", to: "2027-04-30" }, { id: "y", from: "2025-01-01", to: "2027-12-31" }, { id: "x", to: "2026-12-01" }], "2026-12-26");
   assert.deepEqual([S.last, S.on, S.soon, S.long].map(L => L.map(x => x.id).join()), ["l", "o", "s", "y"]);
 });
+
+import { QUIET } from "../src/lib/taste.js";
+test("independent and regular cinemas are different styles; markets, tours and books are found by title", () => {
+  const f = { category: "cultural", subcategory: "film", tags: ["Film"] }, m = title => styleOf({ category: "music", subcategory: "live", title, tags: [] }, null);
+  assert.equal(styleOf(f, { kind: "cinema" }), "film"); assert.equal(styleOf(f, { kind: "multiplex" }), QUIET);
+  assert.equal(m("סיור מודרך בגן הבוטני"), "tours"); assert.equal(m('קריאה ברומן "2666” עם יובל פלוטקין'), "books"); assert.equal(m("בשביל השוק: יריד תקליטים"), "markets");
+  assert.equal(m("SecretFM - Tour 2027"), "concerts"); assert.equal(m("גולדרינג / הופעת השקה"), "concerts"); assert.equal(m("The Night Market Band"), "concerts");
+});

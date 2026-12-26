@@ -104,4 +104,12 @@ assert not youtube.score(_play, _vid("בית בובות - הטריילר - תי�
 _comic = dict(title="דניאל סטיופין – מופע קומי יחיד", style="stage", venue_name="Tzavta", description="", dates=1)
 assert youtube.score(_comic, _vid("דניאל סטיופין סטנדאפ")) and not youtube.score(_comic, _vid("ראיון עם דניאל סטיופין על סטנדאפ"))
 assert youtube.raw_name("שלמה ארצי -בבארבי") == "שלמה ארצי" and youtube.raw_name("ג׳ימבו ג׳יי - מופע להקה") == "ג׳ימבו ג׳יי"
+import scraper_city
+def _city(title, **kw): return scraper_city.city_event({"Title": title, "TlvStartDate": "07.01.27, 00:00", "TlvEndDate": "09.01.27, 00:00", "ListItemID": "1", "WebID": "w", "ListID": "l", **kw}, today=__import__("datetime").date(2026, 12, 26))
+assert [str(r["event_date"]) for r in _city("יריד פשפשוק")] == ["2027-01-07", "2027-01-08", "2027-01-09"] and _city("יריד פשפשוק")[0]["start_time"] is None
+assert not _city("התמודדות עם ירידה בשמיעה") and not _city("סיור עגלות") and not _city("ערב שירה בציבור") and not _city("סדנת סיפורים") and not _city("יריד", TlvAudienceId="1;15")
+assert scraper_city.kind_of("הסלון הספרותי מארח")[0] == "book" and scraper_city.kind_of("סיור קלאסי")[0] == "tour" and scraper_city.kind_of("סינמה ברכאת")[0] == "film"
+import dedupe as _dd
+def _film(v): return dict(id=1, source="x", title="ואהבת", description="", category="cultural", subcategory="film", venue_name=v, event_date="2026-12-27", start_time="17:30", end_time=None, tags=["Film"], price_min=None, image_url=None, ticket_url=None)
+assert not _dd.is_duplicate(_film("Lev Tel Aviv"), _film("Tel Aviv Cinematheque"))
 print("pipeline tests pass")

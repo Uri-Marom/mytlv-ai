@@ -1,9 +1,12 @@
 // GET /api/past?q=words   past listings that match, newest first
+// Also finds plays and films that are still on (they may have seen it before we listed it),
+// and productions known only by name (_shows.js).
 // GET /api/past?ids=1,2   particular ones (saved nights that have been)
 //
 // For "nights you've been to": rating them teaches the taste model. Ratings stay on the device.
 import { neon } from "@neondatabase/serverless";
 import { shape } from "./_shape.js";
+import SHOWS from "./_shows.js";
 
 const like = w => `%${w.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -23,13 +26,18 @@ export default async function handler(req, res) {
                e.event_date::text AS event_date, e.start_time::text AS start_time, e.end_time::text AS end_time,
                e.price_min, e.price_max, e.image_url, e.ticket_url, e.source_url, e.tags, e.created_at, p.names
         FROM events e LEFT JOIN people p ON p.key = e.title
-        WHERE e.event_date < (NOW() AT TIME ZONE 'Asia/Jerusalem')::date
+        WHERE (e.event_date < (NOW() AT TIME ZONE 'Asia/Jerusalem')::date
+               OR (${!ids.length} AND e.is_published AND (e.category = 'standup' OR e.subcategory IN ('theater', 'musical', 'film', 'dance') OR e.category = 'dance')))
           AND CASE WHEN ${ids.length > 0} THEN e.id = ANY(${ids}::int[])
                    ELSE e.duplicate_of IS NULL AND concat_ws(' ', e.title, e.venue_name, e.description, p.names::text) ILIKE ALL(${words}::text[]) END
-        ORDER BY k, e.event_date DESC) x
-      ORDER BY event_date DESC LIMIT 200`;
+        ORDER BY k, (e.event_date < (NOW() AT TIME ZONE 'Asia/Jerusalem')::date) DESC, e.event_date DESC) x
+      ORDER BY (event_date < (NOW() AT TIME ZONE 'Asia/Jerusalem')::date::text) DESC, event_date DESC LIMIT 200`;
     res.setHeader("Cache-Control", "s-maxage=600");
-    res.json({ events: rows.slice(0, ids.length ? 200 : 60).map(e => shape(e, null, e.names)) });
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+    const found = rows.slice(0, ids.length ? 200 : 60).map(e => shape(e, null, e.names)).map(e => (e.date < today ? e : { ...e, date: null, still: true }));
+    const say = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const known = ids.length ? [] : SHOWS.filter(s => say.every(w => [s.title, s.venue, s.aka, ...s.people].join(" ").toLowerCase().includes(w)) && !found.some(e => e.title === s.title));
+    res.json({ events: [...known, ...found] });
   } catch (e) {
     console.error("past:", e);
     res.setHeader("Cache-Control", "no-store");

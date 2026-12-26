@@ -1014,6 +1014,70 @@ export default {
   "aka": "cinematheque|סינמטק",
   "also": ""
  },
+ "Jaffa Cinema": {
+  "kind": "cinema",
+  "size": "intimate",
+  "vibes": [
+   "cinema",
+   "arthouse",
+   "indie"
+  ],
+  "hood": "Jaffa",
+  "aka": "jaffa cinema|קולנוע יפו",
+  "also": ""
+ },
+ "Lev Tel Aviv": {
+  "kind": "multiplex",
+  "size": "mid",
+  "vibes": [
+   "cinema"
+  ],
+  "hood": "Dizengoff",
+  "aka": "lev tel aviv|lev cinema|קולנוע לב|לב תל אביב",
+  "also": "L|e|v| |D|i|z|e|n|g|o|f|f| |C|e|n|t|e|r| |ד|י|ז|נ|ג|ו|ף| |ס|נ|ט|ר"
+ },
+ "Beit HaMechulot": {
+  "kind": "culture_space",
+  "size": "mid",
+  "vibes": [
+   "market",
+   "community"
+  ],
+  "hood": "Jaffa",
+  "aka": "beit hamechulot|container house|בית המכולות",
+  "also": ""
+ },
+ "Tel Aviv City Museum": {
+  "kind": "museum",
+  "size": "intimate",
+  "vibes": [
+   "history",
+   "tours"
+  ],
+  "hood": "City Center",
+  "aka": "city museum|מוזיאון העיר",
+  "also": ""
+ },
+ "HaMigdalor Books": {
+  "kind": "library",
+  "size": "intimate",
+  "vibes": [
+   "literature"
+  ],
+  "hood": "City Center",
+  "aka": "hamigdalor|המגדלור",
+  "also": ""
+ },
+ "Sipur Pashut": {
+  "kind": "library",
+  "size": "intimate",
+  "vibes": [
+   "literature"
+  ],
+  "hood": "Neve Tzedek",
+  "aka": "sipur pashut|סיפור פשוט",
+  "also": ""
+ },
  "Suzanne Dellal": {
   "kind": "theatre_hall",
   "size": "mid",

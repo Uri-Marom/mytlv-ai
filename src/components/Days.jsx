@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
-import { STYLES, wildcard } from "../lib/taste.js";
+import { QUIET, STYLES, wildcard } from "../lib/taste.js";
 import { addDays, cityNow, fmt, isWeekend } from "../lib/dates.js";
 import { styleName } from "../lib/i18n.js";
 import { Poster, Row } from "./Event.jsx";
@@ -62,7 +62,8 @@ export default function Days({ day, go }) {
   }, [all, picksFor, scores, model, day, now]);
 
   const counts = useMemo(() => rest.reduce((m, e) => ((m[e.style] = (m[e.style] || 0) + 1), m), {}), [rest]);
-  const list = only && counts[only] ? rest.filter(e => e.style === only) : rest;
+  const main = useMemo(() => (model.love.has(QUIET) ? rest : rest.filter(e => e.style !== QUIET)), [rest, model]);
+  const list = only && counts[only] ? rest.filter(e => e.style === only) : main;
   const next = addDays(day, 1);
 
   return (
@@ -85,7 +86,7 @@ export default function Days({ day, go }) {
         <section className="rest">
           <h2>{t.rest}</h2>
           <div className="chips" role="group">
-            <button aria-pressed={!only} onClick={() => setOnly(null)}>{t.all} {rest.length}</button>
+            <button aria-pressed={!only} onClick={() => setOnly(null)}>{t.all} {main.length}</button>
             {STYLES.filter(s => counts[s]).map(s => (
               <button key={s} className={`s-${s}`} aria-pressed={only === s} onClick={() => setOnly(only === s ? null : s)}>
                 <i className="dot" />{styleName(s, lang)} {counts[s]}

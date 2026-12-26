@@ -23,6 +23,10 @@
 .s-stage       { --c: #c8102e; --on: #fff;    --d: #e5304c; }
 .s-dance       { --c: #7fe3e0; --on: #06282a; --d: #35bdb8; }
 .s-film        { --c: #ececec; --on: #111;    --d: #8d8f94; }
+.s-cinema      { --c: #1f2a44; --on: #ffd9a0; --d: #5b74b5; }
+.s-books       { --c: #f3e3c3; --on: #2b1a05; --d: #b98a3a; }
+.s-tours       { --c: #0f7b5f; --on: #eafff6; --d: #1fa583; }
+.s-markets     { --c: #ff9f1c; --on: #241300; --d: #f08c00; }
 .s-talks       { --c: #a9b7c9; --on: #101820; --d: #7d92ad; }
 
 *, *::before, *::after { box-sizing: border-box; }

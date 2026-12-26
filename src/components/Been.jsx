@@ -49,7 +49,7 @@ export function Past({ q }) {
   return (
     <>
       {got.list.length > 0 && <><p className="count">{t.pastN(got.list.length)}</p><ul className="rows">{got.list.map(e => <PastRow key={e.id} ev={e} />)}</ul></>}
-      <section className="ownpast"><h3>{got.list.length ? t.pastOther : t.pastNone(text)}</h3><p>{t.pastOwn}</p><ul className="rows"><PastRow ev={own} /></ul></section>
+      {!got.list.some(e => nameKey(e.title) === nameKey(text)) && <section className="ownpast"><h3>{got.list.length ? t.pastOther : t.pastNone(text)}</h3><p>{t.pastOwn}</p><ul className="rows"><PastRow ev={own} /></ul></section>}
     </>
   );
 }

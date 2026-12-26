@@ -75,6 +75,10 @@ SOURCES = [
     {"id": "venue_ipo", "label": "Philharmonic", "stages": True},
     {"id": "venue_icm", "label": "Conservatory", "stages": True},
     {"id": "eventer", "label": "Eventer (tickets)", "stages": True},
+    {"id": "venue_jaffacinema", "label": "Jaffa Cinema", "city": True},
+    {"id": "venue_lev", "label": "Lev cinema", "city": True},
+    {"id": "tlv_city", "label": "City hall: markets, tours, books", "city": True},
+    {"id": "bookshops", "label": "Bookshops", "city": True},
     {"id": "handpicked",           "label": "Hand-picked",        "indie": True},
     {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
     {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
@@ -238,6 +242,10 @@ def _scrape_source(src):
 
     if src.get("stages"):
         from scraper_stages import SCRAPERS
+        return [_norm(e, sid) for e in SCRAPERS[sid]()]
+
+    if src.get("city"):
+        from scraper_city import SCRAPERS
         return [_norm(e, sid) for e in SCRAPERS[sid]()]
 
     if "venue" in src:

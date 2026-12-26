@@ -29,6 +29,12 @@ QUERY = "[out:json][timeout:90];(" + "".join(
 # Venue → street address (Hebrew, as OpenStreetMap spells it), "=OSM name", or a
 # (lat, lng) pair, for venues whose own name doesn't lead to the right spot.
 ADDRESS = {
+    "Jaffa Cinema": "מרזוק ועזר 14",
+    "Lev Tel Aviv": "=דיזנגוף סנטר",
+    "HaMigdalor Books": "מקווה ישראל 18",
+    "Sipur Pashut": "שבזי 36",
+    "Beit HaMechulot": "=נמל יפו",
+    "Tel Aviv City Museum": "ביאליק 27",
     "Beit Panorama": "=Panorama Building",        # not the café of the same name
     "Reading 3": (32.10182, 34.77604),            # north end of the port, not Reading St
     "Zappa Tel Aviv": "דרך מנחם בגין 144",         # moved from Ramat HaHayal

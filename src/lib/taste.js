@@ -8,7 +8,9 @@ import { nightOf, sortTime } from "./dates.js";
 import { peopleOf } from "./people.js";
 
 export const STYLES = ["indie", "underground", "jazz", "bars", "concerts", "mainstream",
-                       "standup", "stage", "dance", "film", "talks"];
+                       "standup", "stage", "dance", "film", "cinema", "talks", "books", "tours", "markets"];
+/** Many showings a day, for weeks: listed apart, unless they say they love it. */
+export const QUIET = "cinema";
 
 export const DEFAULT_TASTE = {
   love:   ["indie", "underground", "jazz"],
@@ -95,7 +97,7 @@ export function buildModel(prefs, now = Date.now()) {
     for (const n of names) say("artist", n, `person:${n}`, n === s.artist ? v : v / Math.sqrt(names.length));
     for (const t of s.tags || []) if (!MULTI_TAGS.has(t)) say("tag", t, `tag:${t}`);
     for (const w of s.words || []) say("word", w, "theme");
-    if (s.been && ["stage", "film"].includes(s.style)) been.add(s.series);
+    if (s.been && ["stage", "film", "cinema"].includes(s.style)) been.add(s.series);
     if (s.v < 0 && s.series) noped.add(s.series);
   }
   return {
@@ -179,9 +181,9 @@ export function wildcard(events, scores, picks, m, seed) {
   const pool = events.filter(e => {
     const s = scores.get(e.id).score;
     return !taken.has(e.id) && e.image && s > -5 && s <= PICK && !m.love.has(e.style)
-      && !styles.has(e.style) && e.style !== "mainstream" && !e.tags.includes("Sold Out");
+      && !styles.has(e.style) && e.style !== "mainstream" && e.style !== QUIET && !e.tags.includes("Sold Out");
   });
-  const order = e => (["stage", "dance", "film", "talks"].includes(e.style) ? 0 : 1e10) + hash(seed + e.id);
+  const order = e => (["stage", "dance", "film", "talks", "books", "tours", "markets"].includes(e.style) ? 0 : 1e10) + hash(seed + e.id);
   return pool.sort((a, b) => order(a) - order(b))[0] || null;
 }
 
