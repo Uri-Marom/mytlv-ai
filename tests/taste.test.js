@@ -397,3 +397,13 @@ test("one night someone suggests: cleaned, dated, never in the past", async () =
   assert.equal(cleanNight({ ...n, link: "javascript:alert(1)" }, "2026-12-26").error, "link");
   assert.deepEqual([cleanNight({ ...n, kind: "x", start: "late", link: "" }, "2026-12-26")].map(x => [x.kind, x.start, x.link])[0], ["talk", null, null]);
 });
+
+import { standouts } from "../src/lib/taste.js";
+test("dots on the date strip: what beats the usual pick, not how many picks there are", () => {
+  const usual = d => [...Array(8)].map(() => ev({ date: d })), star = ev({ date: "b" }), own = ev({ date: "c", mine: true });
+  const by = { a: usual("a"), b: [...usual("b"), star], c: [own], d: [] }, of = d => by[d];
+  const sc = new Map(Object.values(by).flat().map(e => [e.id, { score: e === own ? 50 : e === star ? 10 : 4.9 }]));
+  assert.deepEqual(standouts(["a", "b", "c", "d"], of, sc), { a: [], b: [star.id], c: [], d: [] });
+  assert.deepEqual(standouts(["a"], of, sc), { a: [] });
+  assert.deepEqual(standouts(["d"], of, sc), { d: [] });
+});

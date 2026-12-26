@@ -12,7 +12,7 @@ import { TOPICS, isAbout } from "../lib/follow.js";
 import { Poster, Row, Rows } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
-const RAIL = 60;
+export const RAIL = 60;
 
 export function dayName(iso, now, t, lang) {
   if (iso === now) return t.tonight;
@@ -21,7 +21,7 @@ export function dayName(iso, now, t, lang) {
 }
 
 export function Rail({ day, go }) {
-  const { nights, picksFor, now, t, lang } = useApp();
+  const { nights, top, prefs, now, t, lang } = useApp();
   const ref = useRef(null), first = useRef(true);
   const days = useMemo(() => Array.from({ length: RAIL }, (_, i) => addDays(now, i)), [now]);
   useEffect(() => {
@@ -35,14 +35,14 @@ export function Rail({ day, go }) {
     <nav className="rail" ref={ref}>
       <button className="tab two" aria-current={day === "next" ? "page" : undefined} onClick={() => go("next")} aria-label={`${t.twoWeeks}: ${t.eatNew}`}><small>{t.twoA}</small><b>14</b><span>{t.twoB}</span></button>
       {days.map(d => {
-        const n = picksFor(d).length, num = +d.slice(8);
+        const mine = (nights[d] || []).some(e => prefs.saved[e.id]), n = (top[d] || []).filter(id => !prefs.saved[id]).length, num = +d.slice(8);
         return (
           <button key={d} className={`tab ${isWeekend(d) ? "we" : ""} ${nights[d] ? "" : "none"}`}
             aria-current={d === day ? "date" : undefined} onClick={() => go(d)}
-            aria-label={fmt(d, lang, { weekday: "long", day: "numeric", month: "long" })}>
+            aria-label={[fmt(d, lang, { weekday: "long", day: "numeric", month: "long" }), mine && t.savedDay, n > 0 && t.standOut(n)].filter(Boolean).join(", ")}>
             <small>{fmt(d, lang, num === 1 ? { month: "short" } : { weekday: "short" })}</small>
             <b>{num}</b>
-            <span className="pips" aria-hidden="true">{Array.from({ length: Math.min(n, 8) }, (_, i) => <i key={i} />)}</span>
+            <span className="pips" aria-hidden="true">{mine && <Icon n="heart" size={11} fill />}{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
           </button>
         );
       })}
@@ -59,7 +59,7 @@ export function Modes({ mode, pick, list = MODES }) {
 }
 
 export default function Days({ day, mode, go, to }) {
-  const { around, loadAround, prefs, events, nights, picksFor: allPicks, scores, model, addMissing, now, t, lang } = useApp();
+  const { around, loadAround, prefs, events, nights, picksFor: allPicks, top, scores, model, addMissing, now, t, lang } = useApp();
   const styles = modeOf(mode)?.styles, undated = mode && !styles;
   const [only, setOnly] = useState(null), [topic, setTopic] = useState(null);
   const every = useMemo(() => (nights[day] || []).filter(e => !styles || styles.includes(e.style)), [nights, day, mode]);     // eslint-disable-line
@@ -89,6 +89,7 @@ export default function Days({ day, mode, go, to }) {
   // Looking at one kind: all of it, picks included, so nothing seems to be missing.
   const chosen = only ? all.filter(e => e.style === only && !started.includes(e)) : [], topics = only ? TOPICS.filter(x => x !== "festival" && chosen.some(e => isAbout(e, x))) : [];
   const list = only && counts[only] ? chosen.filter(e => !topic || isAbout(e, topic)) : main;
+  const best = styles ? 0 : (top[day] || []).filter(id => !prefs.saved[id]).length;      // the dots on the strip, in words
   const next = addDays(day, 1), kinds = styles ? STYLES.filter(s => counts[s]) : [], later = styles && !all.length ? nextWith(nights, day, styles) : null;
 
   return (
@@ -96,7 +97,7 @@ export default function Days({ day, mode, go, to }) {
       <Rail day={day} go={go} />
       <header className="dayhead">
         <h1>{dayName(day, now, t, lang)}</h1>
-        <p><b>{fmt(day, lang, { day: "numeric", month: "long" })}</b>{!undated && <><span className="hl">{t.forYou(picks.length)}</span><span>{t.on(all.length)}</span></>}</p>
+        <p><b>{fmt(day, lang, { day: "numeric", month: "long" })}</b>{!undated && <><span className="hl">{t.forYou(picks.length)}</span>{best > 0 && <span className="best"><i />{t.standOut(best)}</span>}<span>{t.on(all.length)}</span></>}</p>
       </header>
       <Modes mode={mode} pick={m => go(day, m)} />
       <Tables />

@@ -271,3 +271,12 @@ export function byNight(events) {
   for (const l of Object.values(out)) l.sort((a, b) => (sortTime(a) < sortTime(b) ? -1 : 1));
   return out;
 }
+
+/** The days worth opening first: { day: [ids] }, only what beats their own usual pick. Nearly every day has eight good ones, so a count of picks
+ *  says nothing. The bar is the best fifth of all picks on those days, and clearly over the middle one: a flat taste has no such days. */
+export function standouts(days, picksFor, scores) {
+  const of = e => scores.get(e.id).score, on = days.map(d => picksFor(d).filter(e => !e.mine));
+  const all = on.flat().map(of).sort((a, b) => a - b), at = p => all[Math.floor((all.length - 1) * p)];
+  const bar = Math.max(at(0.8), at(0.5) + 0.5);
+  return Object.fromEntries(days.map((d, i) => [d, on[i].filter(e => of(e) > bar).map(e => e.id)]));
+}

@@ -67,8 +67,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: .9; tex
 .tab b { font: 700 40px/.88 var(--display); }
 .tab.we { background: color-mix(in srgb, var(--paper) 60%, transparent); }
 .tab.none { opacity: .4; }
-.pips { display: grid; grid-template-columns: repeat(4, 5px); gap: 3px; height: 13px; justify-content: center; }
-.pips i { width: 5px; height: 5px; background: var(--hot); }
+.pips { display: flex; gap: 3px; height: 13px; align-items: center; justify-content: center; color: var(--hot); }
+.pips i, .best i { flex: none; width: 7px; height: 7px; background: var(--hot); }
+.best i { display: inline-block; margin-inline-end: 6px; vertical-align: .1em; }
 .tab[aria-current] { background: var(--ink); color: var(--wall); }
 .tab[aria-current] small { color: inherit; }
 

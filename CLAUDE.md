@@ -153,6 +153,11 @@ the device, and must never be committed or stored in the database. Places we do 
 5 from Thursday to Saturday, saved nights always, a show with many dates once (the saved night, else the first). It is a shortlist: no "everything else",
 no wildcard, and no eat / art, which have no date. A day's heading opens that day.
 
+## Dots on the date strip (Dec 2026)
+
+`standouts()` in taste.js (tested): one to three dots = picks that clearly beat this person's own usual pick (best fifth over the 60 days); a heart = something saved
+that day, not counted again in the dots. Not a count of picks: with this many sources nearly every day reaches the cap. The day's heading says it in words.
+
 ## Swipe left, on every list (Dec 2026)
 
 `Away.jsx` is the gesture; `Rows` (Event.jsx) is every plain list of events: use it, not `Row`, for a new one. Removing = `act(ev, "nope")`: that show goes on all

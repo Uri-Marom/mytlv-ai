@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ctx } from "./ctx.js";
-import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf, PASSIVE } from "./lib/taste.js";
-import { CITY, today, nightOf } from "./lib/dates.js";
+import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf, standouts, PASSIVE } from "./lib/taste.js";
+import { CITY, addDays, longGone, today, nightOf } from "./lib/dates.js";
 import { load, save, importTaste } from "./lib/store.js";
 import { nameKey } from "./lib/link.js";
 import { T } from "./lib/i18n.js";
 import { stop } from "./lib/player.js";
 import Icon from "./components/Icon.jsx";
-import Days from "./components/Days.jsx";
+import Days, { RAIL } from "./components/Days.jsx";
 import Book from "./components/Book.jsx";
 import { booking, watchSoldOut } from "./lib/follow.js";
 import Swipe, { Switch } from "./components/Swipe.jsx";
@@ -120,6 +120,7 @@ export default function Fomo() {
     const memo = {};
     return d => (memo[d] ||= pickTop(nights[d] || [], scores, prefs.cap));
   }, [nights, scores, prefs.cap]);
+  const top = useMemo(() => standouts(Array.from({ length: RAIL }, (_, i) => addDays(now, i)), d => picksFor(d).filter(e => !longGone(e, now)), scores), [now, picksFor, scores]);
 
   const book = useMemo(() => booking(events, scores, prefs, now), [events, scores, prefs, now]);
   useEffect(() => { if (feed.events) setPrefs(p => watchSoldOut(feed.events, p) || p); }, [feed.events, prefs.saved]);
@@ -296,7 +297,7 @@ export default function Fomo() {
   const [placeId, showPlace] = useState(null);
   useEffect(() => { if (base.current.place) { showPlace(base.current.place); base.current.place = null; } }, [kind, arg]);
 
-  const ctx = { book, setGot, go, showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, unsave, forgive, hush, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
+  const ctx = { book, setGot, go, showPlace, around, loadAround, events, nights, scores, model, picksFor, top, prefs, setPrefs, act, unsave, forgive, hush, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
                 toast, msg, setMsg, open, reload, updated: feed.updated, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
