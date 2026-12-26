@@ -28,7 +28,7 @@ function Ask({ name, quiet }) {
 }
 
 export default function Search({ start, onClose }) {
-  const { events, prefs, follow, around, showPlace, now, t, lang } = useApp();
+  const { events, prefs, follow, findVenue, around, showPlace, now, t, lang } = useApp();
   const [q, setQ] = useState(start), [past, setPast] = useState(false);
   const input = useRef(null);
   useEffect(() => { if (!start) input.current?.focus(); }, []);     // eslint-disable-line
@@ -78,7 +78,7 @@ export default function Search({ start, onClose }) {
       {!past && kinds.length > 0 && <div className="found kindsfound">{kinds.map(id => <FollowKind key={id} id={id} />)}</div>}
       {!past && tables.length > 0 && <ul className="found">{tables.map(p => (
         <li key={p.id}><button className="foundname" onClick={() => showPlace(p.id)}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></button></li>))}</ul>}
-      {typed && (theme || (!past && hits.length > 0 && !who.length && !kinds.length && !tables.length)) && <FollowSubject s={theme || typed} />}
+      {typed && (theme || (!past && hits.length > 0 && !who.length && !kinds.length && !tables.length && !findVenue(q))) && <FollowSubject s={theme || typed} />}
       {theme ? <>
         <section className="rest"><h2>{t.upcoming}</h2>{on.length ? <><p className="count">{t.results(on.length)}</p><ul className="rows">{on.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul></> : <p className="hint">{t.subjNothing}</p>}</section>
         {passing.length > 0 && <details className="rest passing"><summary>{t.subjPassing(passing.length)}</summary><ul className="rows">{passing.slice(0, 60).map(e => <Row key={e.id} ev={e} withDate />)}</ul></details>}

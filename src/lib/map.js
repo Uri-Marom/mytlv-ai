@@ -16,7 +16,7 @@ function pinEl(g, showName) {
   b.type = "button";
   b.className = `pin ${many ? "many" : `sg-${p.sign}`}${g.lit ? " active" : ""}`;
   if (many) b.textContent = g.n; else b.innerHTML = svg(SIGNS[p.sign]);
-  if (g.pins.some(x => x.pick)) b.append(Object.assign(document.createElement("i"), { className: "loved" }));
+  if (g.pins.some(x => x.pick)) b.append(Object.assign(document.createElement("i"), { className: "pinheart" }));
   b.setAttribute("aria-label", many ? `${g.n}: ${g.pins.slice(0, 4).map(x => x.name).join(", ")}` : p.label);
   if (showName) b.append(Object.assign(document.createElement("span"), { className: "pinname", dir: "auto", textContent: g.name }));
   return b;

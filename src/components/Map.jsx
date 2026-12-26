@@ -180,7 +180,7 @@ export default function MapView() {
         </div>
         {narrow && !asList && <button className="toggle" onClick={() => { setActive(null); setAsList(true); }}>{t.asList(list.length)}</button>}
       </div>
-      {(kinds.length > 0 || mine) && <div className="kinds" role="group" aria-label={t.modeT}>
+      {(kinds.length > 0 || mine) && <div className="mapkinds" role="group" aria-label={t.modeT}>
         <button className="minekind" aria-pressed={mine} onClick={() => setMine(x => !x)}><Icon n="heart" size={18} fill />{t.myKind}</button>
         {kinds.map(([k, n]) => <button key={k} aria-pressed={only === k} onClick={() => setKind(only === k ? null : k)}><Sign k={k} />{t.modes[k]} <small>{n}</small></button>)}
       </div>}
