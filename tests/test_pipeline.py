@@ -148,6 +148,10 @@ assert _kind_of(["israeli-musicians", "live-music"], "Rita") == ("music", "live"
 assert _kind_of(["live-music", "meetups"], "Sound Meditation with Darwish") == ("cultural", "general") and _kind_of(["parties"], "GAZE DAYS") == ("music", "dj-set") and _kind_of([], "Vintage Market")[0] == "market"
 assert not _expand({**_page, "sta_category": "meetups workshop"}, _d) and _expand({**_page, "title": "Liam Golan", "sta_category": "live-music"}, _d)
 assert not _expand({**_page, "title": "Puppet show for families"}, _d) and not _expand({**_page, "venue_name": "Cinema City Glilot"}, _d)
+def _ev(i, src, title, at): return dict(id=i, source=src, title=title, description="", category="music", subcategory="live", venue_name="Heichal HaTarbut", event_date="2026-12-27", start_time=at, price_max=None, image_url=None, ticket_url=None, tags=[])
+_mahler = [_ev(1, "secret_tel_aviv", "Mahler Symphony No. 2", "20:00"), _ev(2, "venue_ipo", "להב שני מנצח על מהלר", "20:00")]
+assert find_duplicates(_mahler)[0] == {1: 2}
+assert find_duplicates([*_mahler, _ev(3, "tickchak", "אביב גפן", "20:00")])[0] == {}          # two halls at once: cannot tell which
 from datetime import datetime, timezone
 import scraper_instagram as ig
 _e = dict(title="Trio", date="2026-12-31", weekday="Thursday", start="21:00", venue="", kind="jazz", about="", price=-1, ticket="", clear=True)
