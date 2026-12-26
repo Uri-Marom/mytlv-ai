@@ -29,6 +29,12 @@ export function today(at) {
 /** The night an event belongs to: a 01:00 set is part of the previous evening. */
 export const nightOf = ev => (ev.start && ev.start < "06:00" ? addDays(ev.date, -1) : ev.date);
 
+/** Tonight, things that began over an hour ago. */
+export function longGone(ev, now, { date, time } = cityNow()) {
+  const hourAgo = `${String(Math.max(0, +time.slice(0, 2) - 1)).padStart(2, "0")}${time.slice(2)}`;
+  return !!ev.start && nightOf(ev) === now && (date > now ? ev.date === now || ev.start < hourAgo : ev.date === now && ev.start < hourAgo);
+}
+
 /** Sort key within a night: 01:00 comes after 23:00. */
 export function sortTime(ev) {
   if (!ev.start) return "99:99";

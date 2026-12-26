@@ -370,3 +370,19 @@ test("a place turned down for its price says nothing about its kitchen", () => {
   const back = importTaste(exportTaste({ ...EMPTY, food: { yes: [], no: ["a"], top: [], why: { a: ["price:4"] } } }), EMPTY, ACTION);
   assert.deepEqual(back.food.why, { a: ["price:4"] });
 });
+
+import { AHEAD, ahead } from "../src/lib/taste.js";
+import { byNight as nightly } from "../src/lib/taste.js";
+import { longGone } from "../src/lib/dates.js";
+test("two weeks ahead: taste only, a few a day, a run once, saved nights always", () => {
+  const mon = [...Array(6)].map((_, i) => ev({ date: "2031-01-06", venue: `V${i}` })), run = ["2031-01-07", "2031-01-08", "2031-01-20"].map(date => ev({ title: "Run", date }));
+  const off = ev({ date: "2031-01-09", style: "standup" }), kept = ev({ date: "2031-01-10", style: "standup", title: "Kept" }), late = ev({ date: "2031-01-20", title: "Too far" });
+  const all = [...mon, ...run, off, kept, late], m = buildModel(prefs({ love: ["indie"] })), sc = new Map(all.map(e => [e.id, score(e, m)]));
+  const get = (saved = {}, styles) => ahead(nightly(all), sc, "2031-01-06", saved, styles), a = get({ [kept.id]: 1 });
+  assert.equal(AHEAD, 14); assert.deepEqual(a.map(d => d.day), ["2031-01-06", "2031-01-07", "2031-01-10"]);
+  assert.equal(a[0].list.length, 3); assert.equal(a[0].more, 3); assert.equal(a[1].dates.get(run[0].id), 1); assert.deepEqual(a[2].list, [kept]);
+  assert.equal(get({ [run[1].id]: 1 }).find(d => d.list.some(e => e.title === "Run")).day, "2031-01-08");
+  assert.deepEqual(get({}, ["film"]), []); assert.deepEqual(parseDay("next/music"), { day: "next", mode: "music", place: null });
+  const c = { date: "2031-01-06", time: "22:00" }; assert.equal(longGone(ev({ date: "2031-01-06", start: "20:00" }), "2031-01-06", c), true);
+  assert.equal(longGone(ev({ date: "2031-01-06", start: "21:30" }), "2031-01-06", c), false); assert.equal(longGone(ev({ date: "2031-01-07", start: "10:00" }), "2031-01-06", c), false);
+});

@@ -5,7 +5,7 @@
 //                   the event's features (venue, style, genre, artist, words,
 //                   tags). Signals fade over months, and outlive the event.
 import { compile, subjectOf } from "./subjects.js";
-import { nightOf, sortTime } from "./dates.js";
+import { addDays, isWeekend, longGone, nightOf, sortTime } from "./dates.js";
 import { peopleOf } from "./people.js";
 
 export const STYLES = ["indie", "underground", "jazz", "classical", "bars", "concerts", "mainstream",
@@ -195,6 +195,22 @@ export function pickTop(events, scores, cap) {
     if (e.venue) nVenue[e.venue] = (nVenue[e.venue] || 0) + 1;
   }
   return out;
+}
+
+/** The coming two weeks, their taste only: [{ day, list, more, dates }]. A few a day, more at the weekend, saved nights always.
+ *  A show with many dates comes once: on a night they saved, else the first. `dates`: id → how many other dates it has. */
+export const AHEAD = 14;
+export function ahead(nights, scores, now, saved = {}, styles = null) {
+  const days = Array.from({ length: AHEAD }, (_, i) => addDays(now, i)), runs = {}, used = new Set();
+  const on = Object.fromEntries(days.map(d => [d, (nights[d] || []).filter(e => (!styles || styles.includes(e.style)) && !longGone(e, now) && (saved[e.id] || scores.get(e.id).score > PICK))]));
+  for (const d of days) for (const e of on[d]) { const k = seriesKey(e); runs[k] = (runs[k] || 0) + 1; if (saved[e.id]) used.add(k); }
+  return days.map(day => {
+    const mine = on[day].filter(e => saved[e.id]), room = Math.max(0, (isWeekend(day) ? 5 : 3) - mine.length);
+    const pool = on[day].filter(e => !saved[e.id] && !used.has(seriesKey(e))), all = pickTop(pool, scores, 99), picks = all.slice(0, room);
+    for (const e of picks) used.add(seriesKey(e));
+    const list = [...mine, ...picks].sort((a, b) => (sortTime(a) < sortTime(b) ? -1 : 1));
+    return { day, list, more: all.length - picks.length, dates: new Map(list.map(e => [e.id, runs[seriesKey(e)] - 1])) };
+  }).filter(d => d.list.length);
 }
 
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

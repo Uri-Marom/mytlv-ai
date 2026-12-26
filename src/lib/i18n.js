@@ -34,6 +34,7 @@ export const genreName = (g, l) => GENRES[g]?.[l === "he" ? 1 : 0] || g;
 
 const EN = {
   days: "Days", book: "Book", swipe: "Swipe", mine: "Mine",
+  twoWeeks: "Two weeks", twoA: "Next", twoB: "days", wholeDay: "All of it", moreForYou: n => `${n} more`, moreDates: n => (n === 1 ? "1 more date" : `${n} more dates`),
   tonight: "Tonight", tomorrow: "Tomorrow",
   forYou: n => `${n} for you`, on: n => `${n} on in town`,
   nothing: "Nothing here is your kind of night, going by what I know so far.",
@@ -120,6 +121,7 @@ const EN = {
 };
 const HE = {
   days: "ימים", book: "כרטיסים", swipe: "הכר אותי", mine: "שלי",
+  twoWeeks: "שבועיים", twoA: "הבאים", twoB: "ימים", wholeDay: "כל היום", moreForYou: n => `עוד ${n}`, moreDates: n => (n === 1 ? "עוד מועד" : `עוד ${n} מועדים`),
   tonight: "הערב", tomorrow: "מחר",
   forYou: n => `${n} בשבילך`, on: n => `${n} קורים בעיר`,
   nothing: "לפי מה שידוע לי עד עכשיו, אין כאן ערב בסגנון שלך.",

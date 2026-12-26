@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
 import { QUIET, STYLES, outOf, wildcard } from "../lib/taste.js";
-import { addDays, cityNow, dow, fmt, isWeekend } from "../lib/dates.js";
+import { addDays, cityNow, dow, longGone, fmt, isWeekend } from "../lib/dates.js";
 import { styleName, topicName } from "../lib/i18n.js";
 import { MODES, modeOf, nextWith } from "../lib/modes.js";
 import { pickTop } from "../lib/taste.js";
@@ -14,25 +14,26 @@ import Icon from "./Icon.jsx";
 
 const RAIL = 60;
 
-function dayName(iso, now, t, lang) {
+export function dayName(iso, now, t, lang) {
   if (iso === now) return t.tonight;
   if (iso === addDays(now, 1)) return t.tomorrow;
   return fmt(iso, lang, { weekday: "long" });
 }
 
-function Rail({ day, go }) {
-  const { nights, picksFor, now, lang } = useApp();
+export function Rail({ day, go }) {
+  const { nights, picksFor, now, t, lang } = useApp();
   const ref = useRef(null), first = useRef(true);
   const days = useMemo(() => Array.from({ length: RAIL }, (_, i) => addDays(now, i)), [now]);
   useEffect(() => {
-    const box = ref.current, el = box?.querySelector("[aria-current]");
-    if (!el) return;
+    const box = ref.current, el = box?.querySelector(".tab[aria-current]:not(.two)");
+    if (!el) { first.current = false; return; }
     const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
     box.scrollBy({ left: a.left + a.width / 2 - b.left - b.width / 2, behavior: first.current ? "auto" : "smooth" });
     first.current = false;
   }, [day, lang]);
   return (
     <nav className="rail" ref={ref}>
+      <button className="tab two" aria-current={day === "next" ? "page" : undefined} onClick={() => go("next")} aria-label={`${t.twoWeeks}: ${t.eatNew}`}><small>{t.twoA}</small><b>14</b><span>{t.twoB}</span></button>
       {days.map(d => {
         const n = picksFor(d).length, num = +d.slice(8);
         return (
@@ -50,10 +51,10 @@ function Rail({ day, go }) {
 }
 
 /** What do you feel like? */
-function Modes({ mode, pick }) {
+export function Modes({ mode, pick, list = MODES }) {
   const { t } = useApp(), ref = useRef(null);
   useEffect(() => { const b = ref.current, el = mode && b.querySelector("[aria-pressed=true]"); if (el) { const x = el.getBoundingClientRect(), y = b.getBoundingClientRect(); if (x.left < y.left || x.right > y.right) b.scrollBy({ left: x.left + x.width / 2 - y.left - y.width / 2 }); } }, [mode]);
-  return <div className="chips modes" role="group" aria-label={t.modeT} ref={ref}>{[{ id: null }, ...MODES].map(m => (
+  return <div className="chips modes" role="group" aria-label={t.modeT} ref={ref}>{[{ id: null }, ...list].map(m => (
     <button key={m.id || "all"} aria-pressed={mode === m.id} onClick={() => pick(mode === m.id ? null : m.id)}>{t.modes[m.id || "all"]}</button>))}</div>;
 }
 
@@ -73,10 +74,7 @@ export default function Days({ day, mode, go, to }) {
     [day, mode, events, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects, prefs.cap, now]);     // eslint-disable-line
 
   const { picks, wild, rest, started } = useMemo(() => {
-    const { date, time } = cityNow();
-    // Tonight, things that began over an hour ago move out of the way.
-    const hourAgo = `${String(Math.max(0, +time.slice(0, 2) - 1)).padStart(2, "0")}${time.slice(2)}`;
-    const gone = e => day === now && e.start && (date > now ? e.date === now || e.start < hourAgo : e.date === now && e.start < hourAgo);
+    const gone = e => longGone(e, now);        // tonight, they move out of the way
     const live = all.filter(e => !gone(e));
     const here = new Set(live.map(e => e.id)), first = settled.picks.filter(e => !gone(e)), picks = first.filter(e => here.has(e.id));
     // One was turned down: the next best takes the last place.

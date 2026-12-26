@@ -18,12 +18,13 @@ import Sheet from "./components/Sheet.jsx";
 import Search from "./components/Search.jsx";
 import Missing from "./components/Missing.jsx";
 import Requests from "./components/Requests.jsx";
+import Ahead from "./components/Ahead.jsx";
 import MapView from "./components/Map.jsx";
 import Been from "./components/Been.jsx";
 import PlaceSheet from "./components/Place.jsx";
 import { oldCity, parseDay } from "./lib/modes.js";
 
-// Routes: #/day/2026-12-25 · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/book · #/swipe · #/mine · #/add · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/day/next (two weeks, for you) · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/book · #/swipe · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
 // #/been (rate nights they were at) · #/city/… (old links, now a filter over the day)
 // #/requests/<key> (the owner's list of requested places)
@@ -324,7 +325,7 @@ export default function Fomo() {
               </div>
             </main>
           ) : view === "map" ? <MapView /> : view === "book" ? <Book /> : view === "swipe" ? <Swipe go={go} verdict={verdict} food={base.current.food} /> : view === "mine" ? <Mine /> : view === "been" ? <Been /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
-          : <Days day={day} mode={mode} go={goDay} to={go} />)}
+          : day === "next" ? <Ahead mode={mode} go={goDay} to={go} /> : <Days day={day} mode={mode} go={goDay} to={go} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} verdict={verdict} />}
         {placeId && around?.places && <PlaceSheet id={placeId} onClose={() => showPlace(null)} />}

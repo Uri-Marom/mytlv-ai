@@ -142,6 +142,12 @@ the device, and must never be committed or stored in the database. Places we do 
 - A venue only reaches picks if `styleOf` (api/_shape.js) classifies it well:
   register it in `venues.py`, then run `python venues.py`.
 
+## Two weeks for you (Dec 2026)
+
+`#/day/next[/<mode>]` (`Ahead.jsx`, first tab of the date strip, always in reach): the coming 14 days, their taste only. `ahead()` in taste.js (tested): 3 a day,
+5 from Thursday to Saturday, saved nights always, a show with many dates once (the saved night, else the first). It is a shortlist: no "everything else",
+no wildcard, and no eat / art, which have no date. A day's heading opens that day.
+
 ## Swipe left, on every list (Dec 2026)
 
 `Away.jsx` is the gesture; `Rows` (Event.jsx) is every plain list of events: use it, not `Row`, for a new one. Removing = `act(ev, "nope")`: that show goes on all

@@ -12,9 +12,9 @@ export const MODES = [
 ];
 export const modeOf = id => MODES.find(m => m.id === id) || null;
 
-/** "2026-12-29/eat/p-thai" → { day, mode, place }. The day may be left out. */
+/** "2026-12-29/eat/p-thai" → { day, mode, place }. The day may be left out, or "next": the coming two weeks. */
 export function parseDay(arg) {
-  const [a = "", b = "", ...c] = (arg || "").split("/"), dated = /^\d{4}-\d\d-\d\d$/.test(a);
+  const [a = "", b = "", ...c] = (arg || "").split("/"), dated = a === "next" || /^\d{4}-\d\d-\d\d$/.test(a);
   const mode = modeOf(dated ? b : a) ? (dated ? b : a) : null, rest = dated ? c : [b, ...c];
   return { day: dated ? a : null, mode, place: mode === "eat" && rest[0] ? decodeURIComponent(rest[0]) : null };
 }

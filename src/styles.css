@@ -408,3 +408,9 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } bo
 .sheet .away > .row { background: var(--paper); }
 /* every reason in sight, not off the edge */
 .toast .why-row { flex-wrap: wrap; overflow: hidden auto; max-height: 152px; gap: 6px; padding-inline-end: 10px; } .toast .why-row button { min-height: 40px; }
+
+/* Two weeks for you: always at the start of the date strip */
+.tab.two { position: sticky; inset-inline-start: calc(var(--pad) * -1); z-index: 1; width: 62px; background: var(--wall); border-inline-end: 2px solid var(--ink); } .tab.two span { font-size: 12px; line-height: 13px; color: var(--dim); } .tab.two[aria-current] { background: var(--ink); } .tab.two[aria-current] span { color: inherit; }
+.ahead .dayhead h1 { font-size: clamp(60px, 16vw, 140px); } .ahead .rest { margin-top: 30px; }
+.ahead h2 button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; text-align: start; font: inherit; color: inherit; } .ahead h2 small, .ahead h2 em { font: 600 14px/1.2 var(--text); letter-spacing: 0; white-space: nowrap; color: var(--dim); } .ahead h2 em { margin-inline-start: auto; font-style: normal; display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
+.ahead h2 span { white-space: nowrap; } @media (max-width: 350px) { .ahead h2 button { gap: 7px; } .ahead h2 { font-size: 36px; } }
