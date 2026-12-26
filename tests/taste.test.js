@@ -206,3 +206,25 @@ test("reasons, people and past nights travel in the taste link", () => {
   const q = importTaste(exportTaste(p), prefs(), ACTION), s = q.signals[e.id];
   assert.deepEqual([q.people, s.people, s.why, s.been, s.v], [["דרור קרן"], ["שיר ראובן"], ["venue"], true, 3]);
 });
+
+import { alike, clock, comingMoves, comingNights, happyAt, openAt, rankPlaces, sortShows } from "../src/lib/around.js";
+test("happy hours know the day, the late ones after midnight, and when they are over", () => {
+  const p = { happy: { days: [6], at: [["18:00", "20:00"], ["00:00", "02:00"]], deal: "" }, hours: { 6: ["18:00", "02:00"] } }, at = s => clock(new Date(s));
+  assert.equal(happyAt(p, at("2026-12-26T19:00:00+02:00")).st, "on"); assert.equal(happyAt(p, at("2026-12-26T16:00:00+02:00")).from, "18:00");
+  assert.equal(happyAt(p, at("2026-12-26T21:00:00+02:00")).from, "00:00"); assert.equal(happyAt(p, at("2026-12-27T01:00:00+02:00")).st, "on");
+  assert.equal(happyAt(p, at("2026-12-27T03:00:00+02:00")).st, "over"); assert.equal(happyAt(p, at("2026-12-27T19:00:00+02:00")), null);
+  assert.ok(openAt(p, at("2026-12-27T01:00:00+02:00")) && !openAt(p, at("2026-12-26T12:00:00+02:00")));
+});
+test("a liked place brings its sister places first, then similar ones; it never touches events", () => {
+  const P = [{ id: "a", kind: "cocktail", group: "g", name: "A" }, { id: "b", kind: "eat", group: "g", name: "B" }, { id: "c", kind: "cocktail", name: "C", vibe: ["late"] }, { id: "d", kind: "eat", name: "D" }];
+  const r = rankPlaces(P, { yes: ["a"], no: [] }), s = i => r.get(i).score;
+  assert.ok(s("b") > s("c") && s("c") > s("d")); assert.equal(r.get("b").like.id, "a"); assert.equal(rankPlaces(P, { yes: [], no: ["a"] }).get("a").score, -99);
+  assert.ok(rankPlaces(P, { yes: [], no: ["a"] }).get("c").score < 0); assert.equal(alike(P[0], P[0]), 0);
+});
+test("weekly nights land on their next day, goodbyes come first, exhibitions sort by urgency", () => {
+  const N = comingNights([{ id: "w", days: [3], until: "2027-01-27" }, { id: "gone", days: [3], until: "2026-12-29" }, { id: "d", date: "2027-01-04" }, { id: "old", date: "2026-12-01" }], "2026-12-26");
+  assert.deepEqual(N.map(x => [x.id, x.on]), [["w", "2026-12-30"], ["d", "2027-01-04"]]);
+  assert.deepEqual(comingMoves([{ id: 1, type: "opening", date: "2026-12-20" }, { id: 2, type: "closing", date: "2026-12-31" }, { id: 3, type: "closing", date: "2026-12-01" }, { id: 4, type: "opening", date: "2026-06-01" }], "2026-12-26").map(m => m.id), [2, 1]);
+  const S = sortShows([{ id: "l", from: "2026-11-01", to: "2026-12-31" }, { id: "o", from: "2026-11-01", to: "2027-03-01" }, { id: "s", from: "2027-01-08", to: "2027-04-30" }, { id: "y", from: "2025-01-01", to: "2027-12-31" }, { id: "x", to: "2026-12-01" }], "2026-12-26");
+  assert.deepEqual([S.last, S.on, S.soon, S.long].map(L => L.map(x => x.id).join()), ["l", "o", "s", "y"]);
+});

@@ -32,6 +32,11 @@ function devApi() {
         if (req.method === "PATCH") asked.find(x => x.id === d.id).status = d.status;
         res.end(JSON.stringify({ requests: asked }));
       });
+      for (const path of ["/api/past", "/api/around"])
+        server.middlewares.use(path, async (req, res) => {
+          const r = await fetch(`https://tlv-events.vercel.app${req.originalUrl}`);
+          res.statusCode = r.status; res.setHeader("Content-Type", "application/json"); res.end(await r.text());
+        });
       server.middlewares.use("/api/refresh", (req, res) => {
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ status: "idle", steps: [], pct: 0 }));

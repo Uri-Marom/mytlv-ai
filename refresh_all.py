@@ -474,6 +474,12 @@ def run(run_id=None, only=None, http_only=False, budget=None, trigger="cli", wor
     except Exception as e:
         log.warning(f"people failed: {e}")
         log.info(traceback.format_exc())
+    try:
+        import around
+        around.run(with_db)
+    except Exception as e:
+        log.warning(f"around failed: {e}")
+        log.info(traceback.format_exc())
     return run_id, total, steps
 
 

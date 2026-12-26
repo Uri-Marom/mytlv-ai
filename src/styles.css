@@ -316,3 +316,21 @@ a.listen { text-decoration: none; }
 .rate button[aria-pressed="true"] { background: var(--ink); color: var(--wall); } .rate .loved[aria-pressed="true"] { background: #ffd400; color: #111; }
 .ownpast { margin-top: 26px; } .been .searchbar { margin-top: 10px; } .been .row > .what { flex: 1; min-width: 0; } a.addmore { text-decoration: none; color: inherit; }
 @media (max-height: 700px) { .swipe.going .dayhead p { display: none; } .swipebtns:not(.verdict) { margin: 12px 0 4px; } }
+
+/* Around town: food and drink, exhibitions */
+.nav button { padding-inline: 2px; min-width: 0; } .nav button span { white-space: nowrap; }
+.cityview .dayhead { padding-bottom: 4px; } .cityview .dayhead h1 { font-size: clamp(60px, 15vw, 120px); } .lede { max-width: 60ch; margin: 4px 0 12px; }
+.cityview .rest { margin-top: 36px; } .cityview .rest > .rows { margin-top: 10px; } .cityview .rest > .btn, .cityview .rest > .quietbtn { margin-top: 12px; }
+.place .what small, .note .what small { display: block; } .place .deal { color: var(--ink) !important; font-weight: 600; } .place .deal.on::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; background: var(--hot); border-radius: 50%; }
+.note a { text-decoration: none; } .note .kind { flex: none; width: 74px; font: 700 25px/.9 var(--display); padding-top: .08em; } .note.closing .kind { color: var(--hot); }
+.placecard { background: var(--paper); padding: 16px; margin: 18px 0 0; scroll-margin-top: 10px; border-top: 6px solid var(--hot); } .placecard header { display: flex; align-items: start; justify-content: space-between; gap: 8px; } .placecard h2 { font-size: 46px; } .placecard h3 { font-size: 27px; margin: 18px 0 6px; } .placecard .deal { margin-top: 6px; }
+.placecard .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .placecard .btn { min-height: 44px; } .placecard .datechips { flex-wrap: wrap; } .placecard .datechips span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px dashed var(--line); font-size: 14px; }
+.shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 24px; border-top: 2px solid var(--ink); margin-top: 10px; } .shows li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.shows a { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 12px 0; text-decoration: none; align-items: center; } .shows img, .nopic { flex: none; width: 96px; height: 96px; object-fit: cover; background: var(--line); }
+.nopic { padding: 7px; overflow: hidden; background: #1b3bff; color: #ffe9d6; } .nopic.k-gallery { background: #ffd60a; color: #111; } .nopic.k-indie { background: #ff7ab8; color: #2a0014; } .nopic i { font: 700 21px/.88 var(--display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.shows .what b { display: inline-block; font-size: 14px; } .shows .what small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.credit { margin-top: 30px; font-size: 14px; color: var(--dim); } a.foundname { display: block; text-decoration: none; padding: 4px 0; }
+@media (prefers-color-scheme: dark) { .shows img { background: #3a3c44; } }
+.cityview .toggle.near { position: static; box-shadow: none; }
+/* A swipe that starts on the message still reaches the card under it. */
+body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } body:has(main.swipe) .toast button { pointer-events: auto; }

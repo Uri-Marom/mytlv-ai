@@ -17,6 +17,8 @@ scrapers → refresh_all.py → Neon → api/events.js (+ api/_shape.js) → src
 src/
   main.jsx, Fomo.jsx      app shell: state, actions, hash routes
   components/             Days · Radar · Swipe ("הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
+  components/City.jsx     "City" tab (#/city/food, #/city/art, #/city/<place id>), Been.jsx (#/been), Why.jsx
+  lib/around.js           its logic: happy hours, similar places, urgency — pure, tested
   lib/taste.js            styles, signals, scoring, picks, wildcard, swipe deck — pure, tested
   lib/near.js             what is on now, distances · lib/map.js: Google or Leaflet
   lib/dates.js            city time; a "night" runs until 06:00
@@ -37,6 +39,8 @@ scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Cons
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
+people.py                 who takes part in each show · youtube.py: clips for silent shows
+around.py, around.json    food and drink, openings and goodbyes, exhibitions
 dedupe.py, venues.py      duplicates; canonical venue registry
 ```
 
@@ -146,6 +150,18 @@ marathons do not publish who is on, so they cannot be found by comedian.
   counts ×1.5 for that alone. Without one it counts for everything, split among a cast.
 - Nights they were at: `#/been` and the Past switch in search, from `api/past.js` (listings
   since June 2026). Ratings are signals with `been: true`; a play or film already seen is not picked again.
+
+## Around town (around.py, City tab)
+
+Things that are not a night out live in their own tab and never enter the nightly feed, picks
+or Swipe. Food has its own taste (`prefs.food` yes/no, `prefs.see` for exhibitions).
+Runs after every refresh; table `around` (id, kind, data); `api/around.js` adds food nights from `events`.
+- Places and happy hours: HappyTLV. Its terms allow quoting data with a link, so keep the credit line.
+- Openings: DelivApp Local (daily). Goodbyes, what is coming, weekly specials, tastings and
+  who owns what are kept by hand in `around.json`, each with its source; specials have an `until`.
+- Exhibitions: each museum or gallery's own page (`SHOWS`); one with no dates goes in `around.json`.
+- Telavivian (paid, terms forbid copying), Star Wine List (blocks bots) and ANU museum (robots.txt): leave them.
+- Look without saving: `python3 around.py --out x.json`.
 
 ## "Update now" button (in-app refresh)
 

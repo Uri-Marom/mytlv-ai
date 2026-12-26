@@ -91,6 +91,14 @@ const EN = {
   pastN: n => (n >= 60 ? "The latest 60" : `${n} found`), pastNone: q => `No past listing for “${q}”.`, pastOther: "Not in the list?", pastOwn: "My listings go back to June 2026. Rate the name itself and I’ll learn from that.",
   loved: "Loved it", liked: "Liked it", bad: "Not great", howWasIt: "How was it?", howSub: "Nights you saved. What you actually went to teaches me the most.", beenHide: "I didn’t go to the rest",
   been: "Nights you’ve been to", beenSub: "Rate a few and your picks get closer.", beenLink: "Rate them, and your picks get closer", beenGo: "Or rate nights you’ve been to", beenFind: "Find a night", beenPh: "Artist, show or place", beenRated: "Rated",
+  city: "City", cityT: "Around town", eat: "Food & drink", art: "Exhibitions", cityWait: "Looking around", cityFail: "Couldn’t load this.",
+  eatSub: "Kept apart from your nights. ♥ a place and I’ll find more by the same people, or with the same feel.", artSub: "Museums, galleries and small spaces. Open for weeks, so no rush, until there is.",
+  moves: "Hello, goodbye", movesSub: "Last chances first, then what’s new", closing: "Closing", coming: "Coming", opening: "New", lastDay: "Last night", endOf: "Around", via: v => `via ${v}`,
+  specials: "Only on certain days", specialsSub: "Tastings, pop-ups and weekly nights", tasting: "Tasting", popup: "Pop-up", weekly: "Weekly", food: "Food night",
+  hhNow: "Happy hour now", hhLater: "Happy hour later today", hhNone: "No happy hours left today.", till: x => `until ${x}`, happy: "Happy hour", hhDays: "Days",
+  forYouC: "More like what you like", start: "Good places to start", allC: "All places", allN: n => `${n} places`, findPlace: "Name, street or food", openNow: "Open now", moreC: "Show more", noneHere: "Nothing matches.",
+  sameWho: g => `Same people: ${g}`, sameVibe: "Similar feel", likeOf: v => `Like ${v}`, byOf: v => `Same people as ${v}`, yes2: "My kind of place", no2: "Not for me", route: "Map", detailsC: "More", today2: "Today", shut: "Closed today", credit: "Happy hours and place details:", openings: "New places:", perHead: n => `about ₪${n} a head`, noted: "Got it. Fewer like that.",
+  wantSee: "Want to see", lastDays: "Last days", onNowC: "Open now", openSoon: "Opening soon", longRun: "Here for a long time", until: d => `Until ${d}`, from: d => `From ${d}`, daysLeft: n => (n <= 0 ? "Last day" : n === 1 ? "1 day left" : `${n} days left`), museum: "Museums", gallery: "Galleries", indie: "Small spaces", everything: "Everything",
   lang: "עב", prev: "Earlier", nextB: "Later",
 };
 const HE = {
@@ -158,6 +166,27 @@ const HE = {
   pastN: n => (n >= 60 ? "60 האחרונים" : n === 1 ? "נמצא אחד" : `נמצאו ${n}`), pastNone: q => `לא מצאתי אירוע שהיה עבור ”${q}“.`, pastOther: "לא ברשימה?", pastOwn: "הרשימות שלי מתחילות ביוני 2026. אפשר לדרג את השם עצמו, וגם מזה אלמד.",
   loved: "מעולה", liked: "טוב", bad: "לא אהבתי", howWasIt: "איך היה?", howSub: "ערבים ששמרת. ממה שהיית בו באמת אני לומד הכי הרבה.", beenHide: "בשאר לא הייתי",
   been: "ערבים שהיית בהם", beenSub: "כמה דירוגים, וההמלצות מדויקות יותר.", beenLink: "לדרג, כדי שההמלצות ידייקו", beenGo: "או לדרג ערבים שכבר היית בהם", beenFind: "למצוא ערב", beenPh: "אמן, מופע או מקום", beenRated: "דורגו",
+  city: "בעיר", cityT: "מסתובבים בעיר", eat: "אוכל ושתייה", art: "תערוכות", cityWait: "מסתכל מה יש", cityFail: "הטעינה לא הצליחה.",
+  eatSub: "בנפרד מהערבים שלך. ♥ על מקום, ואמצא עוד של אותם אנשים או באותה אווירה.", artSub: "מוזיאונים, גלריות וחללים קטנים. פתוח שבועות, אז אין לחץ, עד שיש.",
+  moves: "שלום ולהתראות", movesSub: "קודם מה שנסגר, אחר כך מה שחדש", closing: "נסגר", coming: "בדרך", opening: "חדש", lastDay: "ערב אחרון", endOf: "בערך", via: v => `לפי ${v}`,
+  specials: "רק בימים מסוימים", specialsSub: "טעימות, פופ־אפים וערבים קבועים", tasting: "טעימות", popup: "פופ־אפ", weekly: "כל שבוע", food: "ערב אוכל",
+  hhNow: "האפי האוור עכשיו", hhLater: "האפי האוור בהמשך היום", hhNone: "אין עוד האפי האוור היום.", till: x => `עד ${x}`, happy: "האפי האוור", hhDays: "ימים",
+  forYouC: "עוד כמו מה שאהבת", start: "מקומות טובים להתחיל", allC: "כל המקומות", allN: n => `${n} מקומות`, findPlace: "שם, רחוב או סוג אוכל", openNow: "פתוח עכשיו", moreC: "עוד", noneHere: "אין התאמה.",
+  sameWho: g => `אותם אנשים: ${g}`, sameVibe: "אווירה דומה", likeOf: v => `כמו ${v}`, byOf: v => `של האנשים מ־${v}`, yes2: "מקום בשבילי", no2: "לא בשבילי", route: "מפה", detailsC: "עוד", today2: "היום", shut: "סגור היום", credit: "האפי האוור ופרטי המקומות:", openings: "מקומות חדשים:", perHead: n => `בערך ${n} ₪ לאדם`, noted: "הבנתי. פחות כאלה.",
+  wantSee: "רוצה לראות", lastDays: "ימים אחרונים", onNowC: "פתוח עכשיו", openSoon: "נפתח בקרוב", longRun: "כאן לאורך זמן", until: d => `עד ${d}`, from: d => `מ־${d}`, daysLeft: n => (n <= 0 ? "יום אחרון" : n === 1 ? "נשאר יום" : `נשארו ${n} ימים`), museum: "מוזיאונים", gallery: "גלריות", indie: "חללים קטנים", everything: "הכול",
   lang: "EN", prev: "קודם", nextB: "הבא",
 };
 export const T = { en: EN, he: HE };
+
+// ── Around town ──
+const KIND = { wine: ["Wine bar", "בר יין"], cocktail: ["Cocktails", "קוקטיילים"], beer: ["Beer", "בירה"], bar: ["Bar", "בר"], cafe: ["Café", "בית קפה"], eat: ["Restaurant", "מסעדה"] };
+const FOOD = { italian: ["Italian", "איטלקי"], japanese: ["Japanese", "יפני"], thai: ["Thai", "תאילנדי"], asian: ["Asian", "אסייתי"], french: ["French", "צרפתי"], fish: ["Fish", "דגים"], mexican: ["Mexican", "מקסיקני"], spanish: ["Spanish", "ספרדי"], greek: ["Greek", "יווני"], meat: ["Meat", "בשר"], israeli: ["Israeli", "ישראלי"] };
+const HOOD = { "לב העיר": "City centre", "הצפון הישן": "Old North", "הצפון החדש": "New North", "דיזנגוף": "Dizengoff", "יפו": "Jaffa", "פלורנטין": "Florentin", "נחלת בנימין": "Nahalat Binyamin", "רוטשילד והבימה": "Rothschild & Habima", "כרם התימנים": "Kerem HaTeimanim",
+  "נווה צדק": "Neve Tzedek", "שרונה והקריה": "Sarona", "רמת אביב": "Ramat Aviv", "נמל תל אביב": "The Port", "ביצרון ורמת ישראל": "Bitzaron", "רמת החייל": "Ramat HaHayal" };
+const say = (m, k, lang) => m[k]?.[lang === "he" ? 1 : 0] || "";
+export const kindName = (k, lang) => say(KIND, k, lang);
+export const foodName = (k, lang) => say(FOOD, k, lang);
+export const hoodName = (h, lang) => (lang === "he" ? h : HOOD[h] || h) || "";
+/** Deals are written in Hebrew at the source; the usual shapes read the same in English. */
+export const dealText = (d, lang) => (lang === "he" ? d : (d || "").replace(/^(\d+)%(?: הנחה)? על (?:ה)?שתייה ואוכל$/, "$1% off food and drinks").replace(/^(\d+)%(?: הנחה)? על הכל$/, "$1% off everything").replace(/^(\d+)%(?: הנחה)? על (?:ה)?שתייה$/, "$1% off drinks")
+  .replace(/^(\d+)%(?: הנחה)? על (?:ה)?אוכל$/, "$1% off food").replace(/^1\+1 על (?:ה)?שתייה$/, "1+1 on drinks").replace(/^1\+1 על שתייה ואוכל$/, "1+1 on food and drinks").replace(/^תפריט מוזל$/, "Cheaper menu").replace(/^כל התפריט ב-(\d+) ₪$/, "Everything ₪$1"));

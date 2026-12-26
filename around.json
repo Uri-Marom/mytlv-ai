@@ -1,0 +1,46 @@
+{
+  "_": "Kept by hand, each with where it was read. groups: who is behind what (names as HappyTLV spells them, or a new name). nights: one-off (date), weekly (days 0=Sunday, until) food nights. moves: goodbyes and what is coming; openings arrive by themselves. shows: exhibitions whose site gives no dates.",
+  "groups": [
+    {"id": "bellboy", "he": "קבוצת בל בוי", "en": "Bellboy group", "who": "אריאל לייזגולד", "places": ["בל בוי Bellboy", "223", "פנטסטיק (Fantastic)", "פליקס"], "src": "https://bellboygroup.com/barservices/"},
+    {"id": "shani", "he": "אייל שני ושחר סגל", "en": "Eyal Shani & Shahar Segal", "places": ["הסלון של אייל שני", "רומנו", "גילה וננסי"], "src": "https://tlvonline.co.il/%D7%A4%D7%A0%D7%90%D7%99/%D7%92%D7%99%D7%9C%D7%94-%D7%95%D7%A0%D7%A0%D7%A1%D7%99-%D7%90%D7%99%D7%99%D7%9C-%D7%A9%D7%A0%D7%99-%D7%A0%D7%A1%D7%92%D7%A8%D7%AA"},
+    {"id": "gamlieli", "he": "מושיקו גמליאלי", "en": "Moshiko Gamlieli", "places": ["בר 51", "בר פרונטו", "בוב"], "src": "https://www.mako.co.il/food-restaurants/restaurant-news/Article-ad012ab901c0791027.htm"},
+    {"id": "shitrit", "he": "יוסי שטרית", "en": "Yossi Shitrit", "places": ["היבה", "ברטה", "עפריט"], "src": "https://delivapp.com/il/he/local"},
+    {"id": "neriah", "he": "יובל בן נריה", "en": "Yuval Ben Neriah", "places": ["מסעדת a", "טאיזו"], "src": "https://he.wikipedia.org/wiki/%D7%99%D7%95%D7%91%D7%9C_%D7%91%D7%9F_%D7%A0%D7%A8%D7%99%D7%94"},
+    {"id": "roth", "he": "מושיק רוט", "en": "Moshik Roth", "places": ["מושיק&", "קומראן"], "src": "https://www.happytlv.com/fine-dining/qumran"},
+    {"id": "avraham", "he": "מושיקו אברהם", "en": "Moshiko Avraham", "places": ["מונרו", "נואמה"], "src": "https://www.happytlv.com/fine-dining/monroe"},
+    {"id": "raveh", "he": "האנשים של קפה זוריק", "en": "The Café Zurik people", "who": "גל רווה", "places": ["תל א וין", "שאטו שועל", "אל וסינו"], "src": "https://www.mako.co.il/food-restaurants/restaurant-news/Article-61c95301b730781027.htm"},
+    {"id": "r2m", "he": "קבוצת R2M", "en": "R2M group", "who": "רותי ומתי ברודו", "places": ["הוטל מונטיפיורי", "R48 שולחן שף", "קופי בר", "דליקטסן"], "src": "https://he.wikipedia.org/wiki/%D7%A8%D7%95%D7%AA%D7%99_%D7%91%D7%A8%D7%95%D7%93%D7%95"},
+    {"id": "ocd", "he": "קבוצת OCD", "en": "OCD group", "who": "רז רהב", "places": ["או.סי.די", "תרצה"], "src": "https://www.ocdtlv.com/tirza"},
+    {"id": "avidan", "he": "האחים אבידן", "en": "The Avidan brothers", "places": ["קונסיירג׳"], "src": "https://avidang.co.il/"},
+    {"id": "odmd", "he": "קבוצת ODMD", "en": "ODMD group", "places": ["אלאלי", "זותי"], "src": "https://timeout.co.il/alali/"},
+    {"id": "aka", "he": "הצוות של A.K.A", "en": "The A.K.A team", "who": "איתי קושמרו", "places": ["A.K.A", "טרטוריה אונה"], "src": "https://www.happytlv.com/magazine/tel-aviv-restaurants-2026-recap"},
+    {"id": "atzil", "he": "קבוצת פרא־אציל", "en": "Pera-Atzil group", "who": "אביעד פלד ואורי שטיינברג", "places": ["פרא"], "src": "https://www.israelhayom.co.il/food/food-news/article/22035952"},
+    {"id": "lashuk", "he": "קבוצת לה שוק", "en": "La Shuk group", "places": ["א לה בר", "לה שוק", "קפה קוקו"], "src": "https://ontopo.com/magazine/"},
+    {"id": "birbazaar", "he": "בירבזאר", "en": "Beer Bazaar", "places": ["בירבזאר - הבימה", "בירבזאר - שוק הכרמל"], "src": "https://www.happytlv.com/tel-aviv-happy-hours"},
+    {"id": "birgarden", "he": "ביר גארדן", "en": "Beer Garden", "places": ["ביר גארדן", "ביר גארדן דיזינגוף"], "src": "https://www.happytlv.com/tel-aviv-happy-hours"},
+    {"id": "sanremo", "he": "קזינו סן רמו", "en": "Casino San Remo", "places": ["קזינו סן רמו", "קנטינה קזינו סן רמו"], "src": "https://www.happytlv.com/tel-aviv-happy-hours"},
+    {"id": "cabkam", "he": "קאב קאם", "en": "Cab Kam", "places": ["קאב קאם", "נאי"], "src": "https://www.happytlv.com/magazine/tel-aviv-restaurants-2026-recap"}
+  ],
+  "nights": [
+    {"id": "a-ramen", "type": "popup", "place": "מסעדת a", "days": [3], "until": "2027-01-27", "start": "12:00", "end": "15:00", "he": "בר ראמן יפני של יובל בן נריה", "en": "Yuval Ben Neriah’s Japanese ramen bar", "src": "https://ontopo.com/magazine/news/a-restaurant-ramen-pop-up-tel-aviv/"},
+    {"id": "hudson-tzora", "type": "tasting", "place": "הדסון לילי", "date": "2027-01-04", "he": "יקב צרעה מתארח: בשר, צרעה ובורדו", "en": "Tzora winery takes over: meat, Tzora and Bordeaux", "src": "https://ontopo.com/magazine/news/food-news-23-12-2026/"},
+    {"id": "taizu-india", "type": "popup", "place": "טאיזו", "date": "2027-01-25", "he": "הערב ההודי", "en": "The Indian evening", "src": "https://ontopo.com/magazine/news/new-this-week-2026-12-02/"},
+    {"id": "nordr-pizza", "type": "popup", "place": "נורדר", "days": [2], "until": "2027-01-31", "he": "הפיצות של רענן נוסל", "en": "Raanan Nosal’s pizzas", "src": "https://ontopo.com/magazine/news/food-news-16-12-2026/"},
+    {"id": "poupee-french", "type": "weekly", "place": "פופה", "days": [1], "until": "2027-01-31", "he": "שני צרפתי עם יונתן רושפלד", "en": "French Mondays with Yonatan Roshfeld", "src": "https://ontopo.com/magazine/news/food-news-16-12-2026/"},
+    {"id": "rova-pitchers", "type": "weekly", "place": "הרובע", "days": [5], "until": "2027-02-28", "start": "12:00", "end": "16:00", "he": "כל קנקני האלכוהול ב־99 ₪", "en": "Every pitcher of drinks ₪99", "src": "https://ontopo.com/magazine/news/rova-wine-bar-friday-cocktail-pitchers-tel-aviv/"},
+    {"id": "cabkam-tiki", "type": "weekly", "place": "קאב קאם", "days": [5], "until": "2027-01-31", "start": "12:00", "end": "15:30", "he": "Fish & Tiki: דגים שלמים וקוקטיילים ב־30 ₪", "en": "Fish & Tiki: whole fish, ₪30 cocktails", "src": "https://ontopo.com/magazine/news/new-this-week-30-11-25/"},
+    {"id": "opp-monday", "type": "weekly", "place": "Oppenheimer", "days": [1], "until": "2027-01-31", "he": "ערב דגים ויין", "en": "Fish and wine night", "src": "https://ontopo.com/magazine/news/new-this-week-30-11-25/"},
+    {"id": "chacoli-tray", "type": "weekly", "place": "צ'אקולי", "days": [0, 1, 2, 3, 4], "until": "2027-02-28", "start": "12:00", "end": "16:00", "he": "מגש אנדלוסי, שש מנות קטנות ב־39 ₪", "en": "Andalusian tray, six small dishes for ₪39", "src": "https://ontopo.com/magazine/news/food-news-16-12-2026/"}
+  ],
+  "moves": [
+    {"id": "bye-gj", "type": "closing", "place": "ג'ורג' וג'ון", "date": "2026-12-31", "exact": true, "he": "ארוחת הערב האחרונה, אחרי כמעט שמונה שנים במלון דריסקו", "en": "The last dinner, after nearly eight years at the Drisco", "src": "https://tlvonline.co.il/%D7%A4%D7%A0%D7%90%D7%99/%D7%A1%D7%92%D7%99%D7%A8%D7%AA-%D7%92%D7%95%D7%A8%D7%92-%D7%95%D7%92%D7%95%D7%9F-%D7%91%D7%93%D7%A8%D7%99%D7%A1%D7%A7%D7%95"},
+    {"id": "bye-gila", "type": "closing", "place": "גילה וננסי", "date": "2026-12-31", "he": "ארוחת ערב עם קברט, נסגרת בסוף דצמבר", "en": "Dinner with cabaret, closing at the end of December", "src": "https://tlvonline.co.il/%D7%A4%D7%A0%D7%90%D7%99/%D7%92%D7%99%D7%9C%D7%94-%D7%95%D7%A0%D7%A0%D7%A1%D7%99-%D7%90%D7%99%D7%99%D7%9C-%D7%A9%D7%A0%D7%99-%D7%A0%D7%A1%D7%92%D7%A8%D7%AA"},
+    {"id": "soon-drisco", "type": "coming", "place": "מסעדה חדשה במלון דריסקו", "date": "2027-02-28", "he": "של קבוצת פרא־אציל, בתחילת 2027. השם עוד לא פורסם", "en": "From the Pera-Atzil group, early 2027. No name yet", "src": "https://tlvonline.co.il/%D7%A4%D7%A0%D7%90%D7%99/%D7%A1%D7%92%D7%99%D7%A8%D7%AA-%D7%92%D7%95%D7%A8%D7%92-%D7%95%D7%92%D7%95%D7%9F-%D7%91%D7%93%D7%A8%D7%99%D7%A1%D7%A7%D7%95"},
+    {"id": "new-oku", "type": "opening", "place": "OKU", "date": "2026-12-01", "he": "בר יפני של דוד טור בנחלת בנימין", "en": "David Tur’s Japanese bar on Nahalat Binyamin", "src": "https://debbestfood.com/new-restaurants-israel-december-2026/"}
+  ],
+  "shows": [
+    {"id": "s-hand-artspace-bon", "title": "בון", "artist": "אלחנדרה אוקרט", "venue": "Artspace Tel Aviv", "kind": "indie", "to": "2027-01-09", "url": "https://www.artspacetlv.org/"},
+    {"id": "s-hand-artspace-yossi", "title": "שני יוסי (הדמעות של ארוס)", "artist": "יובל (חיו) חן", "venue": "Artspace Tel Aviv", "kind": "indie", "to": "2027-01-09", "url": "https://www.artspacetlv.org/"},
+    {"id": "s-hand-city-annual", "title": "התערוכה השנתית לאמנות", "artist": "אוצר: ניר הרמט", "venue": "Tel Aviv City Museum", "kind": "museum", "from": "2027-01-01", "to": "2027-01-30", "url": "https://www.shimur.org/events/76973/"}
+  ]
+}
