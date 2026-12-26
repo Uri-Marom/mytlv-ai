@@ -116,6 +116,21 @@ Nights announced only on Instagram or in the press go in `handpicked.json`
 (title, venue, date; optional start, end, description, link, ticket, tags), then
 `refresh_all.py --only handpicked`. `also` in `venues.py` adds search-only names.
 
+## Swipe card
+
+The poster is the card: whole, never cropped (`Art whole`, on a blurred copy of itself). On phones the going out / eat switch sits in the top bar (Fomo.jsx),
+the heading is for screen readers only, and anything added to `.cardcap` takes height from the poster. Check 360 × 587 (the owner's phone in Chrome) and 320 × 568.
+
+## Sold out (soldout.py)
+
+Runs after every refresh and asks each shop's public record (Pres.Global, Eventer, go-out, Luma, HaMeretz 2) → `events.sold_out`, which wins over the listing's tag.
+No answer keeps the last one. Pres.Global's seat maps are behind a bot check: leave them, so "a few odd seats left" still counts as on sale, as in the shop.
+
+## Own tickets to rate (src/lib/diary.js, Dec 2026)
+
+`#/diary/<code>` fills `prefs.diary`: nights and places from someone's own tickets and bookings, rated on `#/been`. The list is personal: it travels after the #, stays on
+the device, and must never be committed or stored in the database. Places we do not list go in `food.known`, so they still teach cuisine, vibe and price.
+
 ## Taste model (src/lib/taste.js)
 
 - Told: styles you love / never want, followed and hidden venues, picks per day.

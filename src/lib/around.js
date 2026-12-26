@@ -44,7 +44,7 @@ export const verdicts = food => ({ ...Object.fromEntries((food.yes || []).map(i 
 
 /** → Map id → { score, like, because } — `like` is the liked place it most resembles, else `because` is a trait [kind, value]. */
 export function rankPlaces(places, food) {
-  const by = new Map(places.map(p => [p.id, p])), v = verdicts(food), sums = {}, yes = [];
+  const by = new Map([...Object.values(food.known || {}), ...places].map(p => [p.id, p])), v = verdicts(food), sums = {}, yes = [];
   for (const [id, n] of Object.entries(v)) {
     const p = by.get(id); if (!p) continue;
     if (n > 0) yes.push(p);

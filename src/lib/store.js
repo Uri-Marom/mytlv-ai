@@ -54,7 +54,7 @@ export function importTaste(code, p, ACTION) {
     if (a in ACTION) signals[id] ||= { v: ACTION[a], a, t: day * 864e5, venue, style, genre, artist, tags: [], words: strs(words), series,
                                          ...(people?.length && { people: strs(people) }), ...(why && { why: strs(why) }), ...(been && { been: true }) };
   for (const id of strs(d.s)) saved[id] ||= Date.now();
-  return { ...p, setup: true, love: strs(d.l), never: strs(d.n), favs: strs(d.f), hidden: strs(d.h), people: strs(d.p), food: { yes: strs(d.y), no: strs(d.z), top: strs(d.x), pass: [] }, see: strs(d.e), topics: Object.fromEntries(strs(d.k).map(id => [id, Date.now()])),
+  return { ...p, setup: true, love: strs(d.l), never: strs(d.n), favs: strs(d.f), hidden: strs(d.h), people: strs(d.p), food: { yes: strs(d.y), no: strs(d.z), top: strs(d.x), pass: [], ...(p.food?.known && { known: p.food.known }) }, see: strs(d.e), topics: Object.fromEntries(strs(d.k).map(id => [id, Date.now()])),
            subjects: (Array.isArray(d.u) ? d.u : []).filter(x => typeof x?.[0] === "string").map(([q, also]) => ({ q, also: strs(also), t: Date.now() })),
            cap: +d.c || p.cap, signals, saved };
 }

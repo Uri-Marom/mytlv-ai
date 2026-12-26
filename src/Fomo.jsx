@@ -10,7 +10,8 @@ import Icon from "./components/Icon.jsx";
 import Days from "./components/Days.jsx";
 import Book from "./components/Book.jsx";
 import { booking, watchSoldOut } from "./lib/follow.js";
-import Swipe from "./components/Swipe.jsx";
+import Swipe, { Switch } from "./components/Swipe.jsx";
+import { addDiary, readDiary } from "./lib/diary.js";
 import Mine from "./components/Mine.jsx";
 import Toast from "./components/Toast.jsx";
 import Sheet from "./components/Sheet.jsx";
@@ -202,7 +203,7 @@ export default function Fomo() {
   }), []);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
-  if (kind !== "e" && kind !== "taste" && kind !== "new") base.current = kind === "day" || kind === "city" ? { view: "day", ...parseDay(kind === "city" ? oldCity(arg) : arg) } : { ...base.current, view: kind, food: kind === "swipe" && arg === "eat" };
+  if (kind !== "e" && kind !== "taste" && kind !== "new" && kind !== "diary") base.current = kind === "day" || kind === "city" ? { view: "day", ...parseDay(kind === "city" ? oldCity(arg) : arg) } : { ...base.current, view: kind, food: kind === "swipe" && arg === "eat" };
   const view = base.current.view;
   const day = base.current.day >= now ? base.current.day : now, mode = view === "day" ? base.current.mode : null;
   const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
@@ -250,6 +251,12 @@ export default function Fomo() {
     goDay(now);
   }, [kind, arg]);     // eslint-disable-line
 
+  // Their own tickets and bookings, to rate (lib/diary.js).
+  useEffect(() => {
+    if (kind !== "diary") return;
+    readDiary(arg).then(list => setPrefs(p => addDiary(p, list)), () => toast({ text: t.importBad })).then(() => replaceHash("#/been"));
+  }, [kind, arg]);     // eslint-disable-line
+
   // Food, drink and exhibitions: a separate list, fetched once, and never mixed into the nights.
   const [around, setAround] = useState(null);
   const loadAround = useCallback(() => { setAround(a => (a?.places ? a : null)); fetch("/api/around").then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(setAround).catch(() => setAround(a => a || { bad: true })); }, []);
@@ -277,6 +284,7 @@ export default function Fomo() {
           <span className="city">{CITY[lang]}</span>
           {!onboarding && <nav className="nav">{NAV.map(id => (
             <button key={id} aria-current={active === id && !searching ? "page" : undefined} onClick={() => go(id)}><Icon n={id} size={22} />{id === "book" && book.unseen > 0 && <i className="badge" aria-label={t.newT(book.unseen)}>{Math.min(book.unseen, 99)}</i>}<span>{t[id]}</span></button>))}</nav>}
+          {ready && !onboarding && !searching && view === "swipe" && <Switch food={!!base.current.food} />}
           <span className="spacer" />
           <button className="iconbtn" onClick={() => setSearching(s => !s)} aria-label={t.search} aria-expanded={searching}><Icon n="search" /></button>
           <button className="iconbtn lang" onClick={() => setPrefs(p => ({ ...p, lang: lang === "he" ? "en" : "he" }))} aria-label={lang === "he" ? "English" : "עברית"}>{t.lang}</button>

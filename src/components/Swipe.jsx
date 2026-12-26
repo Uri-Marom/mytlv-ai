@@ -81,7 +81,7 @@ function Cards({ id, cls, face, back, backCls, onAnswer, onOpen, words, api }) {
   );
 }
 
-const Switch = ({ food }) => { const { t } = useApp(); return (
+export const Switch = ({ food }) => { const { t } = useApp(); return (
   <nav className="seg when">{[["", t.outT], ["/eat", t.modes.eat]].map(([k, l]) => <a key={k} href={`#/swipe${k}`} aria-current={food === !!k ? "page" : undefined} onClick={e => { e.preventDefault(); history.replaceState(null, "", `#/swipe${k}`); dispatchEvent(new HashChangeEvent("hashchange")); }}>{l}</a>)}</nav>); };
 
 /** Places to eat and drink: the same gestures, a taste of its own. */
@@ -137,7 +137,6 @@ export default function Swipe({ go, verdict, food }) {
   const { t } = useApp();
   return (
     <main className={`swipe ${food ? "plates" : ""}`}>
-      <Switch food={!!food} />
       <header className="dayhead"><h1>{food ? t.eatQ : t.swipeTitle}</h1><p><span>{food ? t.eatQs : t.swipeSub}</span></p></header>
       {food ? <Plates go={go} /> : <Nights go={go} verdict={verdict} />}
     </main>
@@ -188,14 +187,14 @@ function Nights({ go, verdict }) {
           <button className="quietbtn" onClick={() => go("been")}>{t.beenGo}</button></div>
       ) : (
         <Cards id={ev.id} api={verdict} cls={`s-${ev.style}`} backCls={`s-${after?.style}`} words={{ yes: t.into, skip: t.skip }} onAnswer={onAnswer} onOpen={() => open(ev)}
-          back={after && <Art ev={after} big />}
-          face={<><Art ev={ev} big />
+          back={after && <Art ev={after} big whole />}
+          face={<><Art ev={ev} big whole />
             <div className="cardcap" dir={lang === "he" ? "rtl" : "ltr"}>
-              <p className="when"><b>{styleName(ev.style, lang)}{genre && genre !== ev.style && ` / ${genreName(genre, lang)}`}</b>
-                <span>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "short" })}</span></p>
               <h2 dir="auto">{ev.title}</h2>
-              <p className="where"><bdi>{ev.venue || ev.hood}</bdi></p>
-              <Listen ev={ev} label />
+              <div className="capfoot"><div>
+                <p className="where"><b>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "short" })}</b> · <bdi>{ev.venue || ev.hood}</bdi></p>
+                <p>{styleName(ev.style, lang)}{genre && genre !== ev.style && ` / ${genreName(genre, lang)}`}</p></div>
+                <Listen ev={ev} label /></div>
             </div></>} />
       )}
       {ev && asks ? <div className="lastwhy"><Why key={last} id={last} /></div> : <p className="level"><b>{t.sharp[level]}</b> {ev ? t.cardOf(i + 1, DECK) : t.signals(count)}</p>}

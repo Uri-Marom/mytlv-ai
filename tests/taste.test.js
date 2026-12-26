@@ -328,3 +328,14 @@ test("a table on Tabit: UTC with the season's offset, after midnight counted by 
   assert.deepEqual(tableNights(p, at, 8), ["2026-12-27", "2026-12-28", "2027-01-03"]); assert.equal(tableTimes(p, "2026-12-28", at)[0], "12:00");
   assert.match(tabitLink("a".repeat(24), "2027-01-03", "20:30", 4), /orgId=a{24}&timestamp=2027-01-03T18:30:00Z&seats_count=4&createReservation=true$/);
 });
+
+import { addDiary, packDiary, readDiary } from "../src/lib/diary.js";
+test("own tickets: travel in a link, come once, and a place we do not list still teaches food", async () => {
+  const code = await packDiary([["Big Show", "Barby", "2020-01-02", "indie", ["Ann"]], ["@", "Sushi Far", null, "2021-02-03", "eat", "japanese", ["date"], 3], ["Big Show"], [7], ["x", null, "bad", "nope"]]);
+  assert.match(code, /^[\w-]+$/);
+  const list = await readDiary(code); assert.deepEqual(list.map(x => x.id), ["been-bigshow", "went-sushifar", "been-x"]); assert.equal(list[2].style, null); assert.equal(list[2].date, null);
+  const p = addDiary({ signals: {}, food: { yes: [], no: [] }, notMe: ["been-x"] }, list); assert.equal(p.diary.length, 2); assert.equal(addDiary(p, list).diary.length, 2);
+  const P = [{ id: "j", name: "J", kind: "eat", cuisine: "japanese", vibe: [] }, { id: "m", name: "M", kind: "eat", cuisine: "meat", vibe: [] }];
+  const r = rankPlaces(P, { ...p.food, yes: ["went-sushifar"] }); assert.ok(r.get("j").score > r.get("m").score); assert.equal(r.size, 2);
+  await assert.rejects(readDiary("zzz"));
+});

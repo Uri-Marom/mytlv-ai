@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../ctx.js";
 import { fmt } from "../lib/dates.js";
-import { styleName } from "../lib/i18n.js";
+import { foodName, styleName } from "../lib/i18n.js";
 import { nameKey } from "../lib/link.js";
 import Icon from "./Icon.jsx";
 import Why from "./Why.jsx";
+import { usePlaceVote } from "./Place.jsx";
 import { about, lookFor } from "../lib/subjects.js";
 
 const DAY = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
@@ -23,6 +24,33 @@ export function PastRow({ ev }) {
       {["loved", "liked", "bad"].includes(a) && <Why id={ev.id} />}
     </li>
   );
+}
+
+/** A place they ate or drank at, and how it was. */
+function PlaceRow({ p }) {
+  const { prefs: { food }, t, lang } = useApp(), vote = usePlaceVote();
+  const top = food.top?.includes(p.id), yes = food.yes.includes(p.id), v = yes ? (top ? "loved" : "liked") : food.no.includes(p.id) ? "bad" : null;
+  return (
+    <li className="row past">
+      <div className="what"><strong dir="auto">{p.name}</strong><small>{[foodName(p.cuisine, lang), p.date && fmt(p.date, lang, DAY)].filter(Boolean).join(" · ")}</small></div>
+      <div className="rate" role="group" aria-label={t.howWasIt}>{VERDICTS.map(([k, icon]) => (
+        <button key={k} aria-pressed={v === k} className={k} onClick={() => vote(p, v === k ? 0 : { loved: 2, liked: 1, bad: -1 }[k], true)}><Icon n={icon} size={16} fill={v === k && k !== "bad"} />{t[k]}</button>))}</div>
+    </li>);
+}
+
+/** From their own tickets and bookings. What is rated stays in place until the next visit. */
+function Diary() {
+  const { prefs, setPrefs, t } = useApp();
+  const rated = x => (x.place ? prefs.food.yes.includes(x.id) || prefs.food.no.includes(x.id) : !!prefs.signals[x.id]);
+  const all = prefs.diary || [], [done] = useState(() => new Set(all.filter(rated).map(x => x.id))), [n, setN] = useState({ night: 8, place: 8 });
+  const drop = x => setPrefs(p => ({ ...p, diary: p.diary.filter(y => y.id !== x.id), notMe: [...(p.notMe || []), x.id].slice(-400) }));
+  return [["night", t.diaryNights], ["place", t.diaryPlaces]].map(([k, title]) => {
+    const list = all.filter(x => !done.has(x.id) && !!x.place === (k === "place"));
+    return list.length > 0 && <section className="rest diary" key={k}><h2>{title}</h2><p>{t.diarySub(list.filter(x => !rated(x)).length)}</p>
+      <ul className="rows">{list.slice(0, n[k]).map(x => <div className="diaryrow" key={x.id}>{x.place ? <PlaceRow p={x} /> : <PastRow ev={x} />}
+        <button className="iconbtn" aria-label={`${t.remove}: ${x.name || x.title}`} title={t.remove} onClick={() => drop(x)}><Icon n="x" size={16} /></button></div>)}</ul>
+      {list.length > n[k] && <button className="btn ghost" onClick={() => setN(m => ({ ...m, [k]: m[k] + 20 }))}>{t.diaryMore(list.length - n[k])}</button>}</section>;
+  });
 }
 
 const ask = async (qs, signal) => { const r = await fetch(`/api/past?${qs}`, { signal }); if (!r.ok) throw r.status; return (await r.json()).events; };
@@ -70,6 +98,7 @@ export default function Been() {
   return (
     <main className="been">
       <header className="dayhead"><h1>{t.been}</h1><p><span>{t.beenSub}</span></p></header>
+      <Diary key={(prefs.diary || []).length > 0} />
       {waiting.length > 0 && <section className="rest"><h2>{t.howWasIt}</h2><p>{t.howSub}</p><ul className="rows">{waiting.map(e => (
         <PastRow key={e.id} ev={e} />))}</ul>
         <button className="quietbtn" onClick={() => setPrefs(p => ({ ...p, unasked: [...(p.unasked || []), ...waiting.map(e => e.id)].slice(-300) }))}>{t.beenHide}</button></section>}

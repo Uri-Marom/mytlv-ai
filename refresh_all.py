@@ -493,6 +493,12 @@ def run(run_id=None, only=None, http_only=False, budget=None, trigger="cli", wor
     log.info(f"Refresh #{run_id} complete — {total} events upserted "
              f"in {time.time() - started:.0f}s")
     try:
+        import soldout
+        soldout.run(with_db)
+    except Exception as e:
+        log.warning(f"soldout failed: {e}")
+        log.info(traceback.format_exc())
+    try:
         import sounds
         sounds.run(with_db)
     except Exception as e:                    # nice to have, never fatal

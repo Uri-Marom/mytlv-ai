@@ -148,3 +148,13 @@ from scraper_indie import _jazz_calendar
 _j = _jazz_calendar('<section><div><h2>26 בדצמבר</h2></div><article><h3>Trio</h3><span>21:00</span><p>Jazz Kissa — תל אביב</p></article><article><h3>Duo</h3><p>מועדון — חיפה</p></article></section>')
 assert [(x["title"], x["venue_name"], x["start_time"], x["event_date"].day) for x in _j] == [("Trio", "Jazz Kissa", "21:00", 26)]
 print("pipeline tests pass")
+import soldout as _so
+_e = {"_id": "1", "jsonLdData": [{"availability": "https://schema.org/SoldOut"}]}
+def _fake(pages): return lambda u: next(v for k, v in pages.items() if k in u)
+assert _so.ask("https://tickets.cameri.co.il/order/7", _fake({"/api/presentations/7": '{"presentation":{"soldout":1}}'})) is True
+assert _so.ask("https://lessin.pres.global/eWeb/event/8", _fake({"/api/presentations/8": '{"presentation":{"soldout":0}}'})) is False
+assert _so.ask("https://tickets.cameri.co.il/order/7", _fake({"/api": "<html>"})) is None           # no answer is not "on sale"
+assert _so.eventer(_e) is True and _so.eventer({"totalRemaining": 0, "jsonLdData": []}) is True and _so.eventer({"totalRemaining": -1, "jsonLdData": []}) is None
+assert _so.offers(["https://schema.org/SoldOut", "https://schema.org/InStock"]) is False             # one round sold out, another open
+assert _so.shop("https://www.eventer.co.il/abc") and not _so.shop("https://example.com/x") and not _so.shop(None)
+print("sold-out tests pass")

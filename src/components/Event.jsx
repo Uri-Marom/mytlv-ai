@@ -23,13 +23,15 @@ export function useReason(ev) {
   return t.reason[k === "subject" ? "topic" : k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : k === "topic" ? topicName(arg, lang) : arg);
 }
 
-/** The flyer: shrunk, else the original, else a typeset poster. */
-export function Art({ ev, big }) {
+/** The flyer: shrunk, else the original, else a typeset poster. `whole`: never cropped, on a blurred copy of itself. */
+export function Art({ ev, big, whole }) {
   const [bad, setBad] = useState(0);
   const tries = ev.image ? [...new Set([small(ev.image), ev.image])] : [];
-  if (tries[bad])
-    return <img className="art" src={tries[bad]} alt="" loading="lazy" decoding="async" draggable="false"
+  if (tries[bad]) {
+    const img = <img className={whole ? "" : "art"} src={tries[bad]} alt="" loading="lazy" decoding="async" draggable="false"
       referrerPolicy="no-referrer" onError={() => setBad(n => n + 1)} />;
+    return whole ? <div className="art whole"><img className="haze" src={tries[bad]} alt="" draggable="false" referrerPolicy="no-referrer" />{img}</div> : img;
+  }
   const n = ev.title.length;
   return (
     <div className={`art type ${n < 16 ? "t-xl" : n < 32 ? "t-l" : n < 60 ? "t-m" : "t-s"} ${big ? "big" : ""}`} aria-hidden="true">

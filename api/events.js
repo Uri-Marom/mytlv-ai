@@ -15,7 +15,10 @@ export default async function handler(req, res) {
                venue_name, neighborhood,
                event_date::text AS event_date,
                start_time::text AS start_time, end_time::text AS end_time,
-               price_min, price_max, image_url, ticket_url, source_url, tags,
+               price_min, price_max, image_url, ticket_url, source_url,
+               -- What the shop says wins over what the listing said (soldout.py).
+               CASE WHEN sold_out THEN array_append(array_remove(tags, 'Sold Out'), 'Sold Out')
+                    WHEN sold_out = false THEN array_remove(tags, 'Sold Out') ELSE tags END AS tags,
                first_seen AS created_at
         FROM (
           -- When it went on sale, as far as we know. Null for the backlog of a source we had only
