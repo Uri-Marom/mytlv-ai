@@ -164,6 +164,10 @@ assert ig.pictures({"media_type": "VIDEO", "media_url": "v.mp4", "thumbnail_url"
 from scraper_indie import _jazz_calendar
 _j = _jazz_calendar('<section><div><h2>26 בדצמבר</h2></div><article><h3>Trio</h3><span>21:00</span><p>Jazz Kissa — תל אביב</p></article><article><h3>Duo</h3><p>מועדון — חיפה</p></article></section>')
 assert [(x["title"], x["venue_name"], x["start_time"], x["event_date"].day) for x in _j] == [("Trio", "Jazz Kissa", "21:00", 26)]
+from scraper_culture import synopsis as _syn
+_plot = "A long enough paragraph that tells what the film is about, more or less. "
+assert _syn(["Cannes 2026", _plot, "100 דקות, צרפתית, כתוביות בעברית ובאנגלית וגם עוד משהו ארוך מאוד כדי לעבור את הסף"]) == _plot.strip()
+assert _syn([_plot * 20], 200) == (_plot * 2).strip() and _syn([]) == ""
 print("pipeline tests pass")
 import soldout as _so
 _e = {"_id": "1", "jsonLdData": [{"availability": "https://schema.org/SoldOut"}]}

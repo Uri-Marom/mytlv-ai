@@ -407,3 +407,16 @@ test("dots on the date strip: what beats the usual pick, not how many picks ther
   assert.deepEqual(standouts(["a"], of, sc), { a: [] });
   assert.deepEqual(standouts(["d"], of, sc), { d: [] });
 });
+
+import { nextShowing, synopsis } from "../src/lib/dates.js";
+test("a film moves on to its next showing today, and says what it is about", () => {
+  const e = ev({ start: "17:45", ticket: "t", link: "l", title: "Film", description: "14:30 / 17:45 / 21:15\n174 דק׳ | You Can See Everything\nA film crew follows her for three years, until nothing is certain." });
+  const at = time => nextShowing(e, "2026-12-26", { date: "2026-12-26", time });
+  assert.equal(at("14:00"), e);
+  assert.deepEqual([at("18:00").start, at("18:00").ticket], ["21:15", "l"]);
+  assert.equal(at("22:00"), e);
+  assert.equal(nextShowing(e, "2026-12-25", { date: "2026-12-25", time: "18:00" }), e);
+  assert.ok(synopsis(e).startsWith("You Can See Everything\nA film crew"));
+  assert.equal(synopsis(ev({ description: "90 דק׳ | X" })), "");
+  assert.equal(synopsis(ev({ title: "סולאריס", description: "ברה\"מ / 1972\nסולאריס | Solaris עיבודו של טרקובסקי לרומן מדע בדיוני ידוע" })), "Solaris\nעיבודו של טרקובסקי לרומן מדע בדיוני ידוע");
+});

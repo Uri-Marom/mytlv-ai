@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ctx } from "./ctx.js";
 import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf, standouts, PASSIVE } from "./lib/taste.js";
-import { CITY, addDays, longGone, today, nightOf } from "./lib/dates.js";
+import { CITY, addDays, longGone, nextShowing, today, nightOf } from "./lib/dates.js";
 import { load, save, importTaste } from "./lib/store.js";
 import { nameKey } from "./lib/link.js";
 import { T } from "./lib/i18n.js";
@@ -100,8 +100,8 @@ export default function Fomo() {
   const events = useMemo(() => {
     // A night they added themselves and that was then published for everyone is one night.
     const own = new Set(prefs.custom.map(e => `${e.date} ${nameKey(e.title)}`));
-    return [...(feed.events || []).filter(e => e.source !== "spotted" || !own.has(`${e.date} ${nameKey(e.title)}`)), ...prefs.custom];
-  }, [feed.events, prefs.custom]);
+    return [...(feed.events || []).filter(e => e.source !== "spotted" || !own.has(`${e.date} ${nameKey(e.title)}`)).map(e => nextShowing(e, now)), ...prefs.custom];
+  }, [feed.events, prefs.custom, now]);
   const model = useMemo(() => buildModel(prefs, Date.now(), asOf), [asOf, prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects]); // eslint-disable-line
   // Any name a venue goes by → its name here, for venues with something listed.
   const findVenue = useMemo(() => {

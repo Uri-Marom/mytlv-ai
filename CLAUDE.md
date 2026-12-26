@@ -215,6 +215,9 @@ marathons do not publish who is on, so they cannot be found by comedian.
 - `tlv_city` reads the whole municipal calendar (about 870 listings) and keeps only what `KINDS`
   names, for adults: no kids, courses, workshops, Zoom. Kids and sport were left out on request.
 - `styleOf` also recognises tours, book events and fairs by title from any other source.
+- Every film says what it is about, from the cinema's own site (`synopsis` in scraper_culture.py; Lev's shop API, Matmon's film pages); film lists show it in 3 lines.
+- "All" has a folded line "N films at the regular cinemas" above "Everything else": without it Lev looked missing. One row per film per day, at its evening
+  showing; once that began, `nextShowing` (dates.js) moves the row to the next one that day.
 - The same film at two cinemas is never a duplicate (dedupe.py).
 - `api/past.js` also returns plays and films still running, without a date, and `api/_shows.js`:
   productions known only by name (add one there when someone says "I saw X" and it is not found).
@@ -343,6 +346,11 @@ set -a; source .env.local; set +a; python3 refresh_all.py --http-only     # skip
 ```
 
 The workflow also runs at 04:00, 10:00 and 16:00 UTC, so new tickets show the day they go on sale.
+
+## Finishing a change
+
+The owner's standing instruction (26 Dec 2026, this project only): once a change is tested, commit it and push to `main` without asking, and deploy.
+The refresh runs the code on GitHub, so an unpushed scraper change is undone by the next run.
 
 ## Redeploying to Vercel
 

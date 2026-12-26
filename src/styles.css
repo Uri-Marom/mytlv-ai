@@ -416,3 +416,5 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } bo
 .ahead .dayhead h1 { font-size: clamp(60px, 16vw, 140px); } .ahead .rest { margin-top: 30px; }
 .ahead h2 button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; text-align: start; font: inherit; color: inherit; } .ahead h2 small, .ahead h2 em { font: 600 14px/1.2 var(--text); letter-spacing: 0; white-space: nowrap; color: var(--dim); } .ahead h2 em { margin-inline-start: auto; font-style: normal; display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
 .ahead h2 span { white-space: nowrap; } @media (max-width: 350px) { .ahead h2 button { gap: 7px; } .ahead h2 { font-size: 36px; } }
+.rownote.about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 400; margin-top: 3px; white-space: pre-line; unicode-bidi: plaintext; text-align: left; } [dir=rtl] .rownote.about { text-align: right; }
+.cinemas summary small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; color: var(--dim); }

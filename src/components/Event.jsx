@@ -128,7 +128,7 @@ export function Row({ ev, withDate, note, onAway, word, out, children }) {
         <span className="what">
           <strong dir="auto">{ev.title}</strong>
           <small><i className="dot" />{ev.venue || ev.hood ? <Place ev={ev} /> : styleName(ev.style, lang)}{p && <> · {p}</>}</small>
-          {note && <small className="rownote">{note}</small>}
+          {note && <small className={`rownote ${typeof note === "string" && note.length > 60 ? "about" : ""}`}>{note}</small>}
         </span>
       </button>
       {out ? <button className="btn ghost" onClick={() => forgive(ev)}>{t.bringBack}</button> : <><Listen ev={ev} /><Heart ev={ev} /></>}

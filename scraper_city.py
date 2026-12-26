@@ -19,7 +19,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from scraper_culture import _get, _slug, _txt
+from scraper_culture import _get, _slug, _txt, synopsis
 from scraper_indie import FAMILY_RE
 
 log = logging.getLogger("city")
@@ -105,7 +105,7 @@ def scrape_jaffacinema():
 # ── Lev Tel Aviv (Dizengoff Center) ──────────────────────────────────────────
 
 def scrape_lev():
-    r = requests.get("https://ticket.lev.co.il/api/presentations?locationId=1150&includeSynopsis=0", headers=UA, timeout=30)
+    r = requests.get("https://ticket.lev.co.il/api/presentations?locationId=1150&includeSynopsis=1", headers=UA, timeout=30)
     r.raise_for_status()
     P = [p for p in r.json()["presentations"] if not p.get("private") and not KIDS.search(p["featureName"])
          and not FAMILY_RE.search(p["featureName"]) and p.get("dubbedLanguageISO") != "he"]
@@ -125,6 +125,9 @@ def scrape_lev():
             continue
         name = re.sub(r"\s+", " ", p["featureName"]).strip()
         desc = " | ".join(x for x in [f"{p['durationInMinutes']} דק׳" if p.get("durationInMinutes") else "", p.get("featureAdditionalName")] if x)     # "| English name": what sounds.py looks up
+        about = BeautifulSoup(re.sub(r"<br[^>]*>", "</p><p>", p.get("presentationSynopsis") or ""), "html.parser")
+        about = synopsis([_txt(x) for x in about.select("p")] or [_txt(about)])
+        desc = "\n".join(x for x in (desc, about) if x)
         shows.append((p["featureId"], d, t, _row(
             "venue_lev", f"{p['featureId']}-{d}", name, "Lev Tel Aviv", d, description=desc,
             image_url=images.get(p["featureId"]), ticket_url="https://ticket.lev.co.il/whatson/telaviv",

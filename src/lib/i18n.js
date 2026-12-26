@@ -39,7 +39,7 @@ const EN = {
   forYou: n => `${n} for you`, standOut: n => (n === 1 ? "1 stands out" : `${n} stand out`), savedDay: "something saved", on: n => `${n} on in town`,
   nothing: "Nothing here is your kind of night, going by what I know so far.",
   nothingSub: "Everything that is on is listed below. Swiping a few cards helps too.",
-  rest: "Everything else", all: "All", started: n => `Already started (${n})`,
+  rest: "Everything else", atCinema: n => (n === 1 ? "1 film at the regular cinemas" : `${n} films at the regular cinemas`), all: "All", started: n => `Already started (${n})`,
   next: d => `On to ${d}`, wildcard: "Wildcard", soldOut: "Sold out", free: "Free", noPrice: "",
   reason: {
     mine: () => "You added this", fav: v => `★ ${v}`, artist: a => `You liked ${a}`, word: w => `More like “${w}”`,
@@ -126,7 +126,7 @@ const HE = {
   forYou: n => `${n} בשבילך`, standOut: n => (n === 1 ? "אחד בולט במיוחד" : `${n} בולטים במיוחד`), savedDay: "יש משהו שמור", on: n => `${n} קורים בעיר`,
   nothing: "לפי מה שידוע לי עד עכשיו, אין כאן ערב בסגנון שלך.",
   nothingSub: "כל מה שקורה מופיע למטה. גם כמה החלקות יעזרו.",
-  rest: "כל השאר", all: "הכול", started: n => `כבר התחילו (${n})`,
+  rest: "כל השאר", atCinema: n => (n === 1 ? "סרט אחד בקולנוע הרגיל" : `${n} סרטים בבתי הקולנוע הרגילים`), all: "הכול", started: n => `כבר התחילו (${n})`,
   next: d => `הלאה ל${d}`, wildcard: "הימור", soldOut: "אזל", free: "חינם", noPrice: "",
   reason: {
     mine: () => "הוספה שלך", fav: v => `★ ${v}`, artist: a => `אהבת את ${a}`, word: w => `עוד כמו ”${w}“`,

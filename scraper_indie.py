@@ -27,7 +27,7 @@ from urllib.parse import quote, urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from scraper_culture import HE_MONTHS, KIDS_RE, TZ, _get, _slug, _strip, _txt
+from scraper_culture import HE_MONTHS, KIDS_RE, TZ, _get, _slug, _strip, _txt, synopsis
 from venues import canonical_venue
 
 log = logging.getLogger("indie")
@@ -556,6 +556,16 @@ def scrape_matmon():
                 category=category, subcategory=subcategory, venue_name="Matmon", event_date=d, start_time=start and start[0], end_time=None,
                 price_min=_price(price and price[1]), price_max=None, image_url=img and img.get("src"), ticket_url=url, source_url=url,
                 tags=[tag] + (["Sold Out"] if sold else [])))
+
+    def about(url):                                     # the programme has one line; the film's own page says what it is about
+        try:
+            return url, synopsis([_txt(p) for p in BeautifulSoup(_get(url), "html.parser").select(".event__body p")])
+        except requests.RequestException:
+            return url, ""
+    with ThreadPoolExecutor(3) as ex:
+        pages = dict(ex.map(about, {e["source_url"] for e in out if e["tags"][0] == "Film"}))
+    for e in out:
+        e["description"] = "\n".join(x for x in (e["description"], pages.get(e["source_url"])) if x)
     return out
 
 

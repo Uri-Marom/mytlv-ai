@@ -45,6 +45,16 @@ def _strip(s):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(s or ""))).strip()
 
 
+def synopsis(paras, limit=600):
+    """A film's page → what it is about, in whole sentences: without festival credits, running time or door policy."""
+    ps = [re.sub(r"\s+([.,!?])", r"\1", re.sub(r"\s+", " ", p.replace("\u200f", "")).strip()) for p in paras]
+    text = " ".join(p for p in ps if len(p) >= 60 and not re.match(r"\d+ דקות", p) and " | " not in p)
+    if len(text) <= limit:
+        return text
+    cut = max(m.end() for m in re.finditer(r"[.!?]+(?=\s)|^", text[:limit]))
+    return text[:cut] if cut > limit / 3 else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def _slug(url):
     return requests.utils.unquote(url.rstrip("/").split("/")[-1])
 

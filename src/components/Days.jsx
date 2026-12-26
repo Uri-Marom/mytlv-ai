@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
 import { QUIET, STYLES, outOf, wildcard } from "../lib/taste.js";
-import { addDays, cityNow, dow, longGone, fmt, isWeekend } from "../lib/dates.js";
+import { addDays, cityNow, dow, longGone, fmt, isWeekend, synopsis } from "../lib/dates.js";
 import { styleName, topicName } from "../lib/i18n.js";
 import { MODES, modeOf, nextWith } from "../lib/modes.js";
 import { pickTop } from "../lib/taste.js";
@@ -86,6 +86,8 @@ export default function Days({ day, mode, go, to }) {
 
   const counts = useMemo(() => (styles ? all.filter(e => !started.includes(e)) : rest).reduce((m, e) => ((m[e.style] = (m[e.style] || 0) + 1), m), {}), [rest]);
   const main = useMemo(() => (model.love.has(QUIET) || styles ? rest : rest.filter(e => e.style !== QUIET)), [rest, model, mode]);     // eslint-disable-line
+  // The regular cinemas stay out of the way in "All", but it says they are there.
+  const cinemas = styles || model.love.has(QUIET) ? [] : rest.filter(e => e.style === QUIET), film = mode === "film" ? synopsis : undefined;
   // Looking at one kind: all of it, picks included, so nothing seems to be missing.
   const chosen = only ? all.filter(e => e.style === only && !started.includes(e)) : [], topics = only ? TOPICS.filter(x => x !== "festival" && chosen.some(e => isAbout(e, x))) : [];
   const list = only && counts[only] ? chosen.filter(e => !topic || isAbout(e, topic)) : main;
@@ -116,6 +118,9 @@ export default function Days({ day, mode, go, to }) {
         </section>
       )}
 
+      {cinemas.length > 0 && <details className="started cinemas"><summary>{t.atCinema(cinemas.length)}<small dir="auto">{cinemas.map(e => e.title).join(" · ")}</small></summary>
+        <Rows list={cinemas} note={synopsis} /></details>}
+
       {(rest.length > 0 || kinds.length > 0) && (
         <section className="rest">
           <h2>{only ? styleName(only, lang) : picks.length || !styles ? t.rest : t.modes[mode]}</h2>
@@ -130,7 +135,7 @@ export default function Days({ day, mode, go, to }) {
           {topics.length > 0 && <div className="chips topics" role="group"><button aria-pressed={!topic} onClick={() => setTopic(null)}>{t.whole}</button>{topics.map(x => <button key={x} aria-pressed={topic === x} onClick={() => setTopic(topic === x ? null : x)}>{topicName(x, lang)}</button>)}</div>}
           {(only || kinds.length === 1) && <FollowKind id={topic || only || kinds[0]} />}
           {!prefs.swept && list.length > 0 && <p className="hint touchonly">{t.swipeAway}</p>}
-          <Rows list={list} />
+          <Rows list={list} note={film} />
         </section>
       )}
       {mode === "out" && (around?.nights || []).some(x => x.type === "market" && x.days?.includes(dow(day))) && (
@@ -138,7 +143,7 @@ export default function Days({ day, mode, go, to }) {
           <li key={x.id} className="row note"><a className="rowhit" href={x.src} target="_blank" rel="noopener noreferrer"><span className="kind"><bdi>{x.start}</bdi></span><span className="what"><strong dir="auto">{x[lang]}</strong><small><bdi>{x.place}</bdi></small></span></a></li>))}</ul></section>)}
       {started.length > 0 && (
         <details className="started"><summary>{t.started(started.length)}</summary>
-          <Rows list={started} /></details>
+          <Rows list={started} note={film} /></details>
       )}
       {removed.length > 0 && <details className="started removed"><summary>{t.removedN(removed.length)}</summary><ul className="rows">{removed.map(e => <Row key={e.id} ev={e} out />)}</ul></details>}
       </>}

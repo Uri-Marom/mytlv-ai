@@ -35,6 +35,23 @@ export function longGone(ev, now, { date, time } = cityNow()) {
   return !!ev.start && nightOf(ev) === now && (date > now ? ev.date === now || ev.start < hourAgo : ev.date === now && ev.start < hourAgo);
 }
 
+const TIMES = /^\d\d:\d\d(?: \/ \d\d:\d\d)+$/;
+/** A film is listed once a day, at its evening showing, with all of them on the first line. Once that one has begun, it is the next one's. */
+export function nextShowing(ev, now, { date, time } = cityNow()) {
+  if (ev.date !== now || date !== now || !ev.start || ev.start >= time) return ev;
+  const line = (ev.description || "").split("\n")[0].trim(), next = TIMES.test(line) && line.split(" / ").find(x => x >= time);
+  return next ? { ...ev, start: next, ticket: ev.link || ev.ticket } : ev;      // the ticket link was for the other showing
+}
+
+/** What a film is about, for a list: without the times, running time and credits around it. "" when nobody says. */
+export function synopsis(ev) {
+  const lines = (ev.description || "").split("\n").map(x => x.trim()), text = lines.reduce((a, b) => (b.length > a.length ? b : a), "");
+  if (text.length < 40 || TIMES.test(text)) return "";
+  const en = lines.map(x => x.match(/^\d+ דק׳ \| (.+)$/)?.[1]).find(Boolean), own = `${ev.title} | `;
+  // Its English name on a line of its own: in front of Hebrew it would turn the whole text around.
+  return [en, text.startsWith(own) ? text.slice(own.length).replace(/^([A-Za-z0-9][^א-ת]*?)\s+(?=[א-ת"״])/, "$1\n") : text].filter(Boolean).join("\n");
+}
+
 /** Sort key within a night: 01:00 comes after 23:00. */
 export function sortTime(ev) {
   if (!ev.start) return "99:99";
