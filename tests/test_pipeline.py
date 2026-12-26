@@ -131,10 +131,23 @@ _p = _ar.tabit([{"name": "א", "book": "https://tabitisrael.co.il/x/create-reser
 assert [(x.get("tabit", "")[:1], bool(x.get("book"))) for x in _p] == [("a", False), ("b", False), ("", True), ("", False)]
 _m = _bk.attach([{"type": "opening", "place": "OKU"}, {"type": "opening", "place": "ZZ"}], {}, {"check": {"OKU": "https://tabitisrael.co.il/site/oku"}})
 assert _m[0].get("check") and not _m[0].get("book") and not _m[1].get("check")
-from scraper_sta import QUIET_ROOMS, _STA_DATE, _sta_date
+from scraper_sta import _STA_DATE, _expand, _kind_of, _nights, _sta_date
 assert _sta_date(_STA_DATE.search("Thu 31 December 2026")) == date(2026, 12, 31)
 assert _sta_date(_STA_DATE.search("Wed 31 December 2026")) is None          # last year's page
-assert all(QUIET_ROOMS.search(x) for x in ("shibush-rafi", "tlv-laughs-hoodna-bar-14", "tzuf-uganda-bar")) and not QUIET_ROOMS.search("rafi-perry-barby")
+assert _sta_date(_STA_DATE.search("Fri 1 January 2026"), date(2026, 12, 26)) == date(2027, 1, 1)      # their pages keep this year's number
+assert _sta_date(_STA_DATE.search("Tue 3 August 2026"), date(2026, 12, 26)) is None
+_d = date(2026, 12, 25)
+assert _nights(_d, date(2026, 12, 26), "10:00", "16:00") == [_d, date(2026, 12, 26)]                       # a market on two days
+assert _nights(date(2026, 12, 31), date(2027, 1, 1), "22:00", "06:00") == [date(2026, 12, 31)]           # one night that ends in the morning
+assert len(_nights(_d, date(2027, 3, 1), "10:00", "16:00")) == 1 and _nights(_d, None, None, None) == [_d]
+_page = dict(source_id="fair-park-hatachana", title="Fair", description="", category="market", subcategory="crafts", sta_category="", event_date="2026-12-25", last="2026-12-26",
+             start_time="10:00", end_time="16:00", venue_name="Park Hatachana", venue_address=None, image_url=None, ticket_url=None, source_url="", price_min=None, price_max=None)
+assert [(str(e.event_date), e.source_id) for e in _expand(_page, _d)] == [("2026-12-25", "fair-park-hatachana"), ("2026-12-26", "fair-park-hatachana-2026-12-26")]
+assert [str(e.event_date) for e in _expand(_page, date(2026, 12, 26))] == ["2026-12-26"]                    # the second day is not lost once the first is over
+assert _kind_of(["israeli-musicians", "live-music"], "Rita") == ("music", "live") and _kind_of(["meetups", "sceening"], "The End of Oak Street") == ("cultural", "film")
+assert _kind_of(["live-music", "meetups"], "Sound Meditation with Darwish") == ("cultural", "general") and _kind_of(["parties"], "GAZE DAYS") == ("music", "dj-set") and _kind_of([], "Vintage Market")[0] == "market"
+assert not _expand({**_page, "sta_category": "meetups workshop"}, _d) and _expand({**_page, "title": "Liam Golan", "sta_category": "live-music"}, _d)
+assert not _expand({**_page, "title": "Puppet show for families"}, _d) and not _expand({**_page, "venue_name": "Cinema City Glilot"}, _d)
 from datetime import datetime, timezone
 import scraper_instagram as ig
 _e = dict(title="Trio", date="2026-12-31", weekday="Thursday", start="21:00", venue="", kind="jazz", about="", price=-1, ticket="", clear=True)

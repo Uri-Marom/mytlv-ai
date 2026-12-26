@@ -109,7 +109,7 @@ const JUNK_SEGMENT = /^(?:[\d./:\s-]+|tel[\s-]?aviv(?: \d+)?|tlv|israel|תל[\s-
 
 /** "Thursday TEMPLE | CAPPELLA 2101" at Cappella → "Thursday TEMPLE". */
 export function cleanTitle(title, venue) {
-  const t = decode(title).replace(/^\s*copy of\s+/i, "").replace(/\s+/g, " ").trim();
+  const t = decode(title).replace(/^\s*copy of\s+/i, "").replace(/(^|\s)\*+(?=\S)|(\S)\*+(?=\s|$)/g, "$1$2").replace(/\s+/g, " ").trim();
   const parts = t.split(/\s*(?:\||•|\/\/)\s*/).filter(Boolean);
   if (parts.length < 2) return t;
   const v = (venue || "").toLowerCase();

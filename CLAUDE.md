@@ -71,10 +71,12 @@ npm run build
 - The app shows a warning when the last good refresh is over 48 h old.
 - Time Out, RA, Bandsintown and beithaamudim.com refuse automated access: leave them.
   AllEvents forbids scraping in robots.txt.
-- Rooms that announce only on Instagram (Rafi, Jazz Kissa, Hoodna, Kuli Alma, Pasáž, Uganda, Anan, HaGefen, Collabo): Secret Tel Aviv republishes
-  some of their nights. `QUIET_ROOMS` in scraper_sta.py finds them in its sitemap.xml (its search skips new pages; old pages carry the new
-  year, so the weekday must fit). The rest is by hand in `handpicked.json`, and only when the owner asks to look at Instagram.
-  Collabo had posted nothing after 9 Oct 2026. Teder's own site shows one night at a time.
+- Secret Tel Aviv (`scraper_sta.py`) is our widest legal view of Instagram: it republishes venues' posts (pop-ups, fairs, film nights, sunset gigs).
+  Until 26 Dec 2026 we read page 1 of 8 of its table and one day of each event. Now: every table page + every page in its sitemap changed in 35 days,
+  each read once (table `sta_pages`), and an event of several days is listed on each. Its pages show January with the old year: the weekday decides.
+  Read one page at a time (three got 429s) and never follow the links in it (a shop that hangs stalled the run). 90 pages a run, the rest waits.
+- What is not there either is by hand in `handpicked.json`, when the owner asks to look at Instagram, or comes from people: see "One night".
+- Muzi, OGO, hypd and Airdrop list a lot and forbid automated reading in their terms: leave them.
 - Any venue selling through `<name>.smarticket.co.il` needs only a line in
   `scraper_indie.SMART` (Tzavta, Tmuna, Gesher, Comedy Bar and others do); runs are expanded
   to every date, and `SKIP_RE` / `NOT_TLV` drop courses, season tickets and touring dates.
@@ -91,7 +93,10 @@ The owner decides on `#/requests` (private: `REQUESTS_KEY` in Vercel and
 `.env.local`; `wanted.py --link` prints the address). "Add the requested places"
 means the `yes` ones in `python3 wanted.py`; add a source, then
 `python3 wanted.py --close ID added` (or `no "why"`). The app shows a request as
-listed once a venue with that name has events. One-off nights stay on the device.
+listed once a venue with that name has events.
+
+**One night** (second tab of `#/add`): goes to their own saved nights and, unless they untick it, to the table `spotted`. The owner sees it on
+`#/requests` ("Nights to approve"); Publish writes it to `events` as source `spotted` at once (feed cache: 5 min), Take down unpublishes it. Nothing is public before that.
 
 ## Map
 
@@ -248,6 +253,7 @@ Skipped until `IG_TOKEN` and `ANTHROPIC_API_KEY` exist (`.env.local` + GitHub se
 - Setup: Instagram account set to business/creator and linked to a Facebook page; our existing Meta app; a long-lived user token (about 60 days) with
   instagram_basic, instagram_manage_insights, pages_read_engagement, pages_show_list. Then `python3 scraper_instagram.py --check`: many names come from the venue registry unverified.
 - Open question: Meta's pages do not say whether an app without App Review may look up accounts it does not manage; other sources say it may not. `--check` answers it.
+- Setup state (26 Dec 2026): our Meta app "TLV events" is of type Consumer and cannot use the Instagram API; a new app of the business kind is needed.
 - `FLYER_MODEL` (GitHub variable) picks a cheaper model. Keep the token in the header: run logs are public.
 - Do NOT scrape instagram.com or facebook.com, logged in or not, or through paid scrapers: both robots.txt and Meta's terms forbid it.
 - Not available at all: stories, personal accounts, events of other Facebook pages (marketing partners only).

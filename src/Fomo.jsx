@@ -58,6 +58,8 @@ async function patient(url) {
 
 const NAV = ["days", "map", "book", "swipe", "mine"];
 
+const SPOT_STYLE = { music: "indie", party: "underground", stage: "stage", film: "film", talk: "talks", out: "markets" };
+
 export default function Fomo() {
   const [prefs, setPrefs] = useState(load);
   const [feed, setFeed] = useState({ events: null, updated: null, error: false });
@@ -95,7 +97,11 @@ export default function Fomo() {
   }, [reload]);
 
   // ── Taste ──────────────────────────────────────────────────────────────────
-  const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
+  const events = useMemo(() => {
+    // A night they added themselves and that was then published for everyone is one night.
+    const own = new Set(prefs.custom.map(e => `${e.date} ${nameKey(e.title)}`));
+    return [...(feed.events || []).filter(e => e.source !== "spotted" || !own.has(`${e.date} ${nameKey(e.title)}`)), ...prefs.custom];
+  }, [feed.events, prefs.custom]);
   const model = useMemo(() => buildModel(prefs, Date.now(), asOf), [asOf, prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects]); // eslint-disable-line
   // Any name a venue goes by → its name here, for venues with something listed.
   const findVenue = useMemo(() => {
@@ -212,10 +218,13 @@ export default function Fomo() {
     const id = `me-${Date.now()}`;
     const ev = { id, mine: true, source: "me", title: f.title.trim(), description: "", venue: f.venue.trim() || null, hood: null,
                  date: f.date, start: f.start || null, end: null, price_min: null, price_max: null, image: null, ticket: null,
-                 link: f.link || null, tags: [], style: "talks", artist: null, added: null };
+                 link: f.link || null, tags: [], style: SPOT_STYLE[f.kind] || "talks", artist: null, added: null };
+    if (f.all) fetch("/api/requests", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ night: { title: ev.title, venue: ev.venue, date: ev.date, start: ev.start, kind: f.kind, link: ev.link } }) })
+      .then(r => { if (!r.ok) throw 0; }).catch(() => toast({ text: t.shareFail }));
     setPrefs(p => ({ ...p, custom: [...p.custom.filter(e => e.date >= now), ev], saved: { ...p.saved, [id]: Date.now() } }));
     setPrefill(null); location.hash = "#/mine"; scrollTo(0, 0);
-    toast({ text: t.added });
+    toast({ text: f.all ? t.addedAll : t.added });
   }, [t, toast, now]);
   const removeCustom = useCallback(ev => setPrefs(p => {
     const saved = { ...p.saved }; delete saved[ev.id];

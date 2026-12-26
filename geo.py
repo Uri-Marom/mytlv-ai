@@ -70,6 +70,9 @@ ADDRESS = {
     "4Tres": "משה מאור 3",
     "Hilton Tel Aviv": "הירקון 205",
     "Matmon": "=התדר",                            # both in Beit Romano
+    "Amama Jazz": "חצרים 15",                     # its ticket page led to Ramat HaHayal
+    "Migdalor": "=מגדלור רידינג",
+    "Park HaTachana": "=מתחם התחנה",
     "Hilton Bay'z": (32.09013, 34.76982),
 }
 # Not a place: a whole street or neighbourhood.

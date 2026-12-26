@@ -386,3 +386,14 @@ test("two weeks ahead: taste only, a few a day, a run once, saved nights always"
   const c = { date: "2031-01-06", time: "22:00" }; assert.equal(longGone(ev({ date: "2031-01-06", start: "20:00" }), "2031-01-06", c), true);
   assert.equal(longGone(ev({ date: "2031-01-06", start: "21:30" }), "2031-01-06", c), false); assert.equal(longGone(ev({ date: "2031-01-07", start: "10:00" }), "2031-01-06", c), false);
 });
+
+test("one night someone suggests: cleaned, dated, never in the past", async () => {
+  const { cleanNight } = await import("../api/requests.js");
+  const n = { title: "  Sunset   gig ", venue: "Migdalor", date: "2026-12-26", start: "16:30", kind: "music", link: "@migdalor" };
+  assert.deepEqual(cleanNight(n, "2026-12-26"), { title: "Sunset gig", venue: "Migdalor", date: "2026-12-26", start: "16:30", kind: "music", link: "https://www.instagram.com/migdalor" });
+  assert.equal(cleanNight({ ...n, date: "2026-12-01" }, "2026-12-26").error, "date");
+  assert.equal(cleanNight({ ...n, date: "2027-02-31" }, "2026-12-26").error, "date");
+  assert.equal(cleanNight({ ...n, title: "!!" }, "2026-12-26").error, "name");
+  assert.equal(cleanNight({ ...n, link: "javascript:alert(1)" }, "2026-12-26").error, "link");
+  assert.deepEqual([cleanNight({ ...n, kind: "x", start: "late", link: "" }, "2026-12-26")].map(x => [x.kind, x.start, x.link])[0], ["talk", null, null]);
+});

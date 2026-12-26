@@ -178,8 +178,8 @@ export default {
   "vibes": [
    "jazz"
   ],
-  "hood": "City Center",
-  "aka": "amama|אמאמא|אממה ג'אז",
+  "hood": "Florentin",
+  "aka": "amama|אמאמא|אממה ג'אז|khatserim 15|חצרים 15",
   "also": ""
  },
  "Jazz Kissa": {
@@ -703,6 +703,31 @@ export default {
   "aka": "shalvata|שלוותה|hangar 28",
   "also": ""
  },
+ "Migdalor": {
+  "kind": "open_air",
+  "size": "mid",
+  "vibes": [
+   "sunset",
+   "indie",
+   "film",
+   "fairs"
+  ],
+  "hood": "Old North",
+  "aka": "migdalor cafe|cafe migdalor|cinema migdalor|קפה מגדלור|מגדלור פארק רידינג|סינמה מגדלור",
+  "also": ""
+ },
+ "Park HaTachana": {
+  "kind": "open_air",
+  "size": "large",
+  "vibes": [
+   "fairs",
+   "vintage",
+   "community"
+  ],
+  "hood": "Neve Tzedek",
+  "aka": "park hatachana|hatachana park|פארק התחנה|מתחם התחנה",
+  "also": ""
+ },
  "Hilton Bay'z": {
   "kind": "open_air",
   "size": "mid",
@@ -756,7 +781,7 @@ export default {
    "israeli"
   ],
   "hood": "Habima",
-  "aka": "היכל התרבות|culture hall|heichal hatarbut|bronfman",
+  "aka": "היכל התרבות|culture hall|heichal hatarbut|hatarbut|bronfman",
   "also": ""
  },
  "Expo Tel Aviv": {
