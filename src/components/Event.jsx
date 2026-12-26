@@ -19,7 +19,7 @@ export function useReason(ev) {
   if (!r) return null;
   const [k, arg] = r;
   if (k === "style" || k === "fav") return null;      // the tag and the ★ already say it
-  return t.reason[k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : k === "topic" ? topicName(arg, lang) : arg);
+  return t.reason[k === "subject" ? "topic" : k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : k === "topic" ? topicName(arg, lang) : arg);
 }
 
 /** The flyer: shrunk, else the original, else a typeset poster. */

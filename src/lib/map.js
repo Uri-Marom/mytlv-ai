@@ -1,38 +1,46 @@
 // One small interface over two maps. Google Maps when VITE_GOOGLE_MAPS_KEY is
 // set at build time; otherwise, or if Google rejects the key, Leaflet with
-// OpenStreetMap data. Both: { pins(list), me(point), fit(points), pan(point, closer), destroy() }
+// OpenStreetMap data. Both: { pins(list), me(point), fit(points), pan(point), destroy() }
 import { CENTER } from "./near.js";
+import { SIGNS, gather, named } from "./pins.js";
 
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY;
+const touch = () => matchMedia("(pointer: coarse)").matches;
 const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 
-function pinEl(p) {
-  const b = document.createElement("button");
+const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+/** One circle: a place with the sign of its kind, or several places with their number. */
+function pinEl(g, showName) {
+  const p = g.lit || g.pins[0], many = g.pins.length > 1, b = document.createElement("button");
   b.type = "button";
-  b.dataset.id = p.id;
-  b.className = `pin s-${p.style}${p.pick ? " pick" : ""}${p.active ? " active" : ""}`;
-  b.textContent = p.n > 1 ? p.n : "";
-  b.setAttribute("aria-label", p.label);
-  const name = document.createElement("span");       // shown on the chosen pin, and on all when zoomed in
-  name.className = "pinname"; name.dir = "auto"; name.textContent = p.name;
-  b.append(name);
+  b.className = `pin ${many ? "many" : `sg-${p.sign}`}${g.lit ? " active" : ""}`;
+  if (many) b.textContent = g.n; else b.innerHTML = svg(SIGNS[p.sign]);
+  if (g.pins.some(x => x.pick)) b.append(Object.assign(document.createElement("i"), { className: "loved" }));
+  b.setAttribute("aria-label", many ? `${g.n}: ${g.pins.slice(0, 4).map(x => x.name).join(", ")}` : p.label);
+  if (showName) b.append(Object.assign(document.createElement("span"), { className: "pinname", dir: "auto", textContent: g.name }));
   return b;
 }
-/** The pin whose centre is closest to the finger. Phone browsers snap a tap to a
- *  nearby element, which picks the wrong one when pins are close together. */
-function tapped(el, e, own) {
-  if (!e?.detail || !e.clientX) return [own, false];           // keyboard
-  let best = own, min = Infinity;
-  const all = [];
-  for (const b of el.querySelectorAll(".pin")) {
-    const r = b.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
-    all.push(d);
-    if (d < min) { min = d; best = b.dataset.id; }
-  }
-  return [best, all.filter(d => d < 30).length > 1];           // crowded: worth zooming in
+const NAMES_FROM = 15, CLOSEST = 18;
+
+/** What to draw at this zoom. Tapping a number zooms in until its places come apart; places in one spot take turns. */
+function plan(list, zoom, { onTap, fit }) {
+  const groups = gather(list, zoom).map(g => {
+    const lit = g.pins.find(p => p.active), n = g.pins.reduce((n, p) => n + p.ids.length, 0);
+    return { ...g, lit, n, name: lit ? lit.name : g.pins[0].name };
+  }).sort((a, b) => !!b.lit - !!a.lit || b.pins.some(p => p.pick) - a.pins.some(p => p.pick));
+  const names = named(groups.filter(g => g.lit || g.pins.length === 1), zoom);
+  return groups.map(g => ({
+    at: g.at, z: g.lit ? 1000 : g.pins.length > 1 ? 500 : 0,
+    el: pinEl(g, g.lit || (zoom >= NAMES_FROM && names.has(g))),
+    tap: () => {
+      const ids = g.pins.flatMap(p => p.ids), apart = g.pins.length > 1 && zoom < CLOSEST;
+      if (apart) fit(g.pins.map(p => p.at), CLOSEST);
+      const lit = g.lit?.ids.find(id => id === g.lit.litId);
+      onTap(apart || !lit || ids.length === 1 ? (apart && lit) || ids[0] : ids[(ids.indexOf(lit) + 1) % ids.length], apart);
+    },
+  }));
 }
-const NAMES_FROM = 16;
-const rank = p => (p.active ? 1000 : p.pick ? 500 : 0);
 
 let loading;
 function googleLib(lang) {
@@ -52,7 +60,7 @@ async function google(el, { lang, onTap, onReject }) {
   const g = await googleLib(lang);
   const map = new g.Map(el, {
     center: { lat: CENTER[0], lng: CENTER[1] }, zoom: 14, clickableIcons: false, gestureHandling: "greedy",
-    streetViewControl: false, mapTypeControl: false, fullscreenControl: false, colorScheme: dark() ? "DARK" : "LIGHT",
+    zoomControl: !touch(), streetViewControl: false, mapTypeControl: false, fullscreenControl: false, colorScheme: dark() ? "DARK" : "LIGHT",
   });
   class Html extends g.OverlayView {
     constructor(point, node, z, tap) { super(); Object.assign(this, { point, node, z, tap }); this.setMap(map); }
@@ -67,15 +75,20 @@ async function google(el, { lang, onTap, onReject }) {
     }
     onRemove() { this.node.remove(); }
   }
-  const names = () => el.classList.toggle("names", map.getZoom() >= NAMES_FROM);
-  map.addListener("zoom_changed", names);
-  let pins = [], me;
+  let pins = [], list = [], me;
+  const fit = (points, max = 16) => {
+    const b = new g.LatLngBounds(); points.forEach(p => b.extend({ lat: p[0], lng: p[1] }));
+    map.setOptions({ maxZoom: max }); map.fitBounds(b, { top: 48, right: 30, bottom: 44, left: 30 });
+    g.event.addListenerOnce(map, "idle", () => map.setOptions({ maxZoom: 20 }));
+  };
+  const draw = () => { pins.forEach(p => p.setMap(null)); pins = plan(list, map.getZoom(), { onTap, fit }).map(p => new Html(p.at, p.el, p.z, p.tap)); };
+  map.addListener("zoom_changed", draw);
   return {
     kind: "google",
-    pins(list) { pins.forEach(p => p.setMap(null)); pins = list.map(p => new Html(p.at, pinEl(p), rank(p), e => onTap(...tapped(el, e, p.id)))); },
+    pins(l) { list = l; draw(); },
     me(p) { me?.setMap(null); me = p && new Html(p, Object.assign(document.createElement("i"), { className: "mepin" }), 2000); },
-    fit(points) { const b = new g.LatLngBounds(); points.forEach(p => b.extend({ lat: p[0], lng: p[1] })); map.fitBounds(b, { top: 72, right: 40, bottom: 56, left: 40 }); },
-    pan(p, closer) { if (closer) map.setZoom(Math.min(18, map.getZoom() + 2)); map.panTo({ lat: p[0], lng: p[1] }); },
+    fit,
+    pan(p) { map.panTo({ lat: p[0], lng: p[1] }); },
     destroy() { pins.forEach(p => p.setMap(null)); me?.setMap(null); el.replaceChildren(); },
   };
 }
@@ -84,25 +97,24 @@ async function leaflet(el, { onTap }) {
   const [{ default: L }] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]);
   const map = L.map(el, { zoomControl: false, attributionControl: true }).setView(CENTER, 14);
   map.attributionControl.setPrefix(false);
-  L.control.zoom({ position: "bottomright" }).addTo(map);
+  if (!touch()) L.control.zoom({ position: "bottomright" }).addTo(map);          // fingers pinch
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, className: "osmtiles", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   const watch = new ResizeObserver(() => map.invalidateSize());
   watch.observe(el);
-  map.on("zoomend", () => el.classList.toggle("names", map.getZoom() >= NAMES_FROM));
   const layer = L.layerGroup().addTo(map);
   const html = (node, at, z) => L.marker(at, { icon: L.divIcon({ html: node, className: "pinbox", iconSize: [0, 0] }), keyboard: false, zIndexOffset: z });
-  let me;
+  const fit = (points, max = 16) => map.fitBounds(points, { paddingTopLeft: [30, 48], paddingBottomRight: [30, 44], maxZoom: max });
+  let me, list = [];
+  const draw = () => { layer.clearLayers(); for (const p of plan(list, map.getZoom(), { onTap, fit })) html(p.el, p.at, p.z).on("click", p.tap).addTo(layer); };
+  map.on("zoomend", draw);
   return {
     kind: "leaflet",
-    pins(list) {
-      layer.clearLayers();
-      for (const p of list) html(pinEl(p), p.at, rank(p)).on("click", e => onTap(...tapped(el, e.originalEvent, p.id))).addTo(layer);
-    },
+    pins(l) { list = l; draw(); },
     me(p) { me?.remove(); me = p && html(Object.assign(document.createElement("i"), { className: "mepin" }), p, 2000).addTo(map); },
-    fit(points) { map.fitBounds(points, { paddingTopLeft: [40, 72], paddingBottomRight: [40, 56], maxZoom: 16 }); },
-    pan(p, closer) { if (closer) map.setView(p, Math.min(18, map.getZoom() + 2)); else map.panTo(p); },
+    fit,
+    pan(p) { map.panTo(p); },
     destroy() { watch.disconnect(); map.remove(); },
   };
 }

@@ -57,6 +57,7 @@ SOURCES = [
     {"id": "venue_haezor",         "label": "HaEzor",             "indie": True},
     {"id": "venue_epgb",           "label": "Radio EPGB",         "indie": True},
     {"id": "venue_foma",           "label": "FOMA",               "indie": True},
+    {"id": "venue_matmon",         "label": "Matmon",             "indie": True},
     {"id": "venue_cca",            "label": "CCA Tel Aviv",       "indie": True},
     {"id": "venue_hateiva",        "label": "Hateiva",            "indie": True},
     {"id": "venue_yungyidish",      "label": "Yung Yidish",        "indie": True},
@@ -396,7 +397,7 @@ def _collect(src):
     """Scrape one source (no DB). Runs in a worker thread."""
     t = time.time()
     events = [e for e in _scrape_source(src)
-              if e["event_date"] and e["event_date"] >= TODAY.isoformat()]
+              if e["event_date"] and (src['id'] == 'handpicked' or e["event_date"] >= TODAY.isoformat())]
     # execute_values can't upsert the same key twice in one statement.
     uniq = {(e["source"], e["source_id"]): e for e in events}
     return list(uniq.values()), time.time() - t

@@ -4,6 +4,7 @@
 // What it learns:   every ♥, ✕, swipe and ticket click leaves a signal carrying
 //                   the event's features (venue, style, genre, artist, words,
 //                   tags). Signals fade over months, and outlive the event.
+import { compile, subjectOf } from "./subjects.js";
 import { nightOf, sortTime } from "./dates.js";
 import { peopleOf } from "./people.js";
 
@@ -103,7 +104,7 @@ export function buildModel(prefs, now = Date.now()) {
   }
   return {
     sums, noped, been,
-    people: new Set(prefs.people), topics: new Set(Object.keys(prefs.topics || {})),
+    people: new Set(prefs.people), topics: new Set(Object.keys(prefs.topics || {})), subjects: compile(prefs.subjects),
     love: new Set(prefs.love), never: new Set(prefs.never),
     favs: new Set(prefs.favs), hidden: new Set(prefs.hidden),
   };
@@ -120,7 +121,8 @@ export function score(ev, m, series = 1) {
   if (ev.mine) return { score: 50, reason: ["mine"] };
   const who = peopleOf(ev), star = who.find(n => m.people.has(n));      // someone they follow
   const topic = m.topics.size > 0 && ([...(ev.topics || []), ev.style].find(x => m.topics.has(x)) || null);
-  if (m.hidden.has(ev.venue) || (m.never.has(ev.style) && !star && !topic) || m.noped.has(seriesKey(ev)))
+  const theme = m.subjects?.length > 0 ? subjectOf(ev, m.subjects) : null;            // a subject they follow
+  if (m.hidden.has(ev.venue) || (m.never.has(ev.style) && !star && !topic && !theme) || m.noped.has(seriesKey(ev)))
     return { score: -99, reason: null };
 
   const loved = m.love.has(ev.style), fav = m.favs.has(ev.venue);
@@ -136,7 +138,7 @@ export function score(ev, m, series = 1) {
   const wordW   = sumCapped(ws.map(x => x[1]), 4);
   const tagW    = sumCapped((ev.tags || []).map(t => weight(m, "tag", t)), 2);
 
-  let s = (loved ? 4 : -2) + (fav ? 6 : 0) + (star ? 7 : 0) + (topic ? 5 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
+  let s = (loved ? 4 : -2) + (fav ? 6 : 0) + (star ? 7 : 0) + (topic || theme ? 5 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
   s += (ev.image ? 0.3 : 0) + (ev.artist?.preview || (ev.sound && ev.sound.kind !== "vibe") ? 0.2 : 0);
   // Fear of missing out: one night only beats something that runs all month.
   s += series === 1 ? 0.6 : -Math.min(1.5, series * 0.15);
@@ -147,6 +149,7 @@ export function score(ev, m, series = 1) {
   const reason =
     star                ? ["follow", star] :
     artistW > 1         ? ["artist", whoW[0][0]] :
+    theme               ? ["subject", theme.name] :
     topic               ? ["topic", topic] :
     fav                 ? ["fav", ev.venue] :
     topWord?.[1] > 1    ? ["word", topWord[0]] :

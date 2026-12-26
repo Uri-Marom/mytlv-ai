@@ -5,6 +5,7 @@ import { styleName } from "../lib/i18n.js";
 import { nameKey } from "../lib/link.js";
 import Icon from "./Icon.jsx";
 import Why from "./Why.jsx";
+import { about, lookFor } from "../lib/subjects.js";
 
 const DAY = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
 const VERDICTS = [["loved", "star"], ["liked", "heart"], ["bad", "x"]];
@@ -27,17 +28,17 @@ export function PastRow({ ev }) {
 const ask = async (qs, signal) => { const r = await fetch(`/api/past?${qs}`, { signal }); if (!r.ok) throw r.status; return (await r.json()).events; };
 
 /** Search in what has been. */
-export function Past({ q }) {
+export function Past({ q, theme }) {
   const { findVenue, t } = useApp();
   const [got, setGot] = useState({ q: "", list: null, bad: false }), [again, setAgain] = useState(0);
-  const text = q.trim();
+  const text = q.trim(), look = theme ? lookFor(theme).join("|") : "";
   useEffect(() => {
     if (nameKey(text).length < 2) return setGot({ q: "", list: null, bad: false });
     const stop = new AbortController();
-    const id = setTimeout(() => ask(`q=${encodeURIComponent(text)}`, stop.signal).then(list => setGot({ q: text, list, bad: false }))
-      .catch(e => e.name !== "AbortError" && setGot({ q: text, list: null, bad: true })), 350);
+    const id = setTimeout(() => ask(look ? `any=${encodeURIComponent(look)}` : `q=${encodeURIComponent(text)}`, stop.signal).then(list => setGot({ q: text + look, list, bad: false }))
+      .catch(e => e.name !== "AbortError" && setGot({ q: text + look, list: null, bad: true })), 350);
     return () => { clearTimeout(id); stop.abort(); };
-  }, [text, again]);
+  }, [text, look, again]);
   // Not in our listings (we only go back so far): the name alone still teaches.
   const own = useMemo(() => {
     const venue = findVenue(text);
@@ -45,7 +46,11 @@ export function Past({ q }) {
   }, [text, findVenue]);
   if (nameKey(text).length < 2) return <p className="hint">{t.pastHint}</p>;
   if (got.bad) return <div className="empty"><p>{t.pastFail}</p><button className="btn ghost" onClick={() => setAgain(n => n + 1)}>{t.retry}</button></div>;
-  if (got.q !== text) return <p className="hint" role="status">{t.pastWait}</p>;
+  if (got.q !== text + look) return <p className="hint" role="status">{t.pastWait}</p>;
+  if (theme) {
+    const L = got.list.filter(e => e.date && about(e, theme) === 2);
+    return L.length ? <><p className="count">{t.pastN(L.length)}</p><ul className="rows">{L.map(e => <PastRow key={e.id} ev={e} />)}</ul></> : <p className="hint">{t.subjNoPast}</p>;
+  }
   return (
     <>
       {got.list.length > 0 && <><p className="count">{t.pastN(got.list.length)}</p><ul className="rows">{got.list.map(e => <PastRow key={e.id} ev={e} />)}</ul></>}

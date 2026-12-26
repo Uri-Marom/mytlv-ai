@@ -11,6 +11,7 @@ plus two party calendars. All plain HTTP. Added 25 Dec 2026.
   venue_cca       CCA Tel Aviv          own site (sound + performance)
   venue_hateiva   Hateiva               Wix events embedded in the page
   venue_yungyidish  Yung Yidish         event list embedded in its calendar page
+  venue_matmon    Matmon, Beit Romano   own programme page: screenings, talks
   handpicked      handpicked.json: nights announced only on Instagram or in the press
   technoairlines  techno calendar       schema.org list; covers Sexy Fish etc.
   zygo            party ticketing       schema.org data on each event page
@@ -504,6 +505,34 @@ def scrape_zygo():
     return out
 
 
+MATMON = "https://matmon.space"
+
+
+def scrape_matmon():
+    """Its programme page: a section per day. Courses are left out, except one-off workshops."""
+    out = []
+    for day in BeautifulSoup(_get(MATMON + "/program"), "html.parser").select(".programme__day"):
+        dm = re.search(r"(\d{1,2})\.(\d{1,2})", _txt(day.select_one(".programme__dm")))
+        for a in day.select(".programme__row > a") if dm else []:
+            get = lambda c: _txt(a.select_one(".programme__" + c))
+            kind, title, d = get("type"), get("title"), _next_date(int(dm[1]), int(dm[2]))
+            subs = [_txt(x) for x in a.select(".programme__sub")]
+            if not title or d < date.today() or "קורס" in kind or any("מפגשים" in x for x in subs):
+                continue
+            film, price = "קולנוע" in kind, re.search(r"(\d+) ?₪", get("price"))
+            sold = "סולד" in get("meta") or "אזל" in get("meta")
+            img, start = a.select_one("img"), re.match(r"\d\d:\d\d", get("time"))
+            category, subcategory, tag = (("cultural", "screening", "Film") if film else ("music", "live", "Live Music") if re.search("מוזיק|הופעה", kind)
+                                          else ("cultural", "talk", "Talk") if "הרצא" in kind else ("cultural", "show", "Community"))
+            url = MATMON + quote(a["href"], safe="/%")
+            out.append(dict(
+                source="venue_matmon", source_id=f"{_slug(a['href'].split('/')[-1])}-{d}"[:120], title=title, description=". ".join(subs)[:600],
+                category=category, subcategory=subcategory, venue_name="Matmon", event_date=d, start_time=start and start[0], end_time=None,
+                price_min=_price(price and price[1]), price_max=None, image_url=img and img.get("src"), ticket_url=url, source_url=url,
+                tags=[tag] + (["Sold Out"] if sold else [])))
+    return out
+
+
 def scrape_handpicked():
     """Nights nobody publishes in a readable way. Required: title, venue, date."""
     rows = json.loads(pathlib.Path(__file__).with_name("handpicked.json").read_text())
@@ -514,7 +543,7 @@ def scrape_handpicked():
         venue_name=e["venue"], event_date=date.fromisoformat(e["date"]),
         start_time=e.get("start"), end_time=e.get("end"), image_url=None,
         ticket_url=e.get("ticket"), source_url=e.get("link"), tags=e.get("tags", []),
-    ) for e in rows if date.fromisoformat(e["date"]) >= date.today()]
+    ) for e in rows if date.fromisoformat(e["date"]) >= date.today() - timedelta(120)]      # recent ones stay findable
 
 
 SCRAPERS = {
@@ -525,6 +554,7 @@ SCRAPERS = {
     "venue_cca":      scrape_cca,
     "venue_hateiva":  scrape_hateiva,
     "venue_yungyidish": scrape_yungyidish,
+    "venue_matmon":   scrape_matmon,
     "handpicked":     scrape_handpicked,
     "technoairlines": scrape_technoairlines,
     "zygo":           scrape_zygo,

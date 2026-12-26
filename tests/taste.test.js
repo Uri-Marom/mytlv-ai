@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, deck, genreFamily, DEFAULT_TASTE } from "../src/lib/taste.js";
 import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
 import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
-import { ACTION, whyOptions } from "../src/lib/taste.js";
+import { ACTION, PICK, whyOptions } from "../src/lib/taste.js";
 import { findPeople, peopleOf, samePerson } from "../src/lib/people.js";
 import { cleanLink, nameFromLink, nameKey } from "../src/lib/link.js";
+import { about, subject, sameSubject } from "../src/lib/subjects.js";
+import { SIGNS, gather, named, signOf, spot } from "../src/lib/pins.js";
 import { status, nowMins, catchable, metres, inTown } from "../src/lib/near.js";
 import { ics } from "../src/lib/calendar.js";
 import { cleanTitle, decode, shape, styleOf } from "../api/_shape.js";
@@ -240,6 +242,27 @@ test("independent and regular cinemas are different styles; markets, tours and b
 import { canBook, placeAway, placeDeck } from "../src/lib/around.js";
 import { MODES, nextWith, oldCity, parseDay } from "../src/lib/modes.js";
 import { STYLES as ALL } from "../src/lib/taste.js";
+test("a subject: found in both languages, whole words, and about it rather than mentioning it", () => {
+  const E = (title, description = "", x = {}) => ({ id: 1, title, description, tags: [], style: "talks", ...x }), is = (q, e, also) => about(e, subject(q, also));
+  assert.equal(is("climate", E("ערב על משבר האקלים")), 2); assert.equal(is("משבר האקלים", E("Climate change: what now")), 2); assert.equal(is("climate", E("Talk", "", { tags: ["Climate"] })), 2);
+  assert.equal(is("Beethoven", E("רסיטל", "יצירות של בטהובן וברהמס", { style: "classical" })), 2); assert.equal(is("Beethoven", E("סרט", "ברקע מתנגן בטהובן", { style: "film" })), 1);
+  assert.equal(is("sex", E("Sexy Fish")), 0); assert.equal(is("sex", E("מוניקה סקס והיהודים")), 0); assert.equal(is("sex", E("הרצאה על מיניות")), 2); assert.equal(is("sex", E("מסיבה", "אוכל, סקס ורוקנרול")), 1);
+  for (const q of ["90s music", "90's", "שנות ה-90", "מוזיקת שנות ה־90", "ניינטיז"]) assert.equal(is(q, E("תל אביב חוזרת לניינטיז", "", { style: "mainstream" })), 2, q);
+  assert.equal(is("90s music", E("90s cinema", "", { style: "film" })), 0); assert.equal(is("90s", E("פסטיבל ה-90 לתזמורת", "", { style: "classical" })), 0);
+  assert.equal(is("kombucha", E("ערב תסיסה")), 0); assert.equal(is("kombucha", E("ערב תסיסה"), ["תסיסה"]), 2);
+  assert.ok(sameSubject([{ q: "climate" }], subject("משבר האקלים"))); assert.ok(!sameSubject([{ q: "90s" }], subject("90s music")));
+  const m = buildModel({ ...DEFAULT_TASTE, signals: {}, never: ["talks"], people: [], subjects: [{ q: "climate" }] }), s = score(E("משבר האקלים"), m);
+  assert.ok(s.score > PICK); assert.deepEqual(s.reason, ["subject", "climate"]);
+});
+test("the map: close places join into one circle and come apart when zoomed in", () => {
+  const P = [{ at: [32.0633, 34.7705], n: "a" }, { at: [32.0637, 34.7709], n: "b" }, { at: [32.0852, 34.7818], n: "c" }];
+  const far = gather(P, 13), near = gather(P, 18);
+  assert.deepEqual(far.map(g => g.pins.length).sort(), [1, 2]); assert.equal(near.length, 3);
+  for (const z of [11, 13, 15, 17]) { const g = gather(P, z).map(x => spot(x.at, z)); g.forEach((a, i) => g.slice(i + 1).forEach(b => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) >= 45))); }
+  assert.ok(MODES.flatMap(m => m.styles || []).every(s => SIGNS[signOf(s)]));
+  const G = [{ at: P[0].at, name: "Levontin 7" }, { at: [32.0633, 34.7709], name: "Rabbit" }];
+  assert.equal(named(G, 16).size, 1); assert.equal(named(G, 19).size, 2);
+});
 test("the day filter: every style belongs to exactly one kind, and links keep working", () => {
   assert.deepEqual(MODES.flatMap(m => m.styles || []).sort(), [...ALL].sort());
   assert.deepEqual(parseDay("2026-12-29/eat"), { day: "2026-12-29", mode: "eat", place: null });

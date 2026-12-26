@@ -68,6 +68,7 @@ ADDRESS = {
     "Anan Records": "רענן 36",
     "HaGefen": (32.0518, 34.7575),                # Noam 3, by Cuckoo's Nest
     "4Tres": "משה מאור 3",
+    "Hilton Tel Aviv": "הירקון 205",
     "Hilton Bay'z": (32.09013, 34.76982),
 }
 # Not a place: a whole street or neighbourhood.

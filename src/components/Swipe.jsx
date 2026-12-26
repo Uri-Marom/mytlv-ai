@@ -88,11 +88,11 @@ const Switch = ({ food }) => { const { t } = useApp(); return (
 function Plates({ go }) {
   const { around, loadAround, prefs, setPrefs, showPlace, now, t, lang } = useApp();
   const [round, setRound] = useState(0), [i, setI] = useState(0), vote = usePlaceVote();
-  const places = around?.places, dealt = useRef({ round: -1, cards: [] });
+  const places = around?.places, dealt = useRef({ round: -1, cards: [] }), next = useRef([]);
   const cards = useMemo(() => {
     const d = dealt.current;
     if (!places) return [];
-    if (d.round !== round) Object.assign(d, { round, cards: [] });
+    if (d.round !== round) Object.assign(d, { round, cards: next.current });          // what was suggested comes first
     while (d.cards.length < PLATES && d.cards.length < i + 2) {        // one ahead, so each card uses the last answers
       const [p] = placeDeck(places, prefs.food, 1, now + round, d.cards);
       if (!p) break;
@@ -107,6 +107,8 @@ function Plates({ go }) {
     return places.filter(x => !prefs.food.yes.includes(x.id) && r.get(x.id).score > 0).sort((a, b) => r.get(b.id).score - r.get(a.id).score)
       .filter(x => { const k = x.cuisine || x.kind; return (n[k] = (n[k] || 0) + 1) < 3; }).slice(0, 5).map(x => [x, r.get(x.id).like]);
   }, [p, places]);       // eslint-disable-line
+  // Go on swiping: first the suggestions they have not answered in the list.
+  const more = () => { const f = prefs.food; next.current = found.map(x => x[0]).filter(x => !f.yes.includes(x.id) && !f.no.includes(x.id)); setRound(r => r + 1); setI(0); };
   const onAnswer = useCallback(v => {
     if (v) vote(p, v, true); else setPrefs(x => ({ ...x, food: { ...x.food, pass: [...(x.food.pass || []), p.id].slice(-300) } }));
     setI(n => n + 1);
@@ -116,9 +118,11 @@ function Plates({ go }) {
   if (!places) return around?.bad ? <div className="empty"><p>{t.cityFail}</p><button className="btn ghost" onClick={loadAround}>{t.retry}</button></div> : <p className="hint" role="status">{t.cityWait}</p>;
   return !p ? (
     <div className="empty done"><h2>{yes ? t.eatDone : t.deckNone}</h2><p>{yes ? t.eatDoneSub : t.deckNoneSub}</p>
-      {yes > 0 && <ul className="rows found5">{found.map(([x, like]) => <li className="row place" key={x.id}><button className="rowhit" onClick={() => showPlace(x.id)}><span className="what"><strong dir="auto">{x.name}</strong><small>{[foodName(x.cuisine, lang) || kindName(x.kind, lang), hoodName(x.hood, lang)].filter(Boolean).join(" · ")}</small>{like && <small className="reason">{t.because(like.name)}</small>}</span></button></li>)}</ul>}
-      <div className="btns">{yes > 0 && <button className="btn" onClick={() => go(`day/${now}/eat`)}>{t.seeEat}</button>}
-        <button className={yes ? "btn ghost" : "btn"} onClick={() => { setRound(r => r + 1); setI(0); }}>{t.again}</button></div></div>
+      {yes > 0 && <ul className="rows found5">{found.map(([x, like]) => { const y = prefs.food.yes.includes(x.id), n = prefs.food.no.includes(x.id); return <li className={`row place ${n ? "nah" : ""}`} key={x.id}><button className="rowhit" onClick={() => showPlace(x.id)}><span className="what"><strong dir="auto">{x.name}</strong><small>{[foodName(x.cuisine, lang) || kindName(x.kind, lang), hoodName(x.hood, lang)].filter(Boolean).join(" · ")}</small>{like && <small className="reason">{t.because(like.name)}</small>}</span></button>
+        <button className={`iconbtn nope ${n ? "on" : ""}`} aria-pressed={n} aria-label={`${t.no2}: ${x.name}`} title={t.no2} onClick={() => vote(x, n ? 0 : -1, true)}><Icon n="x" /></button>
+        <button className={`iconbtn heart ${y ? "on" : ""}`} aria-pressed={y} aria-label={`${t.yes2}: ${x.name}`} title={t.yes2} onClick={() => vote(x, y ? 0 : 1)}><Icon n="heart" fill={y} /></button></li>; })}</ul>}
+      <div className="btns"><button className="btn" onClick={more}><Icon n="swipe" size={18} />{t.goOn}</button>
+        {yes > 0 && <button className="btn ghost" onClick={() => go(`day/${now}/eat`)}>{t.seeEat}</button>}</div></div>
   ) : (
     <>
       <Cards id={p.id} cls={`plate k-${p.kind}`} backCls={`plate k-${after?.kind}`} words={{ yes: t.yesP, skip: t.skip }} onAnswer={onAnswer} onOpen={() => showPlace(p.id)}

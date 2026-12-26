@@ -210,7 +210,7 @@ VENUES = [
          vibes=["dark-room", "house"], ig="skyriders.bar",
          aliases=["skyriders", "sky riders", "סקיי ריידרס", "raanan 1", "רענן 1"]),   # closed 25 Dec 2026
     dict(name="Anan Records", hood="Florentin", kind="bar_dj", size="intimate",
-         vibes=["listening-bar", "vinyl", "indie"], ig=None,
+         vibes=["listening-bar", "vinyl", "indie"], ig="anan_records",
          aliases=["anan records", "anan bar", "ענן בר", "ענן רקורדס", "רענן 36", "raanan 36", "ra'anan st 36", "raanan st 36", "ענן רחוב רענן 36"]),
     dict(name="HaGefen", hood="Jaffa", kind="bar_dj", size="intimate",
          vibes=["wine", "courtyard"], ig="hagefen_local_wine_garden",
@@ -387,7 +387,13 @@ VENUES = [
     dict(name="Tel Aviv LGBTQ Center", hood="City Center", kind="community", size="mid",
          vibes=["community", "queer"], ig=None,
          aliases=["lgbtq center", "lgbt center", "המרכז הגאה"]),
-    dict(name="Matmon", hood="Tel Aviv", kind="culture_space", size="intimate",
+    dict(name="Enav Cultural Center", hood="City Center", kind="culture_space", size="mid",
+         vibes=["talks", "concerts"], ig=None,
+         aliases=["enav cultural", "enav center", "מרכז ענב", "ענב לתרבות"]),
+    dict(name="Hilton Tel Aviv", hood="Old North", kind="culture_space", size="large",
+         vibes=["conference"], ig=None,
+         aliases=["hilton tel aviv", "hilton hotel", "מלון הילטון", "הילטון תל אביב"]),
+    dict(name="Matmon", hood="Jaffa", kind="culture_space", size="intimate",
          vibes=["talks", "cinema", "community"], ig=None,
          aliases=["matmon", "מטמון"]),
 

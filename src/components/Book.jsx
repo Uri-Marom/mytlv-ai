@@ -7,7 +7,7 @@ import { nightOf, fmt } from "../lib/dates.js";
 import { topicName } from "../lib/i18n.js";
 import { FOLLOWABLE } from "../lib/follow.js";
 import { Row, useReason } from "./Event.jsx";
-import { Tables, useTopic } from "./Follow.jsx";
+import { Subjects, Tables, useTopic } from "./Follow.jsx";
 import Icon from "./Icon.jsx";
 
 /** Tickets, and once they have them, a tick. */
@@ -21,7 +21,7 @@ function Buy({ ev }) {
 }
 function Item({ ev, why, isNew, quick, buy = true }) {
   const { t, lang } = useApp(), reason = useReason(ev);
-  const about = !why ? reason : why[0] === "back" ? t.whyBack : why[0] === "date" ? t.whyDate : why[0] === "topic" ? t.reason.topic(topicName(why[1], lang)) : why[0] === "venue" ? null : t.reason.follow(why[1]);
+  const about = !why ? reason : why[0] === "back" ? t.whyBack : why[0] === "date" ? t.whyDate : why[0] === "topic" ? t.reason.topic(topicName(why[1], lang)) : why[0] === "subject" ? t.reason.topic(why[1]) : why[0] === "venue" ? null : t.reason.follow(why[1]);
   return <Row ev={ev} withDate note={<>{isNew && <b className="newtag">{t.newTag}</b>}{about && <bdi>{about}</bdi>}{quick && <span className="quick">{t.sellsOut}</span>}</>}>{buy && <Buy ev={ev} />}</Row>;
 }
 function Part({ title, sub, children, n }) {
@@ -51,6 +51,7 @@ export default function Book() {
       <Part title={t.ahead} sub={t.aheadSub} n={book.ahead.length}>{book.ahead.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} />)}</Part>
       <Part title={t.gotT} sub={t.gotSub} n={book.got.length}>{book.got.map(e => <Item key={e.id} ev={e} />)}</Part>
       {waits.length > 0 && <section className="rest"><h2>{t.waitT}</h2><p>{waits.map((n, i) => <span key={n}>{i > 0 && " · "}<bdi>{n}</bdi></span>)}</p></section>}
+      <section className="rest"><h2>{t.subjI}</h2><p>{t.subjSub}</p><Subjects /></section>
       <section className="rest follows"><h2>{t.kindsI}</h2><p>{t.kindsSub}</p>
         <div className="chips kinds">{FOLLOWABLE.map(id => <button key={id} aria-pressed={!!prefs.topics?.[id]} onClick={() => flip(id)}>{topicName(id, lang)}</button>)}</div></section>
       {groups.map(([title, sub, list]) => list.length > 0 && (

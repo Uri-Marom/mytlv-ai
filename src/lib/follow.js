@@ -3,6 +3,7 @@ import { PICK, QUIET, STYLES, pickTop, seriesKey } from "./taste.js";
 import { nameKey } from "./link.js";
 import { peopleOf } from "./people.js";
 import { diffDays, nightOf } from "./dates.js";
+import { compile, subjectOf } from "./subjects.js";
 
 /** Finer than a style; api/_shape.js puts them on events. */
 export const TOPICS = ["orchestral", "chamber", "voice", "festival"];
@@ -26,11 +27,13 @@ export function quickVenues(events) {
   return new Set(Object.keys(out).filter(v => out[v] >= 3 && out[v] / n[v] >= 0.15));
 }
 
-/** What they follow that this event is about: ["topic"|"person"|"venue", name] or null. */
-export function followed(ev, prefs) {
+/** What they follow that this event is about: ["topic"|"subject"|"person"|"venue", name] or null. */
+export function followed(ev, prefs, subjects = compile(prefs.subjects)) {
   const who = prefs.people?.length && peopleOf(ev).find(n => prefs.people.includes(n));
   if (who) return ["person", who];
   if (prefs.favs?.includes(ev.venue)) return ["venue", ev.venue];
+  const theme = subjects.length && subjectOf(ev, subjects);
+  if (theme) return ["subject", theme.name];
   const topic = [...(ev.topics || []), ev.style].find(x => prefs.topics?.[x]);
   return topic ? ["topic", topic] : null;
 }
@@ -56,9 +59,9 @@ export function booking(events, scores, prefs, now, at = Date.now()) {
     .map(e => ({ ev: e, why: [saved[e.id] ? "back" : "date"], t: back[e.id] || fresh(e) }));
   const taken = new Set(again.map(x => seriesKey(x.ev)));
 
-  const news = [];
+  const news = [], themes = compile(prefs.subjects);
   for (const e of [...live].sort(byDate)) {
-    const k = seriesKey(e), t = fresh(e), f = t && followed(e, prefs);
+    const k = seriesKey(e), t = fresh(e), f = t && followed(e, prefs, themes);
     if (!t || taken.has(k) || mine.has(k) || have.has(k) || !buy(e) || hidden(e) || at - first.get(k) >= NEW_FOR) continue;
     // Films are listed days ahead and rarely sell out: only when asked for.
     if (!f && (scores.get(e.id).score <= PICK || e.style === QUIET || e.style === "film")) continue;

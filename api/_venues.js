@@ -1240,6 +1240,27 @@ export default {
   "aka": "lgbtq center|lgbt center|המרכז הגאה",
   "also": ""
  },
+ "Enav Cultural Center": {
+  "kind": "culture_space",
+  "size": "mid",
+  "vibes": [
+   "talks",
+   "concerts"
+  ],
+  "hood": "City Center",
+  "aka": "enav cultural|enav center|מרכז ענב|ענב לתרבות",
+  "also": ""
+ },
+ "Hilton Tel Aviv": {
+  "kind": "culture_space",
+  "size": "large",
+  "vibes": [
+   "conference"
+  ],
+  "hood": "Old North",
+  "aka": "hilton tel aviv|hilton hotel|מלון הילטון|הילטון תל אביב",
+  "also": ""
+ },
  "Matmon": {
   "kind": "culture_space",
   "size": "intimate",
@@ -1248,7 +1269,7 @@ export default {
    "cinema",
    "community"
   ],
-  "hood": "Tel Aviv",
+  "hood": "Jaffa",
   "aka": "matmon|מטמון",
   "also": ""
  },

@@ -5,7 +5,7 @@ The listing page has date, time, title, and link for all upcoming events.
 Detail pages are fetched for og:description and og:image only.
 """
 import os, re, time, logging
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from typing import Optional
 from dataclasses import dataclass, field
 
@@ -155,13 +155,15 @@ def _fetch_external_price(url: str):
     except Exception:
         return None, None
 
-def _prices_from_soup(soup) -> tuple:
+def _prices_from_soup(soup, follow=True) -> tuple:
     """Extract prices from an STA detail page soup. Follows 'Original Event' external links."""
     # Try direct text extraction first
     text = soup.get_text(" ")
     pmin, pmax = _extract_prices_from_text(text)
     if pmin is not None:
         return pmin, pmax
+    if not follow:
+        return None, None
     # Follow "Original Event" or external domain links
     for a in soup.find_all("a", href=True):
         href = a["href"]
@@ -522,29 +524,37 @@ def _scrape_listing_table():
     log.info(f"STA: {len(events)} future events parsed from listing table")
     return events
 
-# ── Venue search ────────────────────────────────────────────────────────────
-# Some venues (Teder and its Rafi club, Jazz Kissa, Collabo) only announce on
-# Instagram; STA republishes those posts as /tickets/ pages, but they rarely
-# reach the /tickets listing table. STA's site search finds them by venue.
+# ── Rooms that only announce on Instagram ────────────────────────────────────
+# STA republishes their posts as /tickets/ pages, but these rarely reach the
+# /tickets table, and its site search skips the newest ones. Its page index
+# (sitemap.xml) lists every page, and a page's address ends with the venue.
 
-VENUE_SEARCHES = ["jazz kissa", "teder", "rafi", "collabo"]
+QUIET_ROOMS = re.compile(r"-(?:jazz-kissa|rafi|teder|teder-beit-romano|collabo|anan-records|hoodna(?:-bar)?|kuli-alma|pasaz|uganda(?:-bar)?|"
+                         r"hagefen|sputnik(?:-bar)?|the-prince|port-said|sexy-fish|cafe-europa)(?:-\d+)?$")
 
-_STA_DATE = re.compile(r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})")
+_STA_DATE = re.compile(r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})")
 _STA_TIME = re.compile(r"(\d{1,2}:\d{2}\s*[ap]m)(?:\s*-\s*(\d{1,2}:\d{2}\s*[ap]m))?", re.I)
 
 
-def _detail_event(url):
+def _sta_date(m):
+    """Old pages show their day with this year's number ("Wed 31 December 2026" was in 2025):
+    when the weekday doesn't fit the date, it is not a coming event."""
+    try:
+        d = datetime.strptime(" ".join(m.groups()[1:]), "%d %B %Y").date() if m else None
+    except ValueError:
+        return None
+    return d if d and f"{d:%a}" == m[1] else None
+
+
+def _detail_event(url, follow=True):
     r = _get(url)
     if not r or BASE not in r.url:
         return None
     soup = BeautifulSoup(r.text, "html.parser")
     txt = soup.get_text("\n")
     m = _STA_DATE.search(txt)
-    if not m:
-        return None
-    try:
-        ev_date = datetime.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%d %B %Y").date()
-    except ValueError:
+    ev_date = _sta_date(m)
+    if not ev_date:
         return None
     tm = _STA_TIME.search(txt, m.end(), m.end() + 80)
     start_time = _parse_sta_time(tm.group(1)) if tm else None
@@ -564,7 +574,7 @@ def _detail_event(url):
     description = (_og(soup, "og:description") or "")[:400]
     original = soup.find("a", string=re.compile("Original Event", re.I))
     category, subcategory = _infer_sta_cat(title, description)
-    pmin, pmax = _prices_from_soup(soup)
+    pmin, pmax = _prices_from_soup(soup, follow)
     return Event(
         source_id=url.rstrip("/").rsplit("/", 1)[-1], title=title, description=description,
         category=category, subcategory=subcategory, sta_category="",
@@ -576,34 +586,23 @@ def _detail_event(url):
     )
 
 
-def _scrape_venue_searches(seen, max_pages=3):
-    """Upcoming events for VENUE_SEARCHES. Ordered by post date (newest first),
-    so stop paging once a whole page is in the past."""
-    today, out = date.today(), []
-    for kw in VENUE_SEARCHES:
-        for page in range(1, max_pages + 1):
-            path = f"{BASE}/page/{page}/" if page > 1 else f"{BASE}/"
-            r = _get(path, {"s": kw, "post_type": "tribe_events",
-                            "orderby": "date", "order": "desc"})
-            if not r:
-                break
-            links = list(dict.fromkeys(re.findall(
-                r'href="(https://www\.secrettelaviv\.com/tickets/[a-z0-9-]+)/?"', r.text)))
-            if not links:
-                break
-            future = 0
-            for url in links:
-                slug = url.rstrip("/").rsplit("/", 1)[-1]
-                if slug in seen:
-                    continue
-                seen.add(slug)
-                ev = _detail_event(url)
-                if ev and ev.event_date >= today:
-                    out.append(ev)
-                    future += 1
-            if not future:
-                break
-        log.info(f"STA search '{kw}': {len(out)} upcoming so far")
+def _scrape_quiet_rooms(seen, days=45, most=90):
+    """Upcoming events of QUIET_ROOMS, from pages added or changed in the last `days`."""
+    index = _get(f"{BASE}/sitemap.xml")
+    parts = re.findall(r"<loc>([^<]+/event-sitemap(\d*)\.xml)</loc>", index.text) if index else []
+    since, today, urls, out = (date.today() - timedelta(days)).isoformat(), date.today(), {}, []
+    for url, _ in sorted(parts, key=lambda p: int(p[1] or 1))[-3:]:          # 1,000 pages each, oldest first
+        r = _get(url)
+        for loc, mod in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)", r.text if r else ""):
+            slug = loc.rstrip("/").rsplit("/", 1)[-1]
+            if mod >= since and slug not in seen and QUIET_ROOMS.search(slug):
+                urls[slug] = (mod, loc)
+    for slug, (_, url) in sorted(urls.items(), key=lambda x: x[1], reverse=True)[:most]:
+        seen.add(slug)
+        ev = _detail_event(url, follow=False)          # these are free or pay at the door
+        if ev and ev.event_date >= today:
+            out.append(ev)
+    log.info(f"STA quiet rooms: {len(urls)} recent pages, {len(out)} upcoming")
     return out
 
 
@@ -631,7 +630,7 @@ def scrape(use_api=True):
     else:
         events = _scrape_listing_table()
         seen = {e.source_id for e in events}
-        events += _scrape_venue_searches(seen)
+        events += _scrape_quiet_rooms(seen)
         return events
 
 if __name__ == "__main__":

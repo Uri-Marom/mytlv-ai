@@ -7,7 +7,8 @@ import { findPeople, peopleOf } from "../lib/people.js";
 import { Past } from "./Been.jsx";
 import { findPlaces } from "../lib/around.js";
 import { findTopics } from "../lib/follow.js";
-import { FollowKind } from "./Follow.jsx";
+import { FollowKind, FollowSubject } from "./Follow.jsx";
+import { about, sameSubject, subject } from "../lib/subjects.js";
 import { kindName, hoodName } from "../lib/i18n.js";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
@@ -46,6 +47,14 @@ export default function Search({ start, onClose }) {
   const tables = useMemo(() => findPlaces(q, around?.places || []), [q, around]);
   const kinds = useMemo(() => findTopics(q, topicNames), [q]);
   const who = useMemo(() => findPeople(q, live), [q, live]);
+  // A subject we know in both languages, or one they follow: what is about it, then what only mentions it, then what has been.
+  const typed = useMemo(() => subject(q), [q]), had = sameSubject(prefs.subjects, typed);
+  const theme = useMemo(() => (typed && (typed.known || had) ? subject(q, had?.also) : null), [q, typed, had]);
+  const [on, passing] = useMemo(() => {
+    const L = [[], [], []];
+    if (theme) for (const e of live) L[about(e, theme)].push(e);
+    return [L[2], L[1]];
+  }, [theme, live]);
   const hits = useMemo(() => {
     if (!terms.length) return [];
     const phrase = terms.join(" "), named = new Set(who.filter(h => h.fit >= 2).flatMap(h => h.events));
@@ -62,14 +71,20 @@ export default function Search({ start, onClose }) {
         <Icon n="search" /><input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} dir="auto" enterKeyHint="search" />
         <button className="iconbtn" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
       </div>
-      <div className="seg when" role="group" aria-label={t.when}><button aria-pressed={!past} onClick={() => setPast(false)}>{t.upcoming}</button><button aria-pressed={past} onClick={() => setPast(true)}>{t.past}</button></div>
+      {!theme && <div className="seg when" role="group" aria-label={t.when}><button aria-pressed={!past} onClick={() => setPast(false)}>{t.upcoming}</button><button aria-pressed={past} onClick={() => setPast(true)}>{t.past}</button></div>}
       {!past && who.length > 0 && <ul className="found">{who.map(({ name, events: L }) => { const on = prefs.people.includes(name); return (
         <li key={name}><button className="foundname" onClick={() => setQ(name)}><b><bdi>{name}</bdi></b><small>{t.results(L.length)}</small></button>
           <button className="btn ghost" aria-pressed={on} onClick={() => follow(name, !on)}>{on ? t.following : t.follow}</button></li>); })}</ul>}
       {!past && kinds.length > 0 && <div className="found kindsfound">{kinds.map(id => <FollowKind key={id} id={id} />)}</div>}
       {!past && tables.length > 0 && <ul className="found">{tables.map(p => (
         <li key={p.id}><button className="foundname" onClick={() => showPlace(p.id)}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></button></li>))}</ul>}
-      {past ? <Past q={q} /> : terms.length > 0 && (hits.length || !tables.length) && (hits.length
+      {typed && (theme || (!past && hits.length > 0 && !who.length && !kinds.length && !tables.length)) && <FollowSubject s={theme || typed} />}
+      {theme ? <>
+        <section className="rest"><h2>{t.upcoming}</h2>{on.length ? <><p className="count">{t.results(on.length)}</p><ul className="rows">{on.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul></> : <p className="hint">{t.subjNothing}</p>}</section>
+        {passing.length > 0 && <details className="rest passing"><summary>{t.subjPassing(passing.length)}</summary><ul className="rows">{passing.slice(0, 60).map(e => <Row key={e.id} ev={e} withDate />)}</ul></details>}
+        <section className="rest"><h2>{t.past}</h2><Past q={q} theme={theme} /></section>
+        <Ask name={q.trim().slice(0, 80)} quiet />
+      </> : past ? <Past q={q} /> : terms.length > 0 && (hits.length || !tables.length) && (hits.length
         ? <><p className="count">{t.results(hits.length)}</p><ul className="rows">{hits.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul><Ask name={q.trim().slice(0, 80)} quiet /></>
         : <div className="empty"><h2>{t.searchNone(q)}</h2><button className="quietbtn" onClick={() => setPast(true)}>{t.lookPast}</button><Ask name={q.trim().slice(0, 80)} /></div>)}
     </main>

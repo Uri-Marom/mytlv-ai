@@ -7,7 +7,7 @@ import { nightOf } from "../lib/dates.js";
 import { nameKey } from "../lib/link.js";
 import { styleName, genreName, STYLE_HINT, topicName } from "../lib/i18n.js";
 import { FOLLOWABLE } from "../lib/follow.js";
-import { useTopic } from "./Follow.jsx";
+import { Subjects, useTopic } from "./Follow.jsx";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 import { read as ownerKey } from "./Requests.jsx";
@@ -126,6 +126,7 @@ export default function Mine() {
           {prefs.people.length ? <Pills list={prefs.people} drop={v => follow(v, false)} /> : <p>{t.peopleNone}</p>}
           {prefs.food.yes.length > 0 && <><h3>{t.placesI}</h3><div className="pills">{prefs.food.yes.map(id => { const n = around?.places?.find(p => p.id === id)?.name || id.slice(2);
             return <button key={id} onClick={() => setPrefs(p => ({ ...p, food: { ...p.food, yes: p.food.yes.filter(x => x !== id) } }))} aria-label={`${t.remove}: ${n}`}><bdi>{n}</bdi><Icon n="x" size={13} /></button>; })}</div></>}
+          <h3>{t.subjI}</h3><p>{t.subjSub}</p><Subjects />
           <h3>{t.kindsI}</h3><p>{t.kindsSub}</p>
           <div className="chips kinds">{FOLLOWABLE.map(id => <button key={id} aria-pressed={!!prefs.topics?.[id]} onClick={() => flip(id)}>{topicName(id, lang)}</button>)}</div>
           <h3>{t.perDay}</h3>

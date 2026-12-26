@@ -5,6 +5,7 @@ import { nameKey } from "../lib/link.js";
 import { sortTime } from "../lib/dates.js";
 import { catchable, metres, walkMins, inTown, nowMins, span } from "../lib/near.js";
 import { createMap, fallbackMap } from "../lib/map.js";
+import { SIGNS, signOf } from "../lib/pins.js";
 import { Row, Art, price } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
@@ -15,6 +16,8 @@ function useNarrow() {
   return on;
 }
 const directions = at => `https://www.google.com/maps/dir/?api=1&destination=${at.join(",")}`;
+
+const Sign = ({ k }) => <i className={`sign sg-${k}`} aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"><path d={SIGNS[k]} /></svg></i>;
 
 /** Phone: one card per place under the map. Swiping moves the map; tapping a pin brings its card. */
 function Cards({ places, chosen, onChoose, onAll, note }) {
@@ -46,18 +49,18 @@ function Cards({ places, chosen, onChoose, onAll, note }) {
   return (
     <div className="cards" ref={box} onScroll={settle} onPointerDown={() => { target.current = null; }} onWheel={() => { target.current = null; }}>
       {places.map(({ id, at, xs }) => (
-        <article key={id} data-id={id} className={`pcard s-${xs[0].ev.style} ${id === chosen ? "on" : ""}`}>
+        <article key={id} data-id={id} className={`pcard sg-${signOf(xs[0].ev.style)} ${id === chosen ? "on" : ""}`}>
           <header>
-            <h2><bdi>{id}</bdi></h2>
+            <Sign k={signOf(xs[0].ev.style)} /><h2><bdi>{id}</bdi></h2>
             <a className="go" href={directions(at)} target="_blank" rel="noopener noreferrer"><Icon n="arrow" size={18} />{t.directions}</a>
           </header>
-          {xs.slice(0, xs.length > 2 ? 1 : 2).map(x => (
+          <div className="cardrow">{xs.slice(0, 1).map(x => (
             <button key={x.ev.id} className="cardev" onClick={() => open(x.ev)}>
               <Art ev={x.ev} />
               <span><strong dir="auto">{x.ev.title}</strong>
                 <small>{[x.ev.start, note(x), price(x.ev, t)].filter(Boolean).join(" · ")}</small></span>
             </button>))}
-          {xs.length > 2 && <button className="more" onClick={() => onAll(id)}>{t.moreHere(xs.length - 1)}</button>}
+          {xs.length > 1 && <button className="more" onClick={() => onAll(id)} aria-label={t.moreHere(xs.length - 1)}>+{xs.length - 1}</button>}</div>
         </article>))}
     </div>
   );
@@ -67,14 +70,14 @@ const far = (m, t) => { const w = walkMins(m); return w <= 30 ? t.walk(w) : t.km
 
 function Canvas({ pins, me, active, frame, onTap }) {
   const { lang } = useApp();
-  const el = useRef(null), tap = useRef(onTap), closer = useRef(false), [map, setMap] = useState(null);
+  const el = useRef(null), tap = useRef(onTap), split = useRef(false), [map, setMap] = useState(null);
   tap.current = onTap;
   useEffect(() => {
     let gone = false, cur = null;
     const node = Object.assign(document.createElement("div"), { className: "mapin" });     // a fresh one per map
     el.current.append(node);
     const use = m => { if (gone) return m.destroy(); cur = m; setMap(m); };
-    const opts = { lang, onTap: (id, crowded) => { closer.current = crowded; tap.current(id); }, onReject: () => {
+    const opts = { lang, onTap: (id, apart) => { split.current = apart; tap.current(id); }, onReject: () => {
       if (gone) return;
       cur?.destroy(); node.replaceChildren(); node.removeAttribute("style");
       fallbackMap(node, opts).then(use);
@@ -85,7 +88,7 @@ function Canvas({ pins, me, active, frame, onTap }) {
   useEffect(() => { map?.pins(pins); }, [map, pins]);
   useEffect(() => { map?.me(me); }, [map, me]);
   useEffect(() => { if (map && frame.points.length) map.fit(frame.points); }, [map, frame]);
-  useEffect(() => { const p = active && pins.find(x => x.ids.includes(active)); if (p) map?.pan(p.at, closer.current); closer.current = false; }, [map, active]);   // eslint-disable-line
+  useEffect(() => { const p = active && pins.find(x => x.ids.includes(active)); if (p && !split.current) map?.pan(p.at); split.current = false; }, [map, active]);   // eslint-disable-line
   return <div className="map" dir="ltr" ref={el} />;
 }
 
@@ -95,7 +98,7 @@ export default function MapView() {
   useEffect(() => { const id = setInterval(() => setTick(new Date()), 6e4); return () => clearInterval(id); }, []);
   const [mode, setMode] = useState(() => (catchable(events, "now").length ? "now" : "today"));
   const [mine, setMine] = useState(false);
-  const [active, setActive] = useState(null);
+  const [active, setActive] = useState(null), [kind, setKind] = useState(null);
   const narrow = useNarrow(), [asList, setAsList] = useState(false);
   const [me, setMe] = useState(null), [geo, setGeo] = useState("off");     // off · asking · on · denied · away
 
@@ -114,7 +117,7 @@ export default function MapView() {
     return e => e.at || (e.venue && m.get(nameKey(e.venue))) || null;     // nights you added yourself
   }, [events]);
 
-  const list = useMemo(() => {
+  const every = useMemo(() => {
     const now = nowMins(tick);
     const like = e => prefs.saved[e.id] || e.mine || scores.get(e.id)?.score > PICK;
     const L = catchable(events, mode, tick)
@@ -122,6 +125,11 @@ export default function MapView() {
       .map(({ ev, st }) => { const at = where(ev); return { ev, st, at, like: like(ev), m: me && at ? metres(me, at) : null, wait: st === "soon" ? span(ev)[0] - now : 0 }; });
     return L.sort((a, b) => (me ? (a.m ?? 1e9) - (b.m ?? 1e9) : 0) || (sortTime(a.ev) < sortTime(b.ev) ? -1 : 1));
   }, [events, scores, prefs.saved, mode, mine, tick, me, where]);
+
+  // The chips are also the legend: each kind that is on, with its sign and how many.
+  const kinds = useMemo(() => Object.keys(SIGNS).map(k => [k, every.filter(x => signOf(x.ev.style) === k).length]).filter(x => x[1]), [every]);
+  const only = kinds.some(x => x[0] === kind) ? kind : null;
+  const list = useMemo(() => (only ? every.filter(x => signOf(x.ev.style) === only) : every), [every, only]);
 
   const places = useMemo(() => {
     const by = new Map();
@@ -140,20 +148,22 @@ export default function MapView() {
     for (const p of places) { const s = spots.find(q => metres(q.at, p.at) < 20); if (s) s.ps.push(p); else spots.push({ at: p.at, ps: [p] }); }
     return spots.map(({ at, ps }) => {
       const top = ps.find(p => p.id === lit) || ps[0];
-      return { id: ps[0].id, at, n: ps.reduce((n, p) => n + p.xs.length, 0), style: top.xs[0].ev.style, pick: ps.some(p => p.like),
-               active: ps.some(p => p.id === lit), name: top.id + (ps.length > 1 ? ` +${ps.length - 1}` : ""), label: `${top.id}: ${top.xs[0].ev.title}`, ids: ps.map(p => p.id) };
+      return { at, sign: signOf(top.xs[0].ev.style), pick: ps.some(p => p.like), active: ps.some(p => p.id === lit), litId: lit, name: top.id + (ps.length > 1 ? ` +${ps.length - 1}` : ""), label: `${top.id}: ${top.xs[0].ev.title}`, ids: ps.map(p => p.id) };
     });
   }, [places, lit]);
 
   // Re-frame when the question changes, not on every minute's tick.
   const frame = useMemo(() => {
     const pts = pins.map(p => p.at);
-    if (!me) return { points: pts };
+    if (!me) {                       // the city, not the one hall far outside it
+      const mid = i => pts.map(p => p[i]).sort((a, b) => a - b)[pts.length >> 1], c = [mid(0), mid(1)];
+      return { points: [...pts].sort((a, b) => metres(c, a) - metres(c, b)).slice(0, Math.max(3, Math.ceil(pts.length * 0.7))) };
+    }
     const close = [...pts].sort((a, b) => metres(me, a) - metres(me, b)).slice(0, 6);
     return { points: [me, ...close] };
-  }, [me, mode, mine, pins.length > 0]);   // eslint-disable-line
+  }, [me, mode, mine, only, pins.length > 0]);   // eslint-disable-line
 
-  useEffect(() => { setActive(null); }, [mode, mine]);
+  useEffect(() => { setActive(null); }, [mode, mine, only]);
   const here = chosen && list.filter(x => x.ev.venue === chosen);
   const side = useRef(null);
   useEffect(() => { if (chosen && !narrow) side.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [chosen, narrow]);
@@ -168,18 +178,21 @@ export default function MapView() {
         <div className="seg wideseg" role="group">
           {["now", "today"].map(m => <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "now" ? t.rightNow : t.today}</button>)}
         </div>
-        <button className="toggle" aria-pressed={mine} onClick={() => setMine(x => !x)}>{t.myKind}</button>
+        {narrow && !asList && <button className="toggle" onClick={() => { setActive(null); setAsList(true); }}>{t.asList(list.length)}</button>}
       </div>
+      {(kinds.length > 0 || mine) && <div className="kinds" role="group" aria-label={t.modeT}>
+        <button className="minekind" aria-pressed={mine} onClick={() => setMine(x => !x)}><Icon n="heart" size={18} fill />{t.myKind}</button>
+        {kinds.map(([k, n]) => <button key={k} aria-pressed={only === k} onClick={() => setKind(only === k ? null : k)}><Sign k={k} />{t.modes[k]} <small>{n}</small></button>)}
+      </div>}
       {geo === "denied" && <p className="hint">{t.geoDenied}</p>}
       {geo === "away" && <p className="hint">{t.geoAway}</p>}
       {narrow && asList && <button className="btn ghost listback" onClick={() => { setAsList(false); setActive(null); }}><Icon n="map" />{t.showMap}</button>}
       <div className="mapgrid">
         {!(narrow && asList) && <div className="mapbox">
           <Canvas pins={pins} me={me} active={chosen} frame={frame} onTap={v => setActive(a => (a === v && !narrow ? null : v))} />
-          <button className="toggle near" aria-pressed={geo === "on"} disabled={geo === "asking"} onClick={locate}><Icon n="pin" size={18} />{geo === "asking" ? t.finding : t.nearMe}</button>
-          {narrow && <button className="toggle aslist" onClick={() => { setActive(null); setAsList(true); }}>{t.asList(list.length)}</button>}
+          <button className="toggle near" aria-pressed={geo === "on"} disabled={geo === "asking"} onClick={locate} aria-label={t.nearMe}><Icon n="pin" size={18} />{narrow && geo === "on" ? null : geo === "asking" ? t.finding : t.nearMe}</button>
         </div>}
-        {narrow && !asList && places.length > 0 && <Cards key={mode + mine + !!me} places={places} chosen={chosen} onChoose={setActive} onAll={v => { setActive(v); setAsList(true); scrollTo(0, 0); }} note={note} />}
+        {narrow && !asList && places.length > 0 && <Cards key={mode + mine + only + !!me} places={places} chosen={chosen} onChoose={setActive} onAll={v => { setActive(v); setAsList(true); scrollTo(0, 0); }} note={note} />}
         {(!narrow || asList || places.length === 0) && <section className="maplist" ref={side}>
           {here?.length > 0 && (
             <div className="spothead">

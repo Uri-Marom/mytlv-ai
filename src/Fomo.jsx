@@ -93,7 +93,7 @@ export default function Fomo() {
 
   // ── Taste ──────────────────────────────────────────────────────────────────
   const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
-  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics]); // eslint-disable-line
+  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects]); // eslint-disable-line
   // Any name a venue goes by → its name here, for venues with something listed.
   const findVenue = useMemo(() => {
     const m = new Map();
@@ -266,7 +266,7 @@ export default function Fomo() {
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
   const onboarding = ready && !prefs.setup;
   // Someone new starts from nothing: what they swipe is the only thing it knows.
-  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, topics: {}, got: {}, see: [] })); go(v); };
+  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, topics: {}, subjects: [], got: {}, see: [] })); go(v); };
   const active = view === "day" ? "days" : view;
 
   return (

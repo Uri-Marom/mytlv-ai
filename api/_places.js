@@ -69,6 +69,7 @@ export default {
  "Hateiva": [32.0536, 34.7596],
  "Heichal HaTarbut": [32.07343, 34.78001],
  "Hilton Bay'z": [32.09013, 34.76982],
+ "Hilton Tel Aviv": [32.08922, 34.77066],
  "Hive": [32.06385, 34.7735],
  "HoneyBook": [32.07504, 34.78196],
  "Hoodna Bar": [32.05806, 34.76708],

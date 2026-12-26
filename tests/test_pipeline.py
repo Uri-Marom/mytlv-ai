@@ -131,4 +131,8 @@ _p = _ar.tabit([{"name": "א", "book": "https://tabitisrael.co.il/x/create-reser
 assert [(x.get("tabit", "")[:1], bool(x.get("book"))) for x in _p] == [("a", False), ("b", False), ("", True), ("", False)]
 _m = _bk.attach([{"type": "opening", "place": "OKU"}, {"type": "opening", "place": "ZZ"}], {}, {"check": {"OKU": "https://tabitisrael.co.il/site/oku"}})
 assert _m[0].get("check") and not _m[0].get("book") and not _m[1].get("check")
+from scraper_sta import QUIET_ROOMS, _STA_DATE, _sta_date
+assert _sta_date(_STA_DATE.search("Thu 31 December 2026")) == date(2026, 12, 31)
+assert _sta_date(_STA_DATE.search("Wed 31 December 2026")) is None          # last year's page
+assert all(QUIET_ROOMS.search(x) for x in ("shibush-rafi", "tlv-laughs-hoodna-bar-14", "tzuf-uganda-bar")) and not QUIET_ROOMS.search("rafi-perry-barby")
 print("pipeline tests pass")

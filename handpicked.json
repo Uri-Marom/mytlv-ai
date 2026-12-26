@@ -48,5 +48,13 @@
    "Talk"
   ],
   "link": "https://www.maariv.co.il/culture/literature/article-1400903"
- }
+ },
+  {"date": "2026-12-30", "start": "18:00", "end": "00:00", "venue": "HaGefen", "title": "הגפן מארחים את יקב קסטל", "description": "ערב יין עם אנשי יקב קסטל בחצר היין המקומית ביפו. שעות לפי שעות הפתיחה; מומלץ להזמין מקום מראש.", "subcategory": "party", "tags": ["Wine", "Tasting"], "ticket": "https://ontopo.com/he/il/page/78230769", "link": "https://www.instagram.com/hagefen_local_wine_garden/"},
+  {"date": "2026-12-31", "start": "18:00", "end": "00:00", "venue": "HaGefen", "title": "ערב השנה החדשה עם יקב רזיאל", "description": "יקב רזיאל של אלי בן זקן מתארח: מבעבעים, יינות מבצירים מיוחדים ובקבוקים נדירים. בהזמנת מקום.", "subcategory": "party", "tags": ["Wine", "Tasting"], "ticket": "https://ontopo.com/he/il/page/78230769", "link": "https://www.instagram.com/hagefen_local_wine_garden/"},
+  {"date": "2026-12-18", "start": "12:00", "end": "01:00", "venue": "Anan Records", "title": "Anan Records: 3rd birthday", "description": "יום הולדת שלוש לענן, חנות התקליטים ובר ההאזנה ברענן 36.", "subcategory": "dj-set", "tags": ["Party"], "link": "https://www.instagram.com/anan_records/"},
+  {"date": "2027-01-27", "start": "08:00", "end": "16:00", "venue": "Hilton Tel Aviv", "title": "כנס סביבה Environment 2027", "description": "כנס הסביבה והאקלים השנתי, מלון הילטון. כרטיס: 330 ₪.", "category": "cultural", "subcategory": "talk", "tags": ["Talk", "Climate"], "ticket": "https://eventbuzz.co.il/lp/event/sviva2027", "link": "https://eventbuzz.co.il/lp/event/sviva2027"},
+  {"date": "2027-01-19", "venue": "Expo Tel Aviv", "title": "שותפים לצל: הכנס השנתי ליעור עירוני", "description": "דרך צל והמועצה הישראלית לבנייה ירוקה: עצים, הצללה והתמודדות עם משבר האקלים בעיר. בהרשמה.", "category": "cultural", "subcategory": "talk", "tags": ["Talk", "Climate"], "ticket": "https://ilgbc.org/course/kenestree27/", "link": "https://ilgbc.org/course/kenestree27/"},
+  {"date": "2026-10-21", "start": "09:00", "end": "14:00", "venue": "Enav Cultural Center", "title": "PLANET Connects · PLANETech Week 2026", "description": "Climate technology day with founders, investors and researchers.", "category": "cultural", "subcategory": "talk", "tags": ["Talk", "Climate"], "link": "https://luma.com/1vn011fo"},
+  {"date": "2026-12-26", "start": "21:00", "venue": "Jazz Kissa", "title": "Ely Perlman Trio", "description": "Ely Perlman, Ilai Salomon and Amir Bresler. Saturday night at Kissa.", "subcategory": "jazz", "tags": ["Jazz", "Live Music"], "link": "https://www.instagram.com/jazzkissa.telaviv/"},
+  {"date": "2026-12-31", "venue": "Rafi", "title": "NYE Party: Yogo | Irit Urman", "description": "New Year’s Eve at Rafi, Teder’s club in Beit Romano. No start time was published.", "subcategory": "dj-set", "tags": ["Party"], "link": "https://www.instagram.com/club.rafi/"}
 ]
