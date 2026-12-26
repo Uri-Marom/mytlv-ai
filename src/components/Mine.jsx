@@ -75,14 +75,14 @@ function Freshness() {
 }
 
 export default function Mine() {
-  const { around, loadAround, events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
+  const { around, loadAround, events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, unsave, now, t, lang } = useApp();
   useEffect(() => { if (prefs.food.yes.length && !around?.places) loadAround(); }, []);      // eslint-disable-line
   const flip = useTopic();
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
   const venues = useVenues();
   const facts = useMemo(() => learned(model).slice(0, 24), [model]);
-  const label = f => (f.kind === "style" ? styleName(f.key, lang) : f.kind === "genre" ? genreName(f.key, lang) : f.key);
+  const label = f => (f.kind === "style" ? styleName(f.key, lang) : f.kind === "genre" ? genreName(f.key, lang) : f.kind === "price" ? t.over(f.key) : f.key);
   const copy = async () => {
     await navigator.clipboard.writeText(`${location.origin}/#/taste/${exportTaste(prefs)}`);
     toast({ text: t.copied });
@@ -102,7 +102,7 @@ export default function Mine() {
     <main className="mine">
       <header className="dayhead"><h1>{t.savedTitle}</h1></header>
       {saved.length ? (
-        <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate note={prefs.got?.[e.id] && t.gotOn} />)}</ul>
+        <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate note={prefs.got?.[e.id] && t.gotOn} word={t.remove} onAway={() => unsave(e)} />)}</ul>
           <button className="btn ghost" onClick={() => downloadIcs(saved)}><Icon n="cal" />{t.exportAll}</button></>
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>

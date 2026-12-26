@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { outOf } from "../lib/taste.js";
 import { useApp } from "../ctx.js";
 import { styleName, genreName, topicName } from "../lib/i18n.js";
 import { nightOf, fmt } from "../lib/dates.js";
@@ -44,7 +45,7 @@ export function Art({ ev, big, whole }) {
 /** Something to hear: the act, a clip of the show, or what the night is made of.
  *  A "vibe" is only a sample of the genre, so it needs its words next to it. */
 export function Listen({ ev, label, onClip }) {
-  const { t, lang, open } = useApp();
+  const { t, lang, open, note } = useApp();
   const now = usePlaying();
   const s = ev.sound, clip = !ev.artist?.preview && s?.kind === "clip";
   const url = ev.artist?.preview || s?.preview;
@@ -60,7 +61,7 @@ export function Listen({ ev, label, onClip }) {
   );
   return (
     <button className={`listen ${on ? "on" : ""} ${label ? "wide" : ""}`} aria-label={text} title={text}
-      onClick={e => { e.stopPropagation(); if (!clip) return toggle(url); stop(); if (onClip) return onClip(); wantClip(ev.id); open(ev); }}>
+      onClick={e => { e.stopPropagation(); if (!on) note(ev, "hear"); if (!clip) return toggle(url); stop(); if (onClip) return onClip(); wantClip(ev.id); open(ev); }}>
       <Icon n={on ? "stop" : "play"} size={16} />{label && <span>{text}</span>}
     </button>
   );
@@ -114,10 +115,10 @@ export function Poster({ ev, lead, wild, withDate }) {
 }
 
 /** `onAway`: the row can be swiped left to remove it. */
-export function Row({ ev, withDate, note, onAway, children }) {
-  const { open, t, lang } = useApp();
+export function Row({ ev, withDate, note, onAway, word, out, children }) {
+  const { open, forgive, t, lang } = useApp();
   const p = price(ev, t);
-  const cls = `row s-${ev.style}`, body = (
+  const cls = `row s-${ev.style} ${out ? "nah" : ""}`, body = (
     <>
       <button className="rowhit" onClick={() => open(ev)}>
         <span className="time">
@@ -130,10 +131,19 @@ export function Row({ ev, withDate, note, onAway, children }) {
           {note && <small className="rownote">{note}</small>}
         </span>
       </button>
-      <Listen ev={ev} />
-      <Heart ev={ev} />
+      {out ? <button className="btn ghost" onClick={() => forgive(ev)}>{t.bringBack}</button> : <><Listen ev={ev} /><Heart ev={ev} /></>}
       {children}
     </>
   );
-  return onAway ? <Away className={cls} onAway={onAway} label={ev.title}>{body}</Away> : <li className={cls}>{body}</li>;
+  return onAway && !out ? <Away className={cls} onAway={onAway} label={ev.title} word={word}>{body}</Away> : <li className={cls}>{body}</li>;
+}
+
+/** A list of events. Swipe one left: gone, with reasons to pick from. What was already
+ *  turned down before this list opened stays, faded, so a search can still find it. */
+export function Rows({ list, withDate, note }) {
+  const { events, prefs: { signals }, act } = useApp();
+  const out = useMemo(() => outOf(signals), [signals]);
+  const [before] = useState(() => new Set(events.filter(out).map(e => e.id)));
+  return <ul className="rows">{list.filter(e => before.has(e.id) || !out(e)).map(e => (
+    <Row key={e.id} ev={e} withDate={withDate} note={note?.(e)} out={out(e)} onAway={e.mine ? null : () => act(e, "nope")} />))}</ul>;
 }

@@ -23,7 +23,20 @@ export const DEFAULT_TASTE = {
 
 /** How strongly each action counts. */
 export const ACTION = { loved: 3, liked: 1.5, bad: -2,      // nights they were actually at
-  super: 2.5, save: 1.5, like: 1, open: 0.35, nope: -1, never: -2.5 };
+  super: 2.5, save: 1.5, like: 1, open: 0.35, nope: -1, never: -2.5,
+  cal: 1, share: 0.8, hear: 0.2, look: 0.12 };                // noticed, not said
+/** What they did without answering: weak, never overrides an answer, and never counts as one. */
+export const PASSIVE = new Set(["open", "cal", "share", "hear", "look"]);
+
+/** They answered about this one, rather than only looked. */
+export const answered = s => !!s && !PASSIVE.has(s.a);
+
+/** What they said no to: that show on every date, or only that date when they just could not make it. */
+export function outOf(signals = {}) {
+  const ids = new Set(), series = new Set();
+  for (const [id, s] of Object.entries(signals)) if (s.v < 0) { ids.add(id); if (s.series && !s.why?.includes("busy")) series.add(s.series); }
+  return ev => ids.has(String(ev.id)) || series.has(seriesKey(ev));
+}
 
 // ── Features ─────────────────────────────────────────────────────────────────
 
@@ -66,14 +79,16 @@ export function signalOf(ev, action, now = Date.now()) {
   return { v: ACTION[action], a: action, t: now, title: ev.title, venue: ev.venue, style: ev.style,
            genre: genreFamily(ev.artist?.genre), artist: ev.artist?.name || null,
            people: peopleOf(ev).slice(0, 12),
-           tags: ev.tags || [], words: words(ev.title), series: seriesKey(ev) };
+           tags: ev.tags || [], words: words(ev.title), series: seriesKey(ev), ...(ev.price_min > 0 && { price: ev.price_min }) };
 }
 
 /** What a like can be about: [kind, value]. */
 export function whyOptions(s) {
   const who = namesIn(s).slice(0, 12).map(n => ["person", n]);
   return [...who.slice(0, 2), s.venue && ["venue", s.venue], s.style && ["style", s.style],
-          s.genre && s.genre !== s.style && ["genre", s.genre], ...(s.tags || []).filter(x => !MULTI_TAGS.has(x)).slice(0, 3).map(x => ["tag", x]),
+          s.genre && s.genre !== s.style && ["genre", s.genre],
+          // Not about taste: these hide it and teach nothing about its kind.
+          ...(s.v < 0 && !s.been ? [s.price > 0 && ["price", s.price], ["busy", 1], ["seen", 1]] : []), ...(s.tags || []).filter(x => !MULTI_TAGS.has(x)).slice(0, 3).map(x => ["tag", x]),
           s.words?.length > 0 && !(namesIn(s).length === 1 && s.title === namesIn(s)[0]) && ["theme", s.title], ...who.slice(2)].filter(Boolean);
 }
 const namesIn = s => s.people || (s.artist ? [s.artist] : []);
@@ -86,11 +101,14 @@ const STRENGTH = { venue: 5, style: 3, genre: 3.5, artist: 7, tag: 1.5, word: 3 
 const SAID = 1.5;
 const MULTI_TAGS = new Set(["Party", "Live Music", "Film", "Talk", "Theater", "Dance", "Stand Up", "Jazz", "Sold Out"]);
 
-export function buildModel(prefs, now = Date.now()) {
+export function buildModel(prefs, now = Date.now(), since = Infinity) {
   const sums = { venue: {}, style: {}, genre: {}, artist: {}, tag: {}, word: {} };
   const add = (k, key, v) => { if (key) sums[k][key] = (sums[k][key] || 0) + v; };
-  const noped = new Set(), been = new Set();
+  const been = new Set(), dear = [];
   for (const s of Object.values(prefs.signals || {})) {
+    // What was only noticed counts from the next visit, so lists do not move under their finger.
+    if (PASSIVE.has(s.a) && s.a !== "open" && s.t > since) continue;
+    if (s.why?.includes("price") && s.price > 0) dear.push(s.price);
     const v = s.v * 0.5 ** ((now - s.t) / HALF_LIFE);
     const names = namesIn(s), why = s.why?.length ? s.why : null;
     const say = (kind, key, k, plain = v) => (why ? why.includes(k) && add(kind, key, v * SAID) : add(kind, key, plain));
@@ -100,10 +118,9 @@ export function buildModel(prefs, now = Date.now()) {
     for (const t of s.tags || []) if (!MULTI_TAGS.has(t)) say("tag", t, `tag:${t}`);
     for (const w of s.words || []) say("word", w, "theme");
     if (s.been && ["stage", "film", "cinema"].includes(s.style)) been.add(s.series);
-    if (s.v < 0 && s.series) noped.add(s.series);
   }
   return {
-    sums, noped, been,
+    sums, out: outOf(prefs.signals), been, dear: dear.length ? dear.sort((a, b) => a - b)[dear.length >> 1] : null,
     people: new Set(prefs.people), topics: new Set(Object.keys(prefs.topics || {})), subjects: compile(prefs.subjects),
     love: new Set(prefs.love), never: new Set(prefs.never),
     favs: new Set(prefs.favs), hidden: new Set(prefs.hidden),
@@ -122,7 +139,7 @@ export function score(ev, m, series = 1) {
   const who = peopleOf(ev), star = who.find(n => m.people.has(n));      // someone they follow
   const topic = m.topics.size > 0 && ([...(ev.topics || []), ev.style].find(x => m.topics.has(x)) || null);
   const theme = m.subjects?.length > 0 ? subjectOf(ev, m.subjects) : null;            // a subject they follow
-  if (m.hidden.has(ev.venue) || (m.never.has(ev.style) && !star && !topic && !theme) || m.noped.has(seriesKey(ev)))
+  if (m.hidden.has(ev.venue) || (m.never.has(ev.style) && !star && !topic && !theme) || m.out(ev))
     return { score: -99, reason: null };
 
   const loved = m.love.has(ev.style), fav = m.favs.has(ev.venue);
@@ -143,6 +160,7 @@ export function score(ev, m, series = 1) {
   // Fear of missing out: one night only beats something that runs all month.
   s += series === 1 ? 0.6 : -Math.min(1.5, series * 0.15);
   if ((ev.tags || []).includes("Sold Out")) s -= 4;
+  if (m.dear && ev.price_min >= m.dear * 0.9) s -= 2.5;   // they said that is too much
   if (m.been.has(seriesKey(ev))) s -= 20;                // seen that play already
 
   const topWord = ws.sort((a, b) => b[1] - a[1])[0];
@@ -195,7 +213,7 @@ export function wildcard(events, scores, picks, m, seed) {
 
 /** Cards for the swipe deck: varied, and weighted to what we know least about. */
 export function deck(events, m, signals, n = 20, seed = "", dealt = []) {
-  const seenSeries = new Set([...Object.values(signals).map(s => s.series), ...dealt.map(seriesKey)]);
+  const seenSeries = new Set([...Object.values(signals).filter(s => !PASSIVE.has(s.a)).map(s => s.series), ...dealt.map(seriesKey)]);
   const known = (k, key) => Math.min(1, Math.abs(m.sums[k][key] || 0) / 2);
   const uniq = new Map();
   for (const e of events) {
@@ -226,6 +244,7 @@ export function learned(m, min = 0.4) {
   for (const k of ["artist", "venue", "genre", "style", "tag"])
     for (const [key, v] of Object.entries(m.sums[k]))
       if (Math.abs(v) >= min) out.push({ kind: k, key, v });
+  if (m.dear) out.push({ kind: "price", key: m.dear, v: -1 });
   return out.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
 }
 

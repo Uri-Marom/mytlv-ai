@@ -1,5 +1,6 @@
 // Nights and places from someone's own tickets and bookings, to rate. They travel in a link
 // (after the #, so no server sees them) and stay on the device.
+import { answered } from "./taste.js";
 import { nameKey } from "./link.js";
 import { STYLES } from "./taste.js";
 
@@ -30,7 +31,7 @@ export function diaryOf(rows) {
 /** Adds them to what is waiting to be rated; what was rated or dismissed does not come back. */
 export function addDiary(p, list) {
   const have = new Set([...(p.diary || []).map(x => x.id), ...(p.notMe || [])]);
-  const add = list.filter(x => !have.has(x.id) && !p.signals[x.id]);
+  const add = list.filter(x => !have.has(x.id) && !answered(p.signals[x.id]));
   // Places we do not list (another city, closed) still say what food they like.
   const known = { ...p.food.known, ...Object.fromEntries(add.filter(x => x.id.startsWith("went-")).map(x => [x.id, x])) };
   return { ...p, setup: true, diary: [...(p.diary || []), ...add], food: { ...p.food, known } };

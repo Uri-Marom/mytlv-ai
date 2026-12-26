@@ -38,7 +38,7 @@ export const standing = p => ((p.rating || 4) * (p.reviews || 0) + 4.1 * 150) / 
 
 // What a verdict on one place says about others, and how far it can go.
 const PULL = { group: 2.4, cuisine: 1.8, kind: 1.1, vibe: 0.8, hood: 0.5, price: 0.4 };
-const traits = p => [["group", p.group], ["cuisine", p.cuisine], ["kind", p.kind], ["hood", p.hood], ["price", p.price], ...(p.vibe || []).map(v => ["vibe", v])].filter(x => x[1]);
+export const traits = p => [["group", p.group], ["cuisine", p.cuisine], ["kind", p.kind], ["hood", p.hood], ["price", p.price], ...(p.vibe || []).map(v => ["vibe", v])].filter(x => x[1]);
 /** Everything they said about places, as { id: strength }: ★ 2, ♥ 1, ✕ −1, ⊘ −2. */
 export const verdicts = food => ({ ...Object.fromEntries((food.yes || []).map(i => [i, food.top?.includes(i) ? 2 : 1])), ...Object.fromEntries((food.no || []).map(i => [i, food.top?.includes(i) ? -2 : -1])) });
 
@@ -48,7 +48,8 @@ export function rankPlaces(places, food) {
   for (const [id, n] of Object.entries(v)) {
     const p = by.get(id); if (!p) continue;
     if (n > 0) yes.push(p);
-    for (const [k, x] of traits(p)) sums[`${k}:${x}`] = (sums[`${k}:${x}`] || 0) + n;
+    const why = n < 0 && food.why?.[id]?.length ? food.why[id] : null;      // a named reason counts for that alone
+    for (const [k, x] of traits(p)) if (!why || why.includes(`${k}:${x}`)) sums[`${k}:${x}`] = (sums[`${k}:${x}`] || 0) + n * (why ? 1.5 : 1);
   }
   return new Map(places.map(p => {
     if (v[p.id] < 0) return [p.id, { score: -99 }];

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
 import { canBook } from "../lib/around.js";
 import { PICK } from "../lib/taste.js";
@@ -19,10 +19,10 @@ function Buy({ ev }) {
       <button className="btn ghost" aria-pressed={have} onClick={() => setGot(ev, !have)}>{have ? t.gotOn : t.gotIt}</button>
     </span>);
 }
-function Item({ ev, why, isNew, quick, buy = true, away }) {
-  const { act, t, lang } = useApp(), reason = useReason(ev);
+function Item({ ev, why, isNew, quick, buy = true, away, mine }) {
+  const { act, unsave, t, lang } = useApp(), reason = useReason(ev);
   const about = !why ? reason : why[0] === "back" ? t.whyBack : why[0] === "date" ? t.whyDate : why[0] === "topic" ? t.reason.topic(topicName(why[1], lang)) : why[0] === "subject" ? t.reason.topic(why[1]) : why[0] === "venue" ? null : t.reason.follow(why[1]);
-  return <Row ev={ev} withDate onAway={away ? () => act(ev, "nope") : null} note={<>{isNew && <b className="newtag">{t.newTag}</b>}{about && <bdi>{about}</bdi>}{quick && <span className="quick">{t.sellsOut}</span>}</>}>{buy && <Buy ev={ev} />}</Row>;
+  return <Row ev={ev} withDate word={mine && t.remove} onAway={away ? () => act(ev, "nope") : mine ? () => unsave(ev) : null} note={<>{isNew && <b className="newtag">{t.newTag}</b>}{about && <bdi>{about}</bdi>}{quick && <span className="quick">{t.sellsOut}</span>}</>}>{buy && <Buy ev={ev} />}</Row>;
 }
 function Part({ title, sub, children, n }) {
   return n > 0 && <section className="rest"><h2>{title}</h2><p>{sub}</p><ul className="rows">{children}</ul></section>;
@@ -33,7 +33,10 @@ export default function Book() {
   const { book, around, events, scores, prefs, setPrefs, now, t, lang, open } = useApp(), flip = useTopic();
   const [since] = useState(prefs.bookSeen || 0), [more, setMore] = useState(false);
   useEffect(() => { setPrefs(p => ({ ...p, bookSeen: Date.now() })); }, []);     // eslint-disable-line
-  const news = more ? book.news : book.news.slice(0, 8), ready = new Set(canBook(around?.moves || [], prefs.wait).map(m => m.id));
+  // The order they arrived with: a swipe removes a row and moves nothing else.
+  const seat = useRef(new Map()); for (const x of book.news) if (!seat.current.has(x.ev.id)) seat.current.set(x.ev.id, seat.current.size);
+  const sorted = [...book.news].sort((a, b) => seat.current.get(a.ev.id) - seat.current.get(b.ev.id));
+  const news = more ? sorted : sorted.slice(0, 8), ready = new Set(canBook(around?.moves || [], prefs.wait).map(m => m.id));
   const waits = Object.entries(prefs.wait || {}).filter(([id]) => !ready.has(id)).map(([, w]) => w.n);
   const live = events.filter(e => nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1));
   const next = f => list => list.map(v => ({ v, next: live.find(e => f(e, v)) })).sort((a, b) => ((a.next?.date || "9") < (b.next?.date || "9") ? -1 : 1));
@@ -46,8 +49,8 @@ export default function Book() {
         {news.length ? <ul className="rows">{news.map(x => <Item key={x.ev.id} ev={x.ev} why={x.why} isNew={x.t > since} quick={book.quick.has(x.ev.venue)} away />)}</ul> : <p className="hint">{t.onSaleNone}</p>}
         {book.news.length > news.length && <button className="btn ghost" onClick={() => setMore(true)}>{t.onSaleMore(book.news.length - news.length)}</button>}
       </section>
-      <Part title={t.need} sub={t.needSub} n={book.need.length}>{book.need.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} />)}</Part>
-      <Part title={t.soldT} sub={t.outSub} n={book.out.length}>{book.out.map(e => <Item key={e.id} ev={e} buy={false} />)}</Part>
+      <Part title={t.need} sub={t.needSub} n={book.need.length}>{book.need.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} mine />)}</Part>
+      <Part title={t.soldT} sub={t.outSub} n={book.out.length}>{book.out.map(e => <Item key={e.id} ev={e} buy={false} mine />)}</Part>
       <Part title={t.ahead} sub={t.aheadSub} n={book.ahead.length}>{book.ahead.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} away />)}</Part>
       <Part title={t.gotT} sub={t.gotSub} n={book.got.length}>{book.got.map(e => <Item key={e.id} ev={e} />)}</Part>
       {waits.length > 0 && <section className="rest"><h2>{t.waitT}</h2><p>{waits.map((n, i) => <span key={n}>{i > 0 && " · "}<bdi>{n}</bdi></span>)}</p></section>}

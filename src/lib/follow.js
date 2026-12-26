@@ -1,5 +1,5 @@
 // Booking in time: what they follow, what just went on sale, what they still need tickets for. Pure.
-import { PICK, QUIET, STYLES, pickTop, seriesKey } from "./taste.js";
+import { PICK, QUIET, STYLES, pickTop, seriesKey, outOf, answered } from "./taste.js";
 import { nameKey } from "./link.js";
 import { peopleOf } from "./people.js";
 import { diffDays, nightOf } from "./dates.js";
@@ -53,8 +53,7 @@ export function booking(events, scores, prefs, now, at = Date.now()) {
   const buy = e => (e.ticket || e.link) && !full(e) && !free(e);
   const fresh = e => { const t = Date.parse(e.added) || 0; return at - t < NEW_FOR && t; };
   // Not for them on one date = not for them on any: the next date must not take its place.
-  const nope = new Set(Object.values(signals).filter(s => s.v < 0 && s.series).map(s => s.series));
-  const hidden = e => prefs.hidden?.includes(e.venue) || signals[e.id]?.v < 0 || nope.has(seriesKey(e));
+  const out = outOf(signals), hidden = e => prefs.hidden?.includes(e.venue) || out(e);
 
   // Tickets came back, or a date was added, for something they wanted.
   const again = live.filter(e => buy(e) && !(signals[e.id]?.v < 0) && !have.has(seriesKey(e)) && ((saved[e.id] && back[e.id]) || (!saved[e.id] && mine.has(seriesKey(e)) && fresh(e))))
@@ -75,7 +74,7 @@ export function booking(events, scores, prefs, now, at = Date.now()) {
   const want = live.filter(e => saved[e.id] && !got[e.id] && !e.mine).sort(byDate);
   const ahead = pickTop(live.filter(e => {
     const d = diffDays(nightOf(e), now), k = seriesKey(e);
-    return d > 7 && d <= 120 && buy(e) && !taken.has(k) && !mine.has(k) && !have.has(k) && !signals[e.id] && !nope.has(k) && e.style !== QUIET && e.style !== "film";
+    return d > 7 && d <= 120 && buy(e) && !taken.has(k) && !mine.has(k) && !have.has(k) && !answered(signals[e.id]) && e.style !== QUIET && e.style !== "film";
   }).map(e => e), scores, 40);
   return {
     news: all,

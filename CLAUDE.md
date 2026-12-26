@@ -142,6 +142,17 @@ the device, and must never be committed or stored in the database. Places we do 
 - A venue only reaches picks if `styleOf` (api/_shape.js) classifies it well:
   register it in `venues.py`, then run `python venues.py`.
 
+## Swipe left, on every list (Dec 2026)
+
+`Away.jsx` is the gesture; `Rows` (Event.jsx) is every plain list of events: use it, not `Row`, for a new one. Removing = `act(ev, "nope")`: that show goes on all
+its dates, with Undo and "Because of" chips. What was turned down before a list opened stays there faded with "Bring back" (search must still find it); a day keeps them under "Removed (n)".
+- Reasons only for a no: `price` (teaches a ceiling: the median of such prices, −2.5 from 90% of it), `busy` (hides that date only), `seen`. These three say nothing about its kind.
+- Places: the same, reasons in `food.why` {id: ["cuisine:thai"]}. Exhibitions, openings and notices: `prefs.hush` {id or "at:<venue>"}, no taste behind it.
+- Saved nights and Book's own parts: swiping only takes it off the list (`unsave`), and "Less like this" is offered. Plans change; that is not a dislike.
+- Nothing else moves: a day's picks are settled when it opens, and a removed one is replaced by the next best in the last place.
+- `PASSIVE` signals (ticket click, calendar, share, listening, 5 s of reading) are weak, newest 200, never override an answer, and all but the click count from
+  the next load. Test "did they answer" with `answered(signal)`, never with "is there a signal".
+
 ## Artists
 
 `python enrich.py --feed .snapshot.json` (or no `--feed` for production), then

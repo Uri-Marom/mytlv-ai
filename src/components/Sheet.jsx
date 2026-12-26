@@ -4,7 +4,7 @@ import { seriesKey, PICK } from "../lib/taste.js";
 import { nightOf, fmt, diffDays } from "../lib/dates.js";
 import { googleUrl, downloadIcs } from "../lib/calendar.js";
 import { styleName } from "../lib/i18n.js";
-import { Art, Listen, Row, price, useReason } from "./Event.jsx";
+import { Art, Listen, Rows, price, useReason } from "./Event.jsx";
 import { takeClip } from "../lib/player.js";
 import Icon from "./Icon.jsx";
 import Toast from "./Toast.jsx";
@@ -35,6 +35,8 @@ export default function Sheet({ ev, onClose, verdict }) {
   const [clip, setClip] = useState(null);         // id of the event whose clip is showing
   useEffect(() => { body.current?.scrollTo(0, 0); setClip(takeClip(ev.id) ? ev.id : null); }, [ev.id]);
   const sound = ev.artist?.preview ? null : ev.sound;
+  // Reading about it for a few seconds is a small sign of interest.
+  useEffect(() => { const id = setTimeout(() => note(ev, "look"), 5000); return () => clearTimeout(id); }, [ev.id]);     // eslint-disable-line
 
   const { dates, like } = useMemo(() => {
     const k = seriesKey(ev), live = events.filter(e => nightOf(e) >= now && e.id !== ev.id);
@@ -53,6 +55,7 @@ export default function Sheet({ ev, onClose, verdict }) {
   const saved = !!prefs.saved[ev.id], fav = prefs.favs.includes(ev.venue), p = price(ev, t);
   const url = ev.ticket || ev.link, who = peopleOf(ev);
   const share = async () => {
+    note(ev, "share");
     const link = `${location.origin}/#/e/${ev.id}`;
     const text = [ev.title, ev.venue, fmt(nightOf(ev), lang, SHORT), ev.start].filter(Boolean).join(" · ");
     try {
@@ -94,8 +97,8 @@ export default function Sheet({ ev, onClose, verdict }) {
 
           <ul className="tools">
             <li>{APPLE.test(navigator.userAgent)
-              ? <button onClick={() => downloadIcs([ev], `fomo-${ev.id}`)}><Icon n="cal" />{t.addCal}</button>
-              : <a href={googleUrl(ev)} target="_blank" rel="noopener noreferrer"><Icon n="cal" />{t.addCal}</a>}</li>
+              ? <button onClick={() => { note(ev, "cal"); downloadIcs([ev], `fomo-${ev.id}`); }}><Icon n="cal" />{t.addCal}</button>
+              : <a href={googleUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={() => note(ev, "cal")}><Icon n="cal" />{t.addCal}</a>}</li>
             {ev.venue && <li><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue + " תל אביב")}`} target="_blank" rel="noopener noreferrer"><Icon n="pin" />{t.map}</a></li>}
             {!ev.mine && <li><button onClick={share}><Icon n="share" />{t.share}</button></li>}
             {ev.mine
@@ -112,7 +115,7 @@ export default function Sheet({ ev, onClose, verdict }) {
 
           {dates.length > 0 && <section><h3>{t.otherDates}</h3><div className="datechips">
             {dates.map(d => <button key={d.id} onClick={() => open(d)}>{fmt(nightOf(d), lang, SHORT)} · {d.start}</button>)}</div></section>}
-          {like.length > 0 && <section><h3>{t.similar}</h3><ul className="rows">{like.map(e => <Row key={e.id} ev={e} withDate />)}</ul></section>}
+          {like.length > 0 && <section><h3>{t.similar}</h3><Rows list={like} withDate /></section>}
         </div>
         {judging && (
           <div className="swipebtns verdict" dir="ltr">
@@ -124,7 +127,7 @@ export default function Sheet({ ev, onClose, verdict }) {
           </div>
         )}
       </div>
-      <Toast quiet />
+      <Toast quiet={ev.id} />
     </dialog>
   );
 }

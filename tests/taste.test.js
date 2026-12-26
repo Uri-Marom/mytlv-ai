@@ -339,3 +339,34 @@ test("own tickets: travel in a link, come once, and a place we do not list still
   const r = rankPlaces(P, { ...p.food, yes: ["went-sushifar"] }); assert.ok(r.get("j").score > r.get("m").score); assert.equal(r.size, 2);
   await assert.rejects(readDiary("zzz"));
 });
+
+import { PASSIVE, learned, outOf } from "../src/lib/taste.js";
+const no = (e, why) => ({ ...signalOf(e, "nope"), ...(why && { why }) });
+test("removed from a list: the show goes on all dates, but 'can't that day' takes only that one", () => {
+  const a = ev({ title: "Hamlet", style: "stage" }), b = ev({ title: "Hamlet", style: "stage" }), c = ev({ title: "Other", style: "stage" });
+  let out = outOf({ [a.id]: no(a) }); assert.deepEqual([a, b, c].map(out), [true, true, false]);
+  out = outOf({ [a.id]: no(a, ["busy"]) }); assert.deepEqual([a, b, c].map(out), [true, false, false]);
+});
+test("too expensive, seen it and can't that day say nothing about the kind; the price is learned", () => {
+  const dear = ev({ title: "Gala", price_min: 300 }), same = ev({ title: "Fresh", venue: "Barby" }), like = m => score(same, m).score, none = buildModel(prefs());
+  for (const w of ["price", "busy", "seen"]) assert.equal(like(buildModel(prefs({ signals: { [dear.id]: no(dear, [w]) } }))), like(none), w);
+  assert.ok(like(buildModel(prefs({ signals: { [dear.id]: no(dear) } }))) < like(none));
+  const m = buildModel(prefs({ signals: { [dear.id]: no(dear, ["price"]) } }));
+  assert.ok(score(ev({ title: "Big", price_min: 320 }), m).score < score(ev({ title: "Small", price_min: 80 }), m).score - 2);
+  assert.ok(learned(m).some(f => f.kind === "price" && f.key === 300));
+  assert.ok(whyOptions(no(dear)).some(x => x[0] === "price")); assert.ok(!whyOptions(signalOf(dear, "like")).some(x => ["price", "busy", "seen"].includes(x[0])));
+});
+test("what was only looked at teaches a little, from the next visit, and is never an answer", () => {
+  const e = ev({ venue: "Teder" }), s = signalOf(e, "look"), p = prefs({ signals: { [e.id]: s } }), w = m => m.sums.venue.Teder || 0;
+  assert.equal(w(buildModel(p, Date.now(), s.t - 1)), 0);
+  const v = w(buildModel(p, Date.now(), s.t + 1)); assert.ok(v > 0 && v < 0.2);
+  assert.ok([...PASSIVE].every(a => ACTION[a] <= 1)); assert.equal(outOf(p.signals)(e), false);
+  assert.ok(deck([e], buildModel(p), p.signals).length === 1);
+});
+test("a place turned down for its price says nothing about its kitchen", () => {
+  const P = [{ id: "a", kind: "eat", cuisine: "thai", price: 4, vibe: [] }, { id: "b", kind: "eat", cuisine: "thai", price: 1, vibe: [] }, { id: "c", kind: "eat", cuisine: "greek", price: 4, vibe: [] }];
+  const s = (why, id) => rankPlaces(P, { yes: [], no: ["a"], ...(why && { why: { a: why } }) }).get(id).score;
+  assert.ok(s(null, "b") < s(["price:4"], "b")); assert.ok(s(["price:4"], "c") < s(["cuisine:thai"], "c"));
+  const back = importTaste(exportTaste({ ...EMPTY, food: { yes: [], no: ["a"], top: [], why: { a: ["price:4"] } } }), EMPTY, ACTION);
+  assert.deepEqual(back.food.why, { a: ["price:4"] });
+});

@@ -10,7 +10,7 @@ import { findTopics } from "../lib/follow.js";
 import { FollowKind, FollowSubject } from "./Follow.jsx";
 import { about, sameSubject, subject } from "../lib/subjects.js";
 import { kindName, hoodName } from "../lib/i18n.js";
-import { Row } from "./Event.jsx";
+import { Rows } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
 /** One tap sends the request; a link can follow. */
@@ -80,12 +80,12 @@ export default function Search({ start, onClose }) {
         <li key={p.id}><button className="foundname" onClick={() => showPlace(p.id)}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></button></li>))}</ul>}
       {typed && (theme || (!past && hits.length > 0 && !who.length && !kinds.length && !tables.length && !findVenue(q))) && <FollowSubject s={theme || typed} />}
       {theme ? <>
-        <section className="rest"><h2>{t.upcoming}</h2>{on.length ? <><p className="count">{t.results(on.length)}</p><ul className="rows">{on.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul></> : <p className="hint">{t.subjNothing}</p>}</section>
-        {passing.length > 0 && <details className="rest passing"><summary>{t.subjPassing(passing.length)}</summary><ul className="rows">{passing.slice(0, 60).map(e => <Row key={e.id} ev={e} withDate />)}</ul></details>}
+        <section className="rest"><h2>{t.upcoming}</h2>{on.length ? <><p className="count">{t.results(on.length)}</p><Rows list={on.slice(0, 80)} withDate /></> : <p className="hint">{t.subjNothing}</p>}</section>
+        {passing.length > 0 && <details className="rest passing"><summary>{t.subjPassing(passing.length)}</summary><Rows list={passing.slice(0, 60)} withDate /></details>}
         <section className="rest"><h2>{t.past}</h2><Past q={q} theme={theme} /></section>
         <Ask name={q.trim().slice(0, 80)} quiet />
       </> : past ? <Past q={q} /> : terms.length > 0 && (hits.length || !tables.length) && (hits.length
-        ? <><p className="count">{t.results(hits.length)}</p><ul className="rows">{hits.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul><Ask name={q.trim().slice(0, 80)} quiet /></>
+        ? <><p className="count">{t.results(hits.length)}</p><Rows list={hits.slice(0, 80)} withDate /><Ask name={q.trim().slice(0, 80)} quiet /></>
         : <div className="empty"><h2>{t.searchNone(q)}</h2><button className="quietbtn" onClick={() => setPast(true)}>{t.lookPast}</button><Ask name={q.trim().slice(0, 80)} /></div>)}
     </main>
   );

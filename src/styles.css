@@ -231,7 +231,7 @@ input { background: var(--paper); border: 1px solid var(--dim); min-height: 48px
 .datechips { display: flex; flex-wrap: wrap; gap: 6px; } .datechips button { min-height: 42px; padding: 0 11px; border: 1px solid var(--line); font-size: 14px; }
 
 /* ── Toast, search, onboarding ── */
-.toast { position: fixed; z-index: 40; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); background: var(--ink); color: var(--wall); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 4px 6px 4px 16px; animation: up .2s; font-size: 15px; }
+.toast { position: fixed; z-index: 40; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); background: var(--ink); color: var(--wall); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding-block: 4px; padding-inline: 16px 6px; animation: up .2s; font-size: 15px; }
 .toast button { color: var(--hot); font-weight: 700; min-height: 44px; padding: 0 10px; } .sheet .toast { bottom: 16px; }
 .searchbar { display: flex; align-items: center; gap: 10px; border-bottom: 3px solid var(--ink); margin: 18px 0 14px; } .searchbar input { border: 0; background: none; padding: 0; min-height: 60px; font-size: 20px; outline: none; } .count { margin-bottom: 10px; color: var(--dim); }
 .onboard { padding: 26px 0; } .onboard h1 { font-size: clamp(78px, 21vw, 180px); line-height: .76; } .onboard > p { font-size: 19px; max-width: 32em; margin: 18px 0 34px; } .onboard > .btns { position: sticky; bottom: 0; padding: 12px 0 max(14px, env(safe-area-inset-bottom)); background: var(--wall); display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
@@ -402,3 +402,9 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } bo
 @media (max-width: 380px) { .app:has(main.swipe) .top { gap: 3px; } .app:has(main.swipe) .mark { font-size: 36px; } .top > .seg.when a { padding: 0 8px; font-size: 13px; } .app:has(main.swipe) .top .iconbtn { width: 36px; } }
 /* The smallest phones: the language button is on every other screen. */
 @media (max-width: 350px) { .app:has(main.swipe) .lang { display: none; } }
+/* Every list: swipe left to remove */
+.shows .away { display: block; } .shows .away > .row { display: flex; align-items: center; padding: 0; border: 0; } .row.nah > .btn { flex: none; min-height: 40px; padding: 0 12px; font-size: 14px; } .removed .row.nah { opacity: 1; } .removed .row.nah .rowhit { opacity: .6; }
+.diary .away > .row { background: var(--wall); }
+.sheet .away > .row { background: var(--paper); }
+/* every reason in sight, not off the edge */
+.toast .why-row { flex-wrap: wrap; overflow: hidden auto; max-height: 152px; gap: 6px; padding-inline-end: 10px; } .toast .why-row button { min-height: 40px; }

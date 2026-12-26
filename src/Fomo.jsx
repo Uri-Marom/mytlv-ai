@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ctx } from "./ctx.js";
-import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf } from "./lib/taste.js";
+import { ACTION, buildModel, byNight, pickTop, score, seriesKey, signalOf, PASSIVE } from "./lib/taste.js";
 import { CITY, today, nightOf } from "./lib/dates.js";
 import { load, save, importTaste } from "./lib/store.js";
 import { nameKey } from "./lib/link.js";
@@ -77,10 +77,11 @@ export default function Fomo() {
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "he" ? "rtl" : "ltr"; }, [lang]);
   useEffect(() => { const id = setInterval(() => setNow(today()), 6e4); return () => clearInterval(id); }, []);
 
+  const [asOf, setAsOf] = useState(() => Date.now());      // what they only looked at since then does not count yet
   const reload = useCallback(fresh => patient("/api/events" + (fresh ? `?t=${Date.now()}` : ""))
     .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(d => {
-      setFeed({ events: d.events, updated: d.updated, error: false });
+      setFeed({ events: d.events, updated: d.updated, error: false }); setAsOf(Date.now());
       setPrefs(p => ({ ...p, seen: Date.now() }));
     })
     .catch(() => setFeed(f => ({ ...f, error: true }))), []);
@@ -94,7 +95,7 @@ export default function Fomo() {
 
   // ── Taste ──────────────────────────────────────────────────────────────────
   const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
-  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects]); // eslint-disable-line
+  const model = useMemo(() => buildModel(prefs, Date.now(), asOf), [asOf, prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects]); // eslint-disable-line
   // Any name a venue goes by → its name here, for venues with something listed.
   const findVenue = useMemo(() => {
     const m = new Map();
@@ -121,9 +122,12 @@ export default function Fomo() {
   useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id); }, [msg]);
 
   const note = useCallback((ev, action) => setPrefs(p => {
-    // A ticket click never overrides a clearer signal.
-    if (ev.mine || (action === "open" && p.signals[ev.id]) || (action === "like" && p.saved[ev.id])) return p;
-    return { ...p, signals: { ...p.signals, [ev.id]: signalOf(ev, action) } };
+    // Something they merely did never overrides an answer, or something that says more.
+    const was = p.signals[ev.id], quiet = PASSIVE.has(action);
+    if (ev.mine || (quiet && was && (!PASSIVE.has(was.a) || ACTION[was.a] >= ACTION[action])) || (action === "like" && p.saved[ev.id])) return p;
+    const signals = { ...p.signals, [ev.id]: signalOf(ev, action) };
+    if (quiet) Object.entries(signals).filter(x => PASSIVE.has(x[1].a)).sort((a, b) => b[1].t - a[1].t).slice(200).forEach(([id]) => delete signals[id]);
+    return { ...p, signals };
   }), []);
 
   /** They have tickets: it stays on their list and stops being something to do. */
@@ -151,6 +155,21 @@ export default function Fomo() {
         favs: p.favs.filter(v => v !== ev.venue), hidden: [...p.hidden.filter(v => v !== ev.venue), ev.venue] })) }] : []),
       { label: t.undo, run: () => setPrefs(p => ({ ...p, signals: s0, saved: v0 })) }] });
   }, [prefs, t, toast]);
+
+  /** Off the saved list: plans change, so it says nothing about taste unless they say so. */
+  const unsave = useCallback(ev => {
+    const { signals, saved, got } = prefs, less = () => act(ev, "nope");
+    setPrefs(p => { const s = { ...p.signals }, v = { ...p.saved }, g = { ...p.got }; delete s[ev.id]; delete v[ev.id]; delete g[ev.id]; return { ...p, signals: s, saved: v, got: g }; });
+    toast({ text: t.unsaved, actions: [...(ev.mine ? [] : [{ label: t.lessLike, run: less }]), { label: t.undo, run: () => setPrefs(p => ({ ...p, signals, saved, got })) }] });
+  }, [prefs, act, t, toast]);
+  /** Take back a no: on this one, and on the same show's other dates. */
+  const forgive = useCallback(ev => setPrefs(p => ({ ...p, signals: Object.fromEntries(Object.entries(p.signals).filter(([id, s]) => !(s.v < 0 && (id === String(ev.id) || s.series === seriesKey(ev))))) })), []);
+  /** Not an event: a notice, an exhibition. Hidden on this device. */
+  const hush = useCallback((id, text, more = []) => {
+    const put = (id, on) => setPrefs(p => { const h = { ...p.hush }; if (on) h[id] = Date.now(); else delete h[id]; return { ...p, hush: h }; });
+    put(id, true);
+    toast({ text, actions: [...more.map(m => ({ label: m.label, run: () => put(m.id, true) })), { label: t.undo, run: () => put(id, false) }] });
+  }, [t, toast]);
 
   const setVenue = useCallback((v, mode) => {
     const { favs, hidden } = prefs, without = l => l.filter(x => x !== v);
@@ -184,7 +203,7 @@ export default function Fomo() {
 
   // Forgetting a fact strips that feature from every signal that carries it.
   const forget = useCallback(f => setPrefs(p => ({ ...p, signals: Object.fromEntries(Object.entries(p.signals).map(([id, s]) =>
-    [id, f.kind === "tag" ? { ...s, tags: s.tags.filter(x => x !== f.key) }
+    [id, f.kind === "price" ? (s.why?.includes("price") ? { ...s, price: null } : s) : f.kind === "tag" ? { ...s, tags: s.tags.filter(x => x !== f.key) }
       : f.kind === "artist" ? { ...s, artist: s.artist === f.key ? null : s.artist, people: (s.people || []).filter(x => x !== f.key), ...(s.why && { why: s.why.filter(x => x !== `person:${f.key}`) }) }
       : s[f.kind] === f.key ? { ...s, [f.kind]: null } : s])) })), []);
 
@@ -267,7 +286,7 @@ export default function Fomo() {
   const [placeId, showPlace] = useState(null);
   useEffect(() => { if (base.current.place) { showPlace(base.current.place); base.current.place = null; } }, [kind, arg]);
 
-  const ctx = { book, setGot, go, showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
+  const ctx = { book, setGot, go, showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, unsave, forgive, hush, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
                 toast, msg, setMsg, open, reload, updated: feed.updated, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
-import { deck, genreFamily } from "../lib/taste.js";
+import { deck, genreFamily, PASSIVE } from "../lib/taste.js";
 import { nightOf, diffDays, fmt } from "../lib/dates.js";
 import { dealText, foodName, genreName, hoodName, kindName, styleName } from "../lib/i18n.js";
 import { placeDeck, rankPlaces } from "../lib/around.js";
 import { PlaceArt, usePlaceVote } from "./Place.jsx";
 import { stop } from "../lib/player.js";
 import { Art, Listen } from "./Event.jsx";
+import Away from "./Away.jsx";
 import Icon from "./Icon.jsx";
 import Why from "./Why.jsx";
 
@@ -118,9 +119,9 @@ function Plates({ go }) {
   if (!places) return around?.bad ? <div className="empty"><p>{t.cityFail}</p><button className="btn ghost" onClick={loadAround}>{t.retry}</button></div> : <p className="hint" role="status">{t.cityWait}</p>;
   return !p ? (
     <div className="empty done"><h2>{yes ? t.eatDone : t.deckNone}</h2><p>{yes ? t.eatDoneSub : t.deckNoneSub}</p>
-      {yes > 0 && <ul className="rows found5">{found.map(([x, like]) => { const y = prefs.food.yes.includes(x.id), n = prefs.food.no.includes(x.id); return <li className={`row place ${n ? "nah" : ""}`} key={x.id}><button className="rowhit" onClick={() => showPlace(x.id)}><span className="what"><strong dir="auto">{x.name}</strong><small>{[foodName(x.cuisine, lang) || kindName(x.kind, lang), hoodName(x.hood, lang)].filter(Boolean).join(" · ")}</small>{like && <small className="reason">{t.because(like.name)}</small>}</span></button>
+      {yes > 0 && <ul className="rows found5">{found.map(([x, like]) => { const y = prefs.food.yes.includes(x.id), n = prefs.food.no.includes(x.id); return <Away className={`row place ${n ? "nah" : ""}`} key={`${x.id}${n}`} label={x.name} x={false} onAway={() => vote(x, -1)}><button className="rowhit" onClick={() => showPlace(x.id)}><span className="what"><strong dir="auto">{x.name}</strong><small>{[foodName(x.cuisine, lang) || kindName(x.kind, lang), hoodName(x.hood, lang)].filter(Boolean).join(" · ")}</small>{like && <small className="reason">{t.because(like.name)}</small>}</span></button>
         <button className={`iconbtn nope ${n ? "on" : ""}`} aria-pressed={n} aria-label={`${t.no2}: ${x.name}`} title={t.no2} onClick={() => vote(x, n ? 0 : -1, true)}><Icon n="x" /></button>
-        <button className={`iconbtn heart ${y ? "on" : ""}`} aria-pressed={y} aria-label={`${t.yes2}: ${x.name}`} title={t.yes2} onClick={() => vote(x, y ? 0 : 1)}><Icon n="heart" fill={y} /></button></li>; })}</ul>}
+        <button className={`iconbtn heart ${y ? "on" : ""}`} aria-pressed={y} aria-label={`${t.yes2}: ${x.name}`} title={t.yes2} onClick={() => vote(x, y ? 0 : 1)}><Icon n="heart" fill={y} /></button></Away>; })}</ul>}
       <div className="btns"><button className="btn" onClick={more}><Icon n="swipe" size={18} />{t.goOn}</button>
         {yes > 0 && <button className="btn ghost" onClick={() => go(`day/${now}/eat`)}>{t.seeEat}</button>}</div></div>
   ) : (
@@ -174,7 +175,7 @@ function Nights({ go, verdict }) {
   }, [ev, note, act]);
   useEffect(() => stop, []);
 
-  const count = Object.keys(prefs.signals).length, asks = last && prefs.signals[last];
+  const count = Object.values(prefs.signals).filter(s => !PASSIVE.has(s.a)).length, asks = last && prefs.signals[last];
   const level = count < 5 ? 0 : count < 20 ? 1 : count < 60 ? 2 : 3;
   const genre = genreFamily(ev?.artist?.genre);
 

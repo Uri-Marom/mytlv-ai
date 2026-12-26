@@ -15,10 +15,10 @@ export const daysText = (days, lang) => { const s = [...days].sort(), run = s.le
 export function usePlaceVote() {
   const { prefs, setPrefs, toast, t } = useApp();
   return (p, v, quiet) => {
-    const before = prefs.food, off = L => (L || []).filter(i => i !== p.id);
-    setPrefs(x => ({ ...x, food: { yes: v > 0 ? [...off(x.food.yes), p.id] : off(x.food.yes), no: v < 0 ? [...off(x.food.no), p.id] : off(x.food.no),
+    const before = prefs.food, { [p.id]: _, ...why } = before.why || {}, off = L => (L || []).filter(i => i !== p.id);
+    setPrefs(x => ({ ...x, food: { ...x.food, why, yes: v > 0 ? [...off(x.food.yes), p.id] : off(x.food.yes), no: v < 0 ? [...off(x.food.no), p.id] : off(x.food.no),
       top: Math.abs(v) === 2 ? [...off(x.food.top), p.id] : off(x.food.top), pass: off(x.food.pass) } }));
-    if (v < 0 && !quiet) toast({ text: t.noted, actions: [{ label: t.undo, run: () => setPrefs(x => ({ ...x, food: before })) }] });
+    if (v < 0 && !quiet) toast({ text: t.noted, place: p, actions: [{ label: t.undo, run: () => setPrefs(x => ({ ...x, food: before })) }] });
   };
 }
 

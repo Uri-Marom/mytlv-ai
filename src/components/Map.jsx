@@ -6,7 +6,7 @@ import { sortTime } from "../lib/dates.js";
 import { catchable, metres, walkMins, inTown, nowMins, span } from "../lib/near.js";
 import { createMap, fallbackMap } from "../lib/map.js";
 import { SIGNS, signOf } from "../lib/pins.js";
-import { Row, Art, price } from "./Event.jsx";
+import { Rows, Art, price } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
 const NARROW = "(max-width: 1019px)";
@@ -205,7 +205,7 @@ export default function MapView() {
           {!here?.length && list.length > 0 && <p className="count">{mode === "now" ? t.nNow(list.length) : t.nToday(list.length)}{me ? ` · ${t.closest}` : ""}</p>}
           {list.length === 0 && <div className="empty"><h2>{mode === "now" ? t.noneNow : t.noneToday}</h2>
             {mode === "now" && <button className="btn" onClick={() => setMode("today")}>{t.seeToday}</button>}</div>}
-          <ul className="rows">{shown.map(x => <Row key={x.ev.id} ev={x.ev} note={note(x)} />)}</ul>
+          <Rows list={shown.map(x => x.ev)} note={e => note(shown.find(x => x.ev === e))} />
           {off > 0 && <p className="hint">{t.offMap(off)}</p>}
         </section>}
       </div>

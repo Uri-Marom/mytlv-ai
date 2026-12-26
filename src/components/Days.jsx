@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
-import { QUIET, STYLES, wildcard } from "../lib/taste.js";
+import { QUIET, STYLES, outOf, wildcard } from "../lib/taste.js";
 import { addDays, cityNow, dow, fmt, isWeekend } from "../lib/dates.js";
 import { styleName, topicName } from "../lib/i18n.js";
 import { MODES, modeOf, nextWith } from "../lib/modes.js";
@@ -9,7 +9,7 @@ import ArtShows from "./Art.jsx";
 import Eat from "./Eat.jsx";
 import { FollowKind, OnSale, Tables } from "./Follow.jsx";
 import { TOPICS, isAbout } from "../lib/follow.js";
-import { Poster, Row } from "./Event.jsx";
+import { Poster, Row, Rows } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
 const RAIL = 60;
@@ -58,14 +58,19 @@ function Modes({ mode, pick }) {
 }
 
 export default function Days({ day, mode, go, to }) {
-  const { around, loadAround, prefs, nights, picksFor: allPicks, scores, model, addMissing, now, t, lang } = useApp();
+  const { around, loadAround, prefs, events, nights, picksFor: allPicks, scores, model, addMissing, now, t, lang } = useApp();
   const styles = modeOf(mode)?.styles, undated = mode && !styles;
   const [only, setOnly] = useState(null), [topic, setTopic] = useState(null);
-  const all = useMemo(() => (nights[day] || []).filter(e => !styles || styles.includes(e.style)), [nights, day, mode]);     // eslint-disable-line
+  const every = useMemo(() => (nights[day] || []).filter(e => !styles || styles.includes(e.style)), [nights, day, mode]);     // eslint-disable-line
+  const [all, removed] = useMemo(() => { const out = outOf(prefs.signals); return [every.filter(e => !out(e)), every.filter(out)]; }, [every, prefs.signals]);
   // Asked for one kind of thing: the picks are the best of that kind, not what is left of the usual ones.
   const picksFor = useMemo(() => (styles ? () => pickTop(all, scores, prefs.cap) : allPicks), [all, scores, prefs.cap, allPicks, mode]);     // eslint-disable-line
   useEffect(() => { setOnly(null); setTopic(null); }, [day, mode]);
   useEffect(() => setTopic(null), [only]);
+
+  // The picks this day opened with. A like or a no teaches for next time, and does not shuffle the page now.
+  const settled = useMemo(() => { const picks = picksFor(day); return { picks, wild: styles ? null : wildcard(all, scores, picks, model, day) }; },
+    [day, mode, events, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics, prefs.subjects, prefs.cap, now]);     // eslint-disable-line
 
   const { picks, wild, rest, started } = useMemo(() => {
     const { date, time } = cityNow();
@@ -73,11 +78,13 @@ export default function Days({ day, mode, go, to }) {
     const hourAgo = `${String(Math.max(0, +time.slice(0, 2) - 1)).padStart(2, "0")}${time.slice(2)}`;
     const gone = e => day === now && e.start && (date > now ? e.date === now || e.start < hourAgo : e.date === now && e.start < hourAgo);
     const live = all.filter(e => !gone(e));
-    const picks = picksFor(day).filter(e => !gone(e));
-    const wild = styles ? null : wildcard(live, scores, picks, model, day);
+    const here = new Set(live.map(e => e.id)), first = settled.picks.filter(e => !gone(e)), picks = first.filter(e => here.has(e.id));
+    // One was turned down: the next best takes the last place.
+    if (picks.length < first.length) picks.push(...picksFor(day).filter(e => here.has(e.id) && !first.includes(e) && e !== settled.wild).slice(0, first.length - picks.length));
+    const w = settled.wild, wild = !w ? null : here.has(w.id) && !picks.includes(w) ? w : wildcard(live, scores, picks, model, day);
     const shown = new Set([...picks, wild].filter(Boolean).map(e => e.id));
     return { picks, wild, rest: live.filter(e => !shown.has(e.id)), started: all.filter(gone) };
-  }, [all, picksFor, scores, model, day, now]);
+  }, [all, settled, day, now]);     // eslint-disable-line
 
   const counts = useMemo(() => (styles ? all.filter(e => !started.includes(e)) : rest).reduce((m, e) => ((m[e.style] = (m[e.style] || 0) + 1), m), {}), [rest]);
   const main = useMemo(() => (model.love.has(QUIET) || styles ? rest : rest.filter(e => e.style !== QUIET)), [rest, model, mode]);     // eslint-disable-line
@@ -123,7 +130,8 @@ export default function Days({ day, mode, go, to }) {
           </div>}
           {topics.length > 0 && <div className="chips topics" role="group"><button aria-pressed={!topic} onClick={() => setTopic(null)}>{t.whole}</button>{topics.map(x => <button key={x} aria-pressed={topic === x} onClick={() => setTopic(topic === x ? null : x)}>{topicName(x, lang)}</button>)}</div>}
           {(only || kinds.length === 1) && <FollowKind id={topic || only || kinds[0]} />}
-          <ul className="rows">{list.map(e => <Row key={e.id} ev={e} />)}</ul>
+          {!prefs.swept && list.length > 0 && <p className="hint touchonly">{t.swipeAway}</p>}
+          <Rows list={list} />
         </section>
       )}
       {mode === "out" && (around?.nights || []).some(x => x.type === "market" && x.days?.includes(dow(day))) && (
@@ -131,8 +139,9 @@ export default function Days({ day, mode, go, to }) {
           <li key={x.id} className="row note"><a className="rowhit" href={x.src} target="_blank" rel="noopener noreferrer"><span className="kind"><bdi>{x.start}</bdi></span><span className="what"><strong dir="auto">{x[lang]}</strong><small><bdi>{x.place}</bdi></small></span></a></li>))}</ul></section>)}
       {started.length > 0 && (
         <details className="started"><summary>{t.started(started.length)}</summary>
-          <ul className="rows">{started.map(e => <Row key={e.id} ev={e} />)}</ul></details>
+          <Rows list={started} /></details>
       )}
+      {removed.length > 0 && <details className="started removed"><summary>{t.removedN(removed.length)}</summary><ul className="rows">{removed.map(e => <Row key={e.id} ev={e} out />)}</ul></details>}
       </>}
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
       <button className="nextday" onClick={() => { go(next); scrollTo(0, 0); }}>
