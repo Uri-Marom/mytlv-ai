@@ -5,6 +5,7 @@
 //                   the event's features (venue, style, genre, artist, words,
 //                   tags). Signals fade over months, and outlive the event.
 import { nightOf, sortTime } from "./dates.js";
+import { peopleOf } from "./people.js";
 
 export const STYLES = ["indie", "underground", "jazz", "bars", "concerts", "mainstream",
                        "standup", "stage", "dance", "film", "talks"];
@@ -18,7 +19,8 @@ export const DEFAULT_TASTE = {
 };
 
 /** How strongly each action counts. */
-export const ACTION = { super: 2.5, save: 1.5, like: 1, open: 0.35, nope: -1, never: -2.5 };
+export const ACTION = { loved: 3, liked: 1.5, bad: -2,      // nights they were actually at
+  super: 2.5, save: 1.5, like: 1, open: 0.35, nope: -1, never: -2.5 };
 
 // ── Features ─────────────────────────────────────────────────────────────────
 
@@ -59,29 +61,46 @@ export const seriesKey = ev => `${(ev.title || "").toLowerCase().replace(/[^a-z0
 export function signalOf(ev, action, now = Date.now()) {
   return { v: ACTION[action], a: action, t: now, title: ev.title, venue: ev.venue, style: ev.style,
            genre: genreFamily(ev.artist?.genre), artist: ev.artist?.name || null,
+           people: peopleOf(ev).slice(0, 12),
            tags: ev.tags || [], words: words(ev.title), series: seriesKey(ev) };
 }
+
+/** What a like can be about: [kind, value]. */
+export function whyOptions(s) {
+  const who = namesIn(s).slice(0, 12).map(n => ["person", n]);
+  return [...who.slice(0, 2), s.venue && ["venue", s.venue], s.style && ["style", s.style],
+          s.genre && s.genre !== s.style && ["genre", s.genre], ...(s.tags || []).filter(x => !MULTI_TAGS.has(x)).slice(0, 3).map(x => ["tag", x]),
+          s.words?.length > 0 && !(namesIn(s).length === 1 && s.title === namesIn(s)[0]) && ["theme", s.title], ...who.slice(2)].filter(Boolean);
+}
+const namesIn = s => s.people || (s.artist ? [s.artist] : []);
 
 // ── Model ────────────────────────────────────────────────────────────────────
 
 const HALF_LIFE = 150 * 864e5;
 const STRENGTH = { venue: 5, style: 3, genre: 3.5, artist: 7, tag: 1.5, word: 3 };
+// Naming the reason makes a signal count for that alone, and a bit more.
+const SAID = 1.5;
 const MULTI_TAGS = new Set(["Party", "Live Music", "Film", "Talk", "Theater", "Dance", "Stand Up", "Jazz", "Sold Out"]);
 
 export function buildModel(prefs, now = Date.now()) {
   const sums = { venue: {}, style: {}, genre: {}, artist: {}, tag: {}, word: {} };
   const add = (k, key, v) => { if (key) sums[k][key] = (sums[k][key] || 0) + v; };
-  const noped = new Set();
+  const noped = new Set(), been = new Set();
   for (const s of Object.values(prefs.signals || {})) {
     const v = s.v * 0.5 ** ((now - s.t) / HALF_LIFE);
-    add("venue", s.venue, v); add("style", s.style, v);
-    add("genre", s.genre, v); add("artist", s.artist, v);
-    for (const t of s.tags || []) if (!MULTI_TAGS.has(t)) add("tag", t, v);
-    for (const w of s.words || []) add("word", w, v);
+    const names = namesIn(s), why = s.why?.length ? s.why : null;
+    const say = (kind, key, k, plain = v) => (why ? why.includes(k) && add(kind, key, v * SAID) : add(kind, key, plain));
+    say("venue", s.venue, "venue"); say("style", s.style, "style"); say("genre", s.genre, "genre");
+    // Liking a play says little about each of its twenty actors; the act on the poster gets full credit.
+    for (const n of names) say("artist", n, `person:${n}`, n === s.artist ? v : v / Math.sqrt(names.length));
+    for (const t of s.tags || []) if (!MULTI_TAGS.has(t)) say("tag", t, `tag:${t}`);
+    for (const w of s.words || []) say("word", w, "theme");
+    if (s.been && ["stage", "film"].includes(s.style)) been.add(s.series);
     if (s.v < 0 && s.series) noped.add(s.series);
   }
   return {
-    sums, noped,
+    sums, noped, been,
+    people: new Set(prefs.people),
     love: new Set(prefs.love), never: new Set(prefs.never),
     favs: new Set(prefs.favs), hidden: new Set(prefs.hidden),
   };
@@ -96,7 +115,8 @@ export const PICK = 1;
 
 export function score(ev, m, series = 1) {
   if (ev.mine) return { score: 50, reason: ["mine"] };
-  if (m.hidden.has(ev.venue) || m.never.has(ev.style) || m.noped.has(seriesKey(ev)))
+  const who = peopleOf(ev), star = who.find(n => m.people.has(n));      // someone they follow
+  if (m.hidden.has(ev.venue) || (m.never.has(ev.style) && !star) || m.noped.has(seriesKey(ev)))
     return { score: -99, reason: null };
 
   const loved = m.love.has(ev.style), fav = m.favs.has(ev.venue);
@@ -106,20 +126,23 @@ export function score(ev, m, series = 1) {
   const venueW  = weight(m, "venue", ev.venue);
   const styleW  = weight(m, "style", ev.style);
   const genreW  = genre ? weight(m, "genre", genre) : 0;
-  const artistW = weight(m, "artist", ev.artist?.name);
+  const whoW    = who.map(n => [n, weight(m, "artist", n)]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const artistW = sumCapped(whoW.map(x => x[1]), STRENGTH.artist);
   const ws      = words(ev.title).map(w => [w, weight(m, "word", w)]);
   const wordW   = sumCapped(ws.map(x => x[1]), 4);
   const tagW    = sumCapped((ev.tags || []).map(t => weight(m, "tag", t)), 2);
 
-  let s = (loved ? 4 : -2) + (fav ? 6 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
+  let s = (loved ? 4 : -2) + (fav ? 6 : 0) + (star ? 7 : 0) + prior + venueW + styleW + genreW + artistW + wordW + tagW;
   s += (ev.image ? 0.3 : 0) + (ev.artist?.preview || (ev.sound && ev.sound.kind !== "vibe") ? 0.2 : 0);
   // Fear of missing out: one night only beats something that runs all month.
   s += series === 1 ? 0.6 : -Math.min(1.5, series * 0.15);
   if ((ev.tags || []).includes("Sold Out")) s -= 4;
+  if (m.been.has(seriesKey(ev))) s -= 20;                // seen that play already
 
   const topWord = ws.sort((a, b) => b[1] - a[1])[0];
   const reason =
-    artistW > 1         ? ["artist", ev.artist.name] :
+    star                ? ["follow", star] :
+    artistW > 1         ? ["artist", whoW[0][0]] :
     fav                 ? ["fav", ev.venue] :
     topWord?.[1] > 1    ? ["word", topWord[0]] :
     venueW > 1          ? ["venue", ev.venue] :

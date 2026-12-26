@@ -36,7 +36,7 @@ const EN = {
   next: d => `On to ${d}`, wildcard: "Wildcard", soldOut: "Sold out", free: "Free", noPrice: "",
   reason: {
     mine: () => "You added this", fav: v => `★ ${v}`, artist: a => `You liked ${a}`, word: w => `More like “${w}”`,
-    venue: v => `You like ${v}`, genre: g => `${g}`, style: s => s,
+    follow: a => `★ ${a}`, venue: v => `You like ${v}`, genre: g => `${g}`, style: s => s,
   },
   save: "Save", saved: "Saved", nope: "Not for me", tickets: "Tickets", more: "More info", share: "Share", copied: "Link copied",
   clipNote: { found: "Found online", maker: "Another work by the same creator, not this show", person: "The comedian, not necessarily from this show" }, hear: "Listen on Spotify",
@@ -84,6 +84,13 @@ const EN = {
   ob1: "Never miss a good night.", ob1b: n => `There are ${n.toLocaleString("en")} events coming up in Tel Aviv. You’ll only want some of them. Let’s find out which.`,
   obSteps: [["Swipe", "Right if you’d go, left if you wouldn’t."], ["I learn your taste", "Fifteen cards is enough to start."], ["You get the best ones", "Picked for you, every day."]],
   obGo: "Start swiping", obSkip: "Skip, just show me everything", reset: "Start over", resetQ: "Forget everything I’ve learned?", yes: "Yes, forget it", no: "Keep it",
+  whyYes: "Because of", whyNo: "Because of", theme: "The theme",
+  whoIn: "Who’s in it", follow: "★ Follow", following: "★ Following", tFollow: v => `Following ${v}. I’ll put their nights first.`, peopleIFollow: "People I follow", peopleNone: "Search for an artist, comedian or DJ and tap Follow.",
+  yourPeople: "Your people", yourPeopleSub: "Next up from everyone you follow",
+  when: "When", upcoming: "Coming up", past: "Past", lookPast: "Look in past events", pastHint: "Search what’s already been, then say how it was.", pastWait: "Looking", pastFail: "Couldn’t search past events.",
+  pastN: n => (n >= 60 ? "The latest 60" : `${n} found`), pastNone: q => `No past listing for “${q}”.`, pastOther: "Not in the list?", pastOwn: "My listings go back to June 2026. Rate the name itself and I’ll learn from that.",
+  loved: "Loved it", liked: "Liked it", bad: "Not great", howWasIt: "How was it?", howSub: "Nights you saved. What you actually went to teaches me the most.", beenHide: "I didn’t go to the rest",
+  been: "Nights you’ve been to", beenSub: "Rate a few and your picks get closer.", beenLink: "Rate them, and your picks get closer", beenGo: "Or rate nights you’ve been to", beenFind: "Find a night", beenPh: "Artist, show or place", beenRated: "Rated",
   lang: "עב", prev: "Earlier", nextB: "Later",
 };
 const HE = {
@@ -96,7 +103,7 @@ const HE = {
   next: d => `הלאה ל${d}`, wildcard: "הימור", soldOut: "אזל", free: "חינם", noPrice: "",
   reason: {
     mine: () => "הוספה שלך", fav: v => `★ ${v}`, artist: a => `אהבת את ${a}`, word: w => `עוד כמו ”${w}“`,
-    venue: v => `אהבת את ${v}`, genre: g => `${g}`, style: s => s,
+    follow: a => `★ ${a}`, venue: v => `אהבת את ${v}`, genre: g => `${g}`, style: s => s,
   },
   save: "שמירה", saved: "נשמר", nope: "לא בשבילי", tickets: "כרטיסים", more: "פרטים", share: "שיתוף", copied: "הקישור הועתק",
   clipNote: { found: "נמצא ברשת", maker: "עבודה אחרת של אותו יוצר, לא המופע הזה", person: "הקומיקאי, לא בהכרח מתוך המופע הזה" }, hear: "להאזין ב־Spotify",
@@ -144,6 +151,13 @@ const HE = {
   ob1: "לא לפספס ערב טוב.", ob1b: n => `יש ${n.toLocaleString("en")} אירועים בקרוב בתל אביב. רק חלק מהם בשבילך. בואו נגלה אילו.`,
   obSteps: [["מחליקים", "ימינה אם הולכים על זה, שמאלה אם לא."], ["אני לומד את הטעם שלך", "חמישה עשר קלפים מספיקים להתחלה."], ["ומגיעים האירועים הכי טובים", "נבחרים בשבילך, כל יום."]],
   obGo: "מתחילים להחליק", obSkip: "לדלג ולראות הכול", reset: "להתחיל מחדש", resetQ: "לשכוח את כל מה שלמדתי?", yes: "כן, לשכוח", no: "להשאיר",
+  whyYes: "בגלל", whyNo: "בגלל", theme: "הנושא",
+  whoIn: "מי משתתף", follow: "★ לעקוב", following: "★ במעקב", tFollow: v => `במעקב: ${v}. האירועים האלה יופיעו ראשונים.`, peopleIFollow: "אנשים במעקב", peopleNone: "מחפשים אמן, קומיקאית או דיג׳יי ולוחצים על ״לעקוב״.",
+  yourPeople: "האנשים שלך", yourPeopleSub: "הדבר הבא של כל מי שבמעקב",
+  when: "מתי", upcoming: "בקרוב", past: "היה כבר", lookPast: "לחפש באירועים שהיו", pastHint: "מחפשים משהו שכבר היה ומסמנים איך היה.", pastWait: "מחפש", pastFail: "החיפוש באירועים שהיו לא עבד.",
+  pastN: n => (n >= 60 ? "60 האחרונים" : n === 1 ? "נמצא אחד" : `נמצאו ${n}`), pastNone: q => `לא מצאתי אירוע שהיה עבור ”${q}“.`, pastOther: "לא ברשימה?", pastOwn: "הרשימות שלי מתחילות ביוני 2026. אפשר לדרג את השם עצמו, וגם מזה אלמד.",
+  loved: "מעולה", liked: "טוב", bad: "לא אהבתי", howWasIt: "איך היה?", howSub: "ערבים ששמרת. ממה שהיית בו באמת אני לומד הכי הרבה.", beenHide: "בשאר לא הייתי",
+  been: "ערבים שהיית בהם", beenSub: "כמה דירוגים, וההמלצות מדויקות יותר.", beenLink: "לדרג, כדי שההמלצות ידייקו", beenGo: "או לדרג ערבים שכבר היית בהם", beenFind: "למצוא ערב", beenPh: "אמן, מופע או מקום", beenRated: "דורגו",
   lang: "EN", prev: "קודם", nextB: "הבא",
 };
 export const T = { en: EN, he: HE };

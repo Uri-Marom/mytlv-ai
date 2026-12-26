@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { buildModel, score, pickTop, signalOf, seriesKey, wildcard, deck, genreFamily, DEFAULT_TASTE } from "../src/lib/taste.js";
 import { today, nightOf, sortTime, weekendOf } from "../src/lib/dates.js";
 import { migrate, exportTaste, importTaste, EMPTY } from "../src/lib/store.js";
-import { ACTION } from "../src/lib/taste.js";
+import { ACTION, whyOptions } from "../src/lib/taste.js";
+import { findPeople, peopleOf, samePerson } from "../src/lib/people.js";
 import { cleanLink, nameFromLink, nameKey } from "../src/lib/link.js";
 import { status, nowMins, catchable, metres, inTown } from "../src/lib/near.js";
 import { ics } from "../src/lib/calendar.js";
@@ -165,4 +166,43 @@ test("the act's own preview wins over any other sound, and a found act counts as
   const a = shape(row, { kind: "artist", name: "Nobody", genre: "Jazz", preview: "p" });
   assert.equal(a.artist.preview, "p"); assert.equal(a.sound, undefined);
   assert.equal(shape(row).sound, undefined);
+});
+
+test("saying why makes a like count for that alone", () => {
+  const night = { venue: "Zappa", style: "standup", title: "ערב מיוחד", people: ["שיר ראובן", "דרור קרן"] };
+  const liked = why => { const e = ev(night), s = signalOf(e, "like"); return buildModel(prefs({ signals: { [e.id]: { ...s, ...(why && { why }) } } })); };
+  const at = (m, o) => score(ev({ title: "Else", venue: "X", style: "film", ...o }), m).score;
+  const plain = liked(), her = liked(["person:שיר ראובן"]), place = liked(["venue"]);
+  assert.ok(at(her, { people: ["שיר ראובן"] }) > at(plain, { people: ["שיר ראובן"] }));
+  assert.equal(at(her, { people: ["דרור קרן"] }), at(her, {})); assert.equal(at(her, { venue: "Zappa" }), at(her, {}));
+  assert.ok(at(place, { venue: "Zappa" }) > at(plain, { venue: "Zappa" })); assert.equal(at(place, { people: ["שיר ראובן"] }), at(place, {}));
+  assert.deepEqual(whyOptions(signalOf(ev(night), "like")).map(x => x[0]), ["person", "person", "venue", "style", "theme"]);
+  assert.equal(whyOptions({ ...signalOf(ev(night), "like"), people: ["א א", "ב ב", "ג ג"] })[2][0], "venue");
+});
+
+test("following someone lifts their nights over a style never wanted, not over a hidden place", () => {
+  const m = o => buildModel(prefs({ people: ["שיר ראובן"], never: ["standup"], ...o })), e = ev({ style: "standup", people: ["שיר ראובן"] });
+  assert.ok(score(e, m()).score > 1); assert.deepEqual(score(e, m()).reason, ["follow", "שיר ראובן"]);
+  assert.equal(score(e, m({ hidden: ["Barby"] })).score, -99);
+  assert.equal(score(ev({ style: "standup" }), m()).score, -99);
+});
+
+test("nights they were at teach the most, and a play already seen is not picked again", () => {
+  const e = ev({ style: "stage", title: "קברט", venue: "Cameri", people: ["רן דנקר"] });
+  const m = a => buildModel(prefs({ signals: { [e.id]: { ...signalOf(e, a), been: true } } })), other = ev({ style: "stage", title: "אחר", venue: "Cameri" });
+  assert.ok(score(other, m("loved")).score > score(other, m("liked")).score && score(other, m("liked")).score > score(other, m("bad")).score);
+  assert.ok(score({ ...e, id: "again" }, m("loved")).score < score(other, m("loved")).score);
+});
+
+test("people are found by part of a name and in either script", () => {
+  const L = [ev({ people: ["שיר ראובן"] }), ev({ people: ["דרור קרן", "שיר ראובן"] }), ev({ artist: { name: "Guy Mintus" }, people: ["גיא מינטוס"] }), ev({ people: ["משיר לוי"] })];
+  assert.equal(findPeople("שיר ראובן", L)[0].events.length, 2); assert.equal(findPeople("ראובן", L)[0].name, "שיר ראובן");
+  assert.equal(findPeople("Shir Reuven", L)[0].name, "שיר ראובן"); assert.equal(findPeople("גיא מינטוס", L)[0].name, "Guy Mintus");
+  assert.deepEqual(peopleOf(L[2]), ["Guy Mintus"]); assert.ok(!samePerson("דן לוי", "דין לוי")); assert.deepEqual(findPeople("ab", L), []);
+});
+
+test("reasons, people and past nights travel in the taste link", () => {
+  const e = ev({ people: ["שיר ראובן"] }), p = prefs({ people: ["דרור קרן"], signals: { [e.id]: { ...signalOf(e, "loved"), been: true, why: ["venue"] } } });
+  const q = importTaste(exportTaste(p), prefs(), ACTION), s = q.signals[e.id];
+  assert.deepEqual([q.people, s.people, s.why, s.been, s.v], [["דרור קרן"], ["שיר ראובן"], ["venue"], true, 3]);
 });

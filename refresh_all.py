@@ -468,6 +468,11 @@ def run(run_id=None, only=None, http_only=False, budget=None, trigger="cli", wor
         sounds.run(with_db)
     except Exception as e:                    # nice to have, never fatal
         log.warning(f"sounds failed: {e}")
+    try:
+        import people
+        people.run(with_db)
+    except Exception as e:
+        log.warning(f"people failed: {e}")
         log.info(traceback.format_exc())
     return run_id, total, steps
 

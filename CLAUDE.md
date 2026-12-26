@@ -129,8 +129,23 @@ Wikidata, else Dailymotion) → soundtrack / composer / original band → genre 
   changing the matching; look again with `--redo source_id`.
 - A vibe always says it is not these performers, and never stands in for an unknown band.
 - Dailymotion only embeds on sites with their own player ID (403 otherwise), so those
-  trailers open in a new tab. YouTube search and channel feeds are off limits in its
-  robots.txt; a YouTube Data API key would cover the plays and stand-up still silent.
+  trailers open in a new tab.
+- `youtube.py` searches YouTube's official API for what is still silent, about 90 shows a
+  day (free allowance: 100), most dates first; misses are kept as `yt:<title>` for 30 days.
+  `YOUTUBE_API_KEY` is in `.env.local` and the GitHub secrets. Never scrape YouTube's own pages.
+
+## Who takes part (people.py)
+
+Runs after every refresh, after sounds. Casts and creators come from show pages (`PAGES`),
+the rest from titles, blurbs and line-ups; a name found once is then looked for in every
+listing, past ones too. Stored in `people` by raw title (`crew` = from the page, `names` = final).
+In Hebrew running text a name must start with a known given name (`GIVEN`). Stand-up
+marathons do not publish who is on, so they cannot be found by comedian.
+- Search shows people first and can follow them (`prefs.people`: +7, beats a style never wanted).
+- "Because of" (`Why.jsx`): optional reasons stored in `signal.why`; with a reason the signal
+  counts ×1.5 for that alone. Without one it counts for everything, split among a cast.
+- Nights they were at: `#/been` and the Past switch in search, from `api/past.js` (listings
+  since June 2026). Ratings are signals with `been: true`; a play or film already seen is not picked again.
 
 ## "Update now" button (in-app refresh)
 
@@ -159,6 +174,7 @@ Required config:
 | Vercel | `GITHUB_REPO`          | `Uri-Marom/mytlv-ai` |
 | Vercel | `GITHUB_REFRESH_TOKEN` | fine-grained PAT, Actions: read & write |
 | GitHub | `DATABASE_URL`         | Neon connection string (repo secret) |
+| GitHub | `YOUTUBE_API_KEY`      | optional — YouTube search is skipped without it |
 | GitHub | `FB_USER_TOKEN`        | optional — Facebook source is skipped without it |
 
 Every source's `venue_name` goes through `venues.canonical_venue()` in

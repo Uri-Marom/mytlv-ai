@@ -20,7 +20,7 @@ budget, so what doesn't fit today is found tomorrow.
     python3 sounds.py --redo cinematheque     # look again for one source
     python3 sounds.py --dry-run --out x.json  # look, don't write
 """
-import argparse, html, json, logging, pathlib, re, subprocess, threading, time
+import argparse, html, json, logging, os, pathlib, re, subprocess, threading, time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
@@ -508,7 +508,7 @@ def _read(conn, redo=()):
     with conn.cursor() as cur:
         cur.execute(SCHEMA)
         if redo:
-            cur.execute("DELETE FROM sounds WHERE key IN (SELECT title FROM events WHERE source = ANY(%s))", (list(redo),))
+            cur.execute("DELETE FROM sounds WHERE regexp_replace(key, '^yt:', '') IN (SELECT title FROM events WHERE source = ANY(%s))", (list(redo),))
         cur.execute("""SELECT DISTINCT ON (title) title, description, source, COALESCE(source_url, ticket_url), category, subcategory, venue_name, tags
                        FROM events WHERE is_published AND duplicate_of IS NULL AND event_date >= CURRENT_DATE
                          AND NOT EXISTS (SELECT 1 FROM sounds s WHERE s.key = events.title
@@ -552,7 +552,44 @@ def run(with_db, budget=240, redo=()):
     log.info(f"sounds: {len(hand)} titles from clips.json")
     if found:
         with_db(_write, found)
+    if os.environ.get("YOUTUBE_API_KEY"):
+        found.update(search_youtube(with_db))
     return found
+
+
+def search_youtube(with_db):
+    """Last resort for what is still silent: about 90 searches a day (see youtube.py).
+    A key "yt:<title>" remembers a search that found nothing for 30 days."""
+    import youtube
+    silent, old = with_db(_unsearched)
+    try:
+        found = youtube.recheck(old) if old else {}
+    except Exception as x:
+        log.warning(f"youtube: recheck failed: {type(x).__name__}")
+        found = {}
+    for t, c in youtube.search(silent).items():
+        found[t if c else f"yt:{t}"] = c
+    if found:
+        with_db(_write, found)
+    return found
+
+
+def _unsearched(conn):
+    with conn.cursor() as cur:
+        cur.execute("""SELECT title, (array_agg(description ORDER BY length(description) DESC NULLS LAST))[1], min(source), min(category), min(subcategory),
+                              min(venue_name), count(*), min(event_date)::text
+                       FROM events e WHERE is_published AND duplicate_of IS NULL AND event_date >= CURRENT_DATE
+                         AND NOT EXISTS (SELECT 1 FROM sounds s WHERE (s.key = e.title AND s.sound IS NOT NULL)
+                                                                   OR (s.key = 'yt:' || e.title AND s.at > CURRENT_DATE - 30)) GROUP BY title""")
+        rows = [dict(zip(("title", "description", "source", "category", "subcategory", "venue_name", "dates", "first"), r)) for r in cur.fetchall()]
+        # YouTube asks that stored titles be refreshed within 30 days.
+        cur.execute("SELECT key, sound FROM sounds WHERE sound->>'via' = 'search' AND at < CURRENT_DATE - 25")
+        old = dict(cur.fetchall())
+    artists = load_artists()
+    rows = [e for e in rows if not artists["artists"].get(artists["titles"].get(e["title"]), {}).get("preview_url")]
+    for e, s in zip(rows, styles(rows)):
+        e["style"] = s
+    return rows, old
 
 
 if __name__ == "__main__":

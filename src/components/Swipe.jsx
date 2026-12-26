@@ -6,6 +6,7 @@ import { styleName, genreName } from "../lib/i18n.js";
 import { stop } from "../lib/player.js";
 import { Art, Listen } from "./Event.jsx";
 import Icon from "./Icon.jsx";
+import Why from "./Why.jsx";
 
 const REST = { x: 0, y: 0, on: false };
 
@@ -33,6 +34,7 @@ export default function Swipe({ go, verdict }) {
   }, [round, i]);      // eslint-disable-line
   const [drag, setDrag] = useState(REST);
   const [fly, setFly] = useState(null);
+  const [last, setLast] = useState(null);         // the card just answered, to ask why
   const from = useRef(null), moved = useRef(false);
   const ev = cards[i], after = cards[i + 1];
   const week = useMemo(() => (ev ? 0 : Object.keys(nights).filter(d => d >= now && diffDays(d, now) < 7).reduce((n, d) => n + picksFor(d).length, 0)),
@@ -46,7 +48,7 @@ export default function Swipe({ go, verdict }) {
       if (v === UP) act(ev, "super");
       else if (v === DOWN) act(ev, "never");
       else if (v) note(ev, v > 0 ? "like" : "nope");
-      setI(n => n + 1); setFly(null); setDrag(REST);
+      setLast(v ? ev.id : null); setI(n => n + 1); setFly(null); setDrag(REST);
     }, 220);
   }, [ev, fly, note, act]);
 
@@ -67,7 +69,7 @@ export default function Swipe({ go, verdict }) {
   useEffect(() => { verdict.current = ev ? { id: ev.id, answer } : null; }, [ev, answer, verdict]);
   useEffect(() => () => { verdict.current = null; }, [verdict]);
 
-  const count = Object.keys(prefs.signals).length;
+  const count = Object.keys(prefs.signals).length, asks = last && prefs.signals[last];
   const level = count < 5 ? 0 : count < 20 ? 1 : count < 60 ? 2 : 3;
   const rising = fly === UP || (fly == null && drag.y < 0 && -drag.y > Math.abs(drag.x));
   const falling = fly === DOWN || (fly == null && drag.y > Math.abs(drag.x)), steep = rising || falling;
@@ -78,12 +80,13 @@ export default function Swipe({ go, verdict }) {
   const genre = genreFamily(ev?.artist?.genre);
 
   return (
-    <main className="swipe">
+    <main className={`swipe ${i > 0 ? "going" : ""}`}>
       <header className="dayhead"><h1>{t.swipeTitle}</h1><p><span>{t.swipeSub}</span></p></header>
       {!ev ? (
         <div className="empty"><h2>{week ? t.deckDone(week) : t.deckNone}</h2><p>{week ? t.deckDoneSub(events.filter(e => nightOf(e) >= now).length) : t.deckNoneSub}</p>
           <div className="btns">{week > 0 && <button className="btn" onClick={() => go("days")}>{t.seePicks}</button>}
-            <button className={week ? "btn ghost" : "btn"} onClick={() => { setRound(r => r + 1); setI(0); }}>{t.again}</button></div></div>
+            <button className={week ? "btn ghost" : "btn"} onClick={() => { setRound(r => r + 1); setI(0); setLast(null); }}>{t.again}</button></div>
+          <button className="quietbtn" onClick={() => go("been")}>{t.beenGo}</button></div>
       ) : (
         <>
           <div className="deck" dir="ltr">
@@ -123,7 +126,7 @@ export default function Swipe({ go, verdict }) {
           </div>
         </>
       )}
-      <p className="level"><b>{t.sharp[level]}</b> {ev ? t.cardOf(i + 1, DECK) : t.signals(count)}</p>
+      {ev && asks ? <div className="lastwhy"><Why key={last} id={last} /></div> : <p className="level"><b>{t.sharp[level]}</b> {ev ? t.cardOf(i + 1, DECK) : t.signals(count)}</p>}
     </main>
   );
 }

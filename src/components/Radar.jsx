@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useApp } from "../ctx.js";
 import { pickTop, seriesKey, PICK } from "../lib/taste.js";
 import { nightOf, diffDays, weekendOf, fmt } from "../lib/dates.js";
+import { peopleOf } from "../lib/people.js";
 import { Poster, Row } from "./Event.jsx";
 
 const Strip = ({ title, sub, events }) => events.length > 0 && (
@@ -29,8 +30,10 @@ export default function Radar() {
       ahead: take(live.filter(e => d(e) > 7 && d(e) <= 90 && !we.includes(nightOf(e))), 12).sort((a, b) => (a.date < b.date ? -1 : 1)),
       venues: prefs.favs.map(v => ({ v, next: live.find(e => e.venue === v && scores.get(e.id).score > PICK) }))
         .sort((a, b) => ((a.next?.date || "9") < (b.next?.date || "9") ? -1 : 1)),
+      people: prefs.people.map(v => ({ v, next: live.find(e => peopleOf(e).includes(v)) }))
+        .sort((a, b) => ((a.next?.date || "9") < (b.next?.date || "9") ? -1 : 1)),
     };
-  }, [events, scores, prefs.saved, prefs.favs, now, lastSeen]);
+  }, [events, scores, prefs.saved, prefs.favs, prefs.people, now, lastSeen]);
 
   return (
     <main className="radar">
@@ -40,10 +43,10 @@ export default function Radar() {
       <Strip title={t.fresh} sub={t.freshSub} events={s.fresh} />
       <Strip title={t.weekend} sub={t.weekendSub} events={s.weekend} />
       <Strip title={t.ahead} sub={t.aheadSub} events={s.ahead} />
-      {s.venues.length > 0 && (
-        <section className="rest yours">
-          <h2>{t.yours}</h2><p>{t.yoursSub}</p>
-          <ul>{s.venues.map(({ v, next }) => (
+      {[[t.yourPeople, t.yourPeopleSub, s.people], [t.yours, t.yoursSub, s.venues]].map(([title, sub, list]) => list.length > 0 && (
+        <section className="rest yours" key={title}>
+          <h2>{title}</h2><p>{sub}</p>
+          <ul>{list.map(({ v, next }) => (
             <li key={v} className={next ? `s-${next.style}` : "quiet"}>
               {next ? (
                 <button onClick={() => open(next)}>
@@ -53,7 +56,7 @@ export default function Radar() {
               ) : <div><b><bdi>{v}</bdi></b><span>{t.quiet}</span></div>}
             </li>))}</ul>
         </section>
-      )}
+      ))}
     </main>
   );
 }

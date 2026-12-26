@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const sql = neon(process.env.DATABASE_URL);
   try {
-    const [rows, runs, sounds] = await Promise.all([
+    const [rows, runs, sounds, people] = await Promise.all([
       sql`
         SELECT id, source, title, description, category, subcategory,
                venue_name, neighborhood,
@@ -26,10 +26,12 @@ export default async function handler(req, res) {
           ORDER BY id DESC LIMIT 1`,
       // Nice to have: the list must load even if this fails.
       sql`SELECT key, sound FROM sounds WHERE sound IS NOT NULL AND key NOT LIKE 'q:%'`.catch(() => []),
+      sql`SELECT p.key, p.names FROM people p WHERE jsonb_array_length(p.names) > 0
+          AND EXISTS (SELECT 1 FROM events e WHERE e.title = p.key AND e.event_date >= CURRENT_DATE - 1)`.catch(() => []),
     ]);
-    const sound = new Map(sounds.map(s => [s.key, s.sound]));
+    const sound = new Map(sounds.map(s => [s.key, s.sound])), who = new Map(people.map(p => [p.key, p.names]));
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=3600");
-    res.json({ events: rows.map(e => shape(e, sound.get(e.title))), updated: runs[0]?.finished_at || null });
+    res.json({ events: rows.map(e => shape(e, sound.get(e.title), who.get(e.title))), updated: runs[0]?.finished_at || null });
   } catch (e) {
     console.error("events:", e);
     res.setHeader("Cache-Control", "no-store");

@@ -73,7 +73,7 @@ function Freshness() {
 }
 
 export default function Mine() {
-  const { events, prefs, setPrefs, setVenue, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
+  const { events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
   const venues = useVenues();
@@ -90,9 +90,9 @@ export default function Mine() {
       else { await navigator.clipboard.writeText(`${t.inviteText}\n${url}`); toast({ text: t.copied }); }
     } catch { /* share menu closed */ }
   };
-  const Pills = ({ list, off }) => (
+  const Pills = ({ list, off, drop = v => setVenue(v, null) }) => (
     <div className={`pills ${off ? "off" : ""}`}>{list.map(v =>
-      <button key={v} onClick={() => setVenue(v, null)} aria-label={`${t.remove}: ${v}`}><bdi>{v}</bdi><Icon n="x" size={13} /></button>)}</div>);
+      <button key={v} onClick={() => drop(v)} aria-label={`${t.remove}: ${v}`}><bdi>{v}</bdi><Icon n="x" size={13} /></button>)}</div>);
 
   return (
     <main className="mine">
@@ -103,6 +103,7 @@ export default function Mine() {
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
       {ownerKey() && <a className="btn ghost" href="#/requests">{t.rqTitle}</a>}
+      <a className="addmore" href="#/been"><b>{t.been}</b><span>{t.beenLink}</span></a>
       <VenueList venues={venues} />
 
       <header className="dayhead second"><h1>{t.taste}</h1><p><span>{t.styleHelp}</span></p></header>
@@ -117,6 +118,8 @@ export default function Mine() {
             <button className="btn ghost">{t.add}</button>
           </form>
           {prefs.hidden.length > 0 && <><h3>{t.hiddenV}</h3><Pills list={prefs.hidden} off /></>}
+          <h3>{t.peopleIFollow}</h3>
+          {prefs.people.length ? <Pills list={prefs.people} drop={v => follow(v, false)} /> : <p>{t.peopleNone}</p>}
           <h3>{t.perDay}</h3>
           <div className="seg" role="group">{[5, 8, 10, 15].map(n => <button key={n} aria-pressed={prefs.cap === n} onClick={() => setPrefs(p => ({ ...p, cap: n }))}>{n}</button>)}</div>
         </section>

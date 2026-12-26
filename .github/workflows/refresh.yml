@@ -58,6 +58,7 @@ jobs:
           FB_APP_ID: ${{ secrets.FB_APP_ID }}
           FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
           SCRAPER_PROXY: ${{ secrets.SCRAPER_PROXY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           ARGS="--trigger github"
           if [ -n "${{ inputs.run_id }}" ]; then ARGS="$ARGS --run-id ${{ inputs.run_id }}"; fi

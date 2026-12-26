@@ -8,6 +8,8 @@ import { Art, Listen, Row, price, useReason } from "./Event.jsx";
 import { takeClip } from "../lib/player.js";
 import Icon from "./Icon.jsx";
 import Toast from "./Toast.jsx";
+import Why from "./Why.jsx";
+import { peopleOf } from "../lib/people.js";
 
 const APPLE = /iPhone|iPad|Macintosh/;
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
@@ -26,7 +28,7 @@ const Clip = ({ sound, title }) => (sound.site === "mp4"
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />);
 
 export default function Sheet({ ev, onClose, verdict }) {
-  const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, now, t, lang } = useApp();
+  const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, find, now, t, lang } = useApp();
   const ref = useRef(null), body = useRef(null);
   const reason = useReason(ev);
   useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); body.current.focus({ preventScroll: true }); return () => d.close(); }, []);
@@ -49,7 +51,7 @@ export default function Sheet({ ev, onClose, verdict }) {
   const decide = v => { const { answer } = verdict.current; onClose(); setTimeout(() => answer(v), 160); };
 
   const saved = !!prefs.saved[ev.id], fav = prefs.favs.includes(ev.venue), p = price(ev, t);
-  const url = ev.ticket || ev.link;
+  const url = ev.ticket || ev.link, who = peopleOf(ev);
   const share = async () => {
     const link = `${location.origin}/#/e/${ev.id}`;
     const text = [ev.title, ev.venue, fmt(nightOf(ev), lang, SHORT), ev.start].filter(Boolean).join(" · ");
@@ -82,7 +84,12 @@ export default function Sheet({ ev, onClose, verdict }) {
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
           {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipNote[sound.note] || t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}
 
+          {!judging && <Why id={ev.id} />}
+
           {ev.description && <p className="desc" dir="auto">{ev.description}</p>}
+
+          {who.length > 0 && <section className="who"><h3>{t.whoIn}</h3><div className="datechips">
+            {who.slice(0, 24).map(n => <button key={n} onClick={() => find(n)}><bdi>{prefs.people.includes(n) && "★ "}{n}</bdi></button>)}</div></section>}
 
           <ul className="tools">
             <li>{APPLE.test(navigator.userAgent)
@@ -116,7 +123,7 @@ export default function Sheet({ ev, onClose, verdict }) {
           </div>
         )}
       </div>
-      <Toast />
+      <Toast quiet />
     </dialog>
   );
 }

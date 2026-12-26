@@ -3,6 +3,8 @@ import { useApp } from "../ctx.js";
 import { nightOf } from "../lib/dates.js";
 import { nameKey } from "../lib/link.js";
 import { styleName } from "../lib/i18n.js";
+import { findPeople, peopleOf } from "../lib/people.js";
+import { Past } from "./Been.jsx";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 
@@ -20,30 +22,47 @@ function Ask({ name, quiet }) {
     {err && <p className="err" role="alert">{t[err]}</p>}</div>;
 }
 
-export default function Search({ onClose }) {
-  const { events, now, t } = useApp();
-  const [q, setQ] = useState("");
+export default function Search({ start, onClose }) {
+  const { events, prefs, follow, now, t } = useApp();
+  const [q, setQ] = useState(start), [past, setPast] = useState(false);
   const input = useRef(null);
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => { if (!start) input.current?.focus(); }, []);     // eslint-disable-line
   useEffect(() => {
     const k = e => e.key === "Escape" && !document.querySelector("dialog[open]") && onClose();
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
   }, [onClose]);
-  const index = useMemo(() => events.filter(e => nightOf(e) >= now).map(e => [e,
-    [e.title, e.venue, e.aka, e.also, e.hood, e.artist?.name, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he"), e.description]
-      .join(" ").toLowerCase()]), [events, now]);
+  const live = useMemo(() => events.filter(e => nightOf(e) >= now), [events, now]);
+  // [event, what it is, everything written about it]
+  const index = useMemo(() => live.map(e => {
+    const short = [e.title, ...peopleOf(e), e.venue, e.aka, e.also, e.hood, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he")].join(" ").toLowerCase();
+    return [e, short, `${short} ${(e.description || "").toLowerCase()}`];
+  }), [live]);
   const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const hits = terms.length ? index.filter(([, s]) => terms.every(w => s.includes(w))).map(x => x[0]) : [];
+  const who = useMemo(() => findPeople(q, live), [q, live]);
+  const hits = useMemo(() => {
+    if (!terms.length) return [];
+    const phrase = terms.join(" "), named = new Set(who.filter(h => h.fit >= 2).flatMap(h => h.events));
+    const rank = ([e, short, all]) => (named.has(e) ? 0 : short.includes(phrase) ? 1 : all.includes(phrase) ? 2
+      : terms.every(w => short.includes(w)) ? 3 : terms.every(w => all.includes(w)) ? 4 : 9);
+    const r = index.map(x => [x[0], rank(x)]).filter(x => x[1] < 9);
+    // "שיר" and "ראובן" far apart in a long blurb is not what someone typing a name is after.
+    const close = r.some(x => x[1] < 3) && terms.length > 1 ? r.filter(x => x[1] < 4) : r;
+    return close.map((x, i) => [x[0], x[1], i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+  }, [q, index, who]);        // eslint-disable-line
   return (
     <main className="search">
       <div className="searchbar">
         <Icon n="search" /><input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} dir="auto" enterKeyHint="search" />
         <button className="iconbtn" onClick={onClose} aria-label={t.close}><Icon n="x" /></button>
       </div>
-      {terms.length > 0 && (hits.length
+      <div className="seg when" role="group" aria-label={t.when}><button aria-pressed={!past} onClick={() => setPast(false)}>{t.upcoming}</button><button aria-pressed={past} onClick={() => setPast(true)}>{t.past}</button></div>
+      {!past && who.length > 0 && <ul className="found">{who.map(({ name, events: L }) => { const on = prefs.people.includes(name); return (
+        <li key={name}><button className="foundname" onClick={() => setQ(name)}><b><bdi>{name}</bdi></b><small>{t.results(L.length)}</small></button>
+          <button className="btn ghost" aria-pressed={on} onClick={() => follow(name, !on)}>{on ? t.following : t.follow}</button></li>); })}</ul>}
+      {past ? <Past q={q} /> : terms.length > 0 && (hits.length
         ? <><p className="count">{t.results(hits.length)}</p><ul className="rows">{hits.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul><Ask name={q.trim().slice(0, 80)} quiet /></>
-        : <div className="empty"><h2>{t.searchNone(q)}</h2><Ask name={q.trim().slice(0, 80)} /></div>)}
+        : <div className="empty"><h2>{t.searchNone(q)}</h2><button className="quietbtn" onClick={() => setPast(true)}>{t.lookPast}</button><Ask name={q.trim().slice(0, 80)} /></div>)}
     </main>
   );
 }

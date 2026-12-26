@@ -102,8 +102,9 @@ function prices(e) {
 
 const TRIBUTE = /מחווה|tribute/i;
 
-/** @param sound a row of the `sounds` table (sounds.py), if there is one. */
-export function shape(e, sound) {
+/** @param sound   a row of the `sounds` table (sounds.py), if there is one.
+ *  @param people  who takes part (people.py). */
+export function shape(e, sound, people) {
   const v = VENUES[e.venue_name] || null;
   const title = cleanTitle(e.title, e.venue_name);
   // enrich.py reads either raw titles (a snapshot) or these cleaned ones (the API).
@@ -129,6 +130,7 @@ export function shape(e, sound) {
                         track: artist.track, url: artist.artist_url },
     // Something else to hear when there is no preview of the act itself.
     sound: sound && !own && !artist?.preview_url ? sound : undefined,
+    people: people?.length ? people : undefined,
     added: e.created_at || null,
   };
 }

@@ -296,3 +296,23 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { bottom: auto; top: 78px; }
 .clip { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111; }
 a.listen { text-decoration: none; }
 .clip.spotify { aspect-ratio: auto; height: 152px; } .clip.tiktok { aspect-ratio: 9 / 13; max-height: 60dvh; }
+
+/* Because of: optional reasons for a like or dislike */
+.why-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; } .why-row::-webkit-scrollbar { display: none; }
+.why-row b { flex: none; font-size: 14px; margin-inline-end: 2px; }
+.why-row button { flex: none; min-height: 40px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 12px; font-size: 14px; font-weight: 600; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
+.why-row button[aria-pressed="true"] { background: var(--ink); color: var(--wall); }
+.toast:has(.why-row) { flex-wrap: wrap; } .toast .why-row { flex: 0 0 100%; min-width: 0; padding-bottom: 8px; } .toast .why-row button { color: var(--ink); font-weight: 600; border-color: transparent; } .toast .why-row button[aria-pressed="true"] { background: var(--hot); color: #fff; }
+.sheetmain > .why-row { margin: 12px 0 4px; }
+.lastwhy { flex: none; height: 46px; width: min(100%, 520px); margin: 0 auto; display: flex; align-items: center; justify-content: center; } .lastwhy > * { max-width: 100%; margin: 0; } .swipe .level { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.who .datechips { max-height: 148px; overflow-y: auto; }
+/* People and past nights in search */
+.seg.when { margin: 12px 0; width: max-content; } .seg.when button { width: auto; padding: 0 16px; white-space: nowrap; } .hint { padding: 18px 0; }
+.found { list-style: none; margin: 0 0 14px; padding: 0; } .found li { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--ink); padding: 8px 0; }
+.foundname { flex: 1; min-width: 0; min-height: 48px; text-align: start; } .foundname b { display: block; font-size: 20px; line-height: 1.2; } .found .btn { flex: none; min-height: 44px; }
+.found .btn[aria-pressed="true"] { background: var(--ink); color: var(--wall); }
+.row.past { flex-wrap: wrap; padding: 12px 0; gap: 8px; } .row.past .what { flex: 1 1 100%; min-width: 0; } .row.past .why-row { flex: 1 1 100%; min-width: 0; }
+.rate { display: flex; gap: 6px; flex: 1 1 100%; } .rate button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 600; white-space: nowrap; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); max-width: 170px; }
+.rate button[aria-pressed="true"] { background: var(--ink); color: var(--wall); } .rate .loved[aria-pressed="true"] { background: #ffd400; color: #111; }
+.ownpast { margin-top: 26px; } .been .searchbar { margin-top: 10px; } .been .row > .what { flex: 1; min-width: 0; } a.addmore { text-decoration: none; color: inherit; }
+@media (max-height: 700px) { .swipe.going .dayhead p { display: none; } .swipebtns:not(.verdict) { margin: 12px 0 4px; } }

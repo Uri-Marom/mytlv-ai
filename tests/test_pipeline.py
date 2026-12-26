@@ -96,4 +96,12 @@ assert sounds.vibe("concerts", "אמיר דדון והפילהרמונית", "",
 assert sounds.about("אודי כגן", "אודי כגן - מכור לקניות") and not sounds.about("אושר כהן - מנורה", "Agam Buhbut")
 assert sounds.VIMEO.findall('data-vimeo-desktop="https://vimeo.com/1251299128" data-vimeo-mobile="https://vimeo.com/1251299635"') == ["1251299128"]
 assert not sounds.about("מוצרט הנשגב", "אלי פיניש") and not sounds.about("נפגשים על הדשא סילבסטר! בר גיורא", '"שתי גדות" - הסבירות הוציאה רבבות לרחובות')
+import youtube
+def _vid(title, channel="", desc="", dur="PT1M"): return {"snippet": dict(title=title, channelTitle=channel, description=desc), "status": {"embeddable": True}, "contentDetails": {"duration": dur}}
+_play = dict(title="הביתה", style="stage", venue_name="Habima Theatre", description="מאת דנה לוי", dates=1)
+assert youtube.score(_play, _vid("הביתה - הטריילר הרשמי - תיאטרון הבימה")) and not youtube.score(_play, _vid("הביתה - שיר חדש", "זמר אחר"))
+assert not youtube.score(_play, _vid("בית בובות - הטריילר - תיאטרון הבימה")) and not youtube.score(_play, _vid("הביתה - תיאטרון הבימה", dur="PT2H"))
+_comic = dict(title="דניאל סטיופין – מופע קומי יחיד", style="stage", venue_name="Tzavta", description="", dates=1)
+assert youtube.score(_comic, _vid("דניאל סטיופין סטנדאפ")) and not youtube.score(_comic, _vid("ראיון עם דניאל סטיופין על סטנדאפ"))
+assert youtube.raw_name("שלמה ארצי -בבארבי") == "שלמה ארצי" and youtube.raw_name("ג׳ימבו ג׳יי - מופע להקה") == "ג׳ימבו ג׳יי"
 print("pipeline tests pass")
