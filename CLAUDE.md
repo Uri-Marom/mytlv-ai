@@ -16,9 +16,10 @@ scrapers → refresh_all.py → Neon → api/events.js (+ api/_shape.js) → src
 ```
 src/
   main.jsx, Fomo.jsx      app shell: state, actions, hash routes
-  components/             Days · Radar · Swipe ("הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
-  components/City.jsx     "City" tab (#/city/food, #/city/art, #/city/<place id>), Been.jsx (#/been), Why.jsx
-  lib/around.js           its logic: happy hours, similar places, urgency — pure, tested
+  components/             Days · Radar · Swipe (events, and places at #/swipe/eat; "הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
+  components/Eat.jsx, Art.jsx, Place.jsx   food and drink, exhibitions, one place; Been.jsx (#/been), Why.jsx
+  lib/modes.js            "What do you feel like?": the filter over a day — pure, tested
+  lib/around.js           places: taste, swipe deck, happy hours, similar, urgency — pure, tested
   lib/taste.js            styles, signals, scoring, picks, wildcard, swipe deck — pure, tested
   lib/near.js             what is on now, distances · lib/map.js: Google or Leaflet
   lib/dates.js            city time; a "night" runs until 06:00
@@ -41,7 +42,7 @@ scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
 people.py                 who takes part in each show · youtube.py: clips for silent shows
-around.py, around.json    food and drink, openings and goodbyes, exhibitions
+around.py, around.json    food and drink, openings and goodbyes, exhibitions · booking.py: has a new place opened bookings
 dedupe.py, venues.py      duplicates; canonical venue registry
 ```
 
@@ -165,12 +166,29 @@ marathons do not publish who is on, so they cannot be found by comedian.
 - The same film at two cinemas is never a duplicate (dedupe.py).
 - `api/past.js` also returns plays and films still running, without a date, and `api/_shows.js`:
   productions known only by name (add one there when someone says "I saw X" and it is not found).
-- Lists never re-sort on a ♥ (City.jsx keeps `settled`); an "Update suggestions" button does it.
+- Lists never re-sort on a ♥ (Eat.jsx keeps `settled` until the next visit).
 
-## Around town (around.py, City tab)
+## One filter over the day (Dec 2026, replaced the City tab)
 
-Things that are not a night out live in their own tab and never enter the nightly feed, picks
-or Swipe. Food has its own taste (`prefs.food` yes/no, `prefs.see` for exhibitions).
+`#/day/<date>/<mode>`; modes in `src/lib/modes.js` (eat, music, party, stage, film, art, talk, out). Decided after research:
+people think in what they feel like doing, not in "has a start time". Every style belongs to one mode (tested).
+- Eating and exhibitions have no start time, so `eat` and `art` have their own views and never enter "All", picks or the event deck.
+- Eat order: for you (with a reason) → because you like X → something different → happy hour → openings → special nights → all places.
+- Swipe has two decks. Places teach `prefs.food` {yes, no, top (★/⊘), pass}; `rankPlaces` learns cuisine, kind, vibe, area, price and
+  people from them. The deck starts with well-known places. Quick ♥/✕ on every row; rows never move when tapped.
+- Weekly markets from `around.json` show under `out`. Old `#/city/...` links still work.
+
+## Let me know (booking.py)
+
+An opening shows "Book a table" once a booking page is found, else "Let me know" (`prefs.wait`, on the device only); a yellow bar in Days says when.
+- Ontopo's own sitemap is NOT kept up (ARC was missing) and its search is under /api/, which robots.txt forbids. We read its magazine's feed for
+  links to restaurant pages (table `booking`), and the place's own site if listed in `around.json` "sites"; hand-found links go in "book".
+- A page counts only if it says "הזמינו שולחן ב". Tabit refuses automated reading: a place only on Tabit is found only through its own site.
+- Counter food (`NO_TABLES`) gets no button. Openings without bookings are kept 200 days, though the news page drops them sooner.
+
+## Around town (around.py)
+
+Food has its own taste (`prefs.food`; `prefs.see` for exhibitions).
 Runs after every refresh; table `around` (id, kind, data); `api/around.js` adds food nights from `events`.
 - Places and happy hours: HappyTLV. Its terms allow quoting data with a link, so keep the credit line.
 - Openings: DelivApp Local (daily). Goodbyes, what is coming, weekly specials, tastings and

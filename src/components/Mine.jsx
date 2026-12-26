@@ -73,7 +73,8 @@ function Freshness() {
 }
 
 export default function Mine() {
-  const { events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
+  const { around, loadAround, events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
+  useEffect(() => { if (prefs.food.yes.length && !around?.places) loadAround(); }, []);      // eslint-disable-line
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
   const venues = useVenues();
@@ -120,6 +121,8 @@ export default function Mine() {
           {prefs.hidden.length > 0 && <><h3>{t.hiddenV}</h3><Pills list={prefs.hidden} off /></>}
           <h3>{t.peopleIFollow}</h3>
           {prefs.people.length ? <Pills list={prefs.people} drop={v => follow(v, false)} /> : <p>{t.peopleNone}</p>}
+          {prefs.food.yes.length > 0 && <><h3>{t.placesI}</h3><div className="pills">{prefs.food.yes.map(id => { const n = around?.places?.find(p => p.id === id)?.name || id.slice(2);
+            return <button key={id} onClick={() => setPrefs(p => ({ ...p, food: { ...p.food, yes: p.food.yes.filter(x => x !== id) } }))} aria-label={`${t.remove}: ${n}`}><bdi>{n}</bdi><Icon n="x" size={13} /></button>; })}</div></>}
           <h3>{t.perDay}</h3>
           <div className="seg" role="group">{[5, 8, 10, 15].map(n => <button key={n} aria-pressed={prefs.cap === n} onClick={() => setPrefs(p => ({ ...p, cap: n }))}>{n}</button>)}</div>
         </section>

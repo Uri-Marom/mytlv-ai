@@ -18,11 +18,12 @@ import Missing from "./components/Missing.jsx";
 import Requests from "./components/Requests.jsx";
 import MapView from "./components/Map.jsx";
 import Been from "./components/Been.jsx";
-import City from "./components/City.jsx";
+import PlaceSheet from "./components/Place.jsx";
+import { oldCity, parseDay } from "./lib/modes.js";
 
-// Routes: #/day/2026-12-25 · #/map · #/radar · #/swipe · #/mine · #/add · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/radar · #/swipe · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
-// #/been (rate nights they were at) · #/city/food · #/city/art · #/city/<place id>
+// #/been (rate nights they were at) · #/city/… (old links, now a filter over the day)
 // #/requests/<key> (the owner's list of requested places)
 // #/new (what you send a friend: starts without the owner's taste)
 const parse = h => { const [, a, ...b] = h.split("/"); return [a === "teach" ? "swipe" : a || "day", b.join("/")]; };
@@ -44,7 +45,7 @@ function sharedIn() {
 }
 const SHARED = sharedIn();
 
-const NAV = ["days", "map", "radar", "swipe", "city", "mine"];
+const NAV = ["days", "map", "radar", "swipe", "mine"];
 
 export default function Fomo() {
   const [prefs, setPrefs] = useState(load);
@@ -177,9 +178,9 @@ export default function Fomo() {
   }), []);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
-  if (kind !== "e" && kind !== "taste" && kind !== "new") base.current = { view: kind, day: kind === "day" ? arg || null : base.current.day, city: kind === "city" ? arg : base.current.city };
+  if (kind !== "e" && kind !== "taste" && kind !== "new") base.current = kind === "day" || kind === "city" ? { view: "day", ...parseDay(kind === "city" ? oldCity(arg) : arg) } : { ...base.current, view: kind, food: kind === "swipe" && arg === "eat" };
   const view = base.current.view;
-  const day = base.current.day >= now ? base.current.day : now;
+  const day = base.current.day >= now ? base.current.day : now, mode = view === "day" ? base.current.mode : null;
   const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
   const addMissing = useCallback(p => { go("add"); setPrefill(p || null); }, [go]);
   // Sends a request for a missing place. → null when sent, else the message key.
@@ -193,7 +194,8 @@ export default function Fomo() {
     toast({ text: t.askedFor(name), actions: url ? [] : [{ label: t.addLink, run: () => addMissing({ title: name }) }] });
     return null;
   }, [prefs.asked, t, toast, addMissing]);
-  const goDay = useCallback(d => replaceHash(`#/day/${d}`), []);
+  // Changing the day keeps what they are looking for, and the other way round.
+  const goDay = useCallback((d, m = base.current.mode) => replaceHash(`#/day/${d}${m ? `/${m}` : ""}`), []);
 
   const sheet = kind === "e" ? events.find(e => String(e.id) === arg) : null;
   const open = useCallback(ev => {
@@ -227,15 +229,20 @@ export default function Fomo() {
   // Food, drink and exhibitions: a separate list, fetched once, and never mixed into the nights.
   const [around, setAround] = useState(null);
   const loadAround = useCallback(() => { setAround(a => (a?.places ? a : null)); fetch("/api/around").then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(setAround).catch(() => setAround(a => a || { bad: true })); }, []);
-  useEffect(() => { if ((view === "city" || searching) && !around?.places) loadAround(); }, [view, !!searching]);   // eslint-disable-line
+  const waiting = Object.keys(prefs.wait || {}).length > 0;
+  useEffect(() => { if ((["eat", "art", "out"].includes(mode) || base.current.food || searching || waiting) && !around?.places) loadAround(); }, [mode, view, arg, !!searching, waiting]);   // eslint-disable-line
 
-  const ctx = { around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
+  // One place, over whatever is open.
+  const [placeId, showPlace] = useState(null);
+  useEffect(() => { if (base.current.place) { showPlace(base.current.place); base.current.place = null; } }, [kind, arg]);
+
+  const ctx = { showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
                 toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
   const onboarding = ready && !prefs.setup;
   // Someone new starts from nothing: what they swipe is the only thing it knows.
-  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [] }, see: [] })); go(v); };
+  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, see: [] })); go(v); };
   const active = view === "day" ? "days" : view;
 
   return (
@@ -265,11 +272,12 @@ export default function Fomo() {
                 <button className="quietbtn" onClick={() => start("days")}>{t.obSkip}</button>
               </div>
             </main>
-          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} verdict={verdict} /> : view === "mine" ? <Mine /> : view === "been" ? <Been /> : view === "city" ? <City arg={base.current.city} /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
-          : <Days day={day} go={goDay} />)}
+          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} verdict={verdict} food={base.current.food} /> : view === "mine" ? <Mine /> : view === "been" ? <Been /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
+          : <Days day={day} mode={mode} go={goDay} to={go} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} verdict={verdict} />}
-        {!sheet && <Toast quiet={view === "swipe" && !searching} />}
+        {placeId && around?.places && <PlaceSheet id={placeId} onClose={() => showPlace(null)} />}
+        {!sheet && !placeId && <Toast quiet={view === "swipe" && !searching} />}
       </div>
     </Ctx.Provider>
   );

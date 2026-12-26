@@ -1,4 +1,8 @@
 {
+  "book": {},
+  "sites": {
+    "ARC": "https://www.limited-edition.co.il/hotels/the-jaffa-hotel/arc-restaurant"
+  },
   "_": "Kept by hand, each with where it was read. groups: who is behind what (names as HappyTLV spells them, or a new name). nights: one-off (date), weekly (days 0=Sunday, until) food nights. moves: goodbyes and what is coming; openings arrive by themselves. shows: exhibitions whose site gives no dates.",
   "groups": [
     {"id": "bellboy", "he": "קבוצת בל בוי", "en": "Bellboy group", "who": "אריאל לייזגולד", "places": ["בל בוי Bellboy", "223", "פנטסטיק (Fantastic)", "פליקס"], "src": "https://bellboygroup.com/barservices/"},

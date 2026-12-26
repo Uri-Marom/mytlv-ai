@@ -15,6 +15,7 @@ const P = {
   pin: <><path d="M12 21.5s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12Z" /><circle cx="12" cy="9.5" r="2.4" /></>,
   map: <><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z" /><path d="M9 4v13.5M15 6.5V20" /></>,
   city: <><path d="M6 3.5h12l-1.2 7.2a4.9 4.9 0 0 1-9.6 0zM12 15v5.5M8 20.5h8M6.6 7.5h10.8" /></>,
+  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" />,
   arrow: <path d="M4 12h15M13 5.5l6.5 6.5L13 18.5" />,
 };
 export default function Icon({ n, size = 20, fill }) {

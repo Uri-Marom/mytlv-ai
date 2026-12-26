@@ -112,4 +112,10 @@ assert scraper_city.kind_of("הסלון הספרותי מארח")[0] == "book" a
 import dedupe as _dd
 def _film(v): return dict(id=1, source="x", title="ואהבת", description="", category="cultural", subcategory="film", venue_name=v, event_date="2026-12-27", start_time="17:30", end_time=None, tags=["Film"], price_min=None, image_url=None, ticket_url=None)
 assert not _dd.is_duplicate(_film("Lev Tel Aviv"), _film("Tel Aviv Cinematheque"))
+import booking
+assert [booking.place_name(x) for x in ("עפריט, השיפודייה החדשה של יוסי שטרית, נפתחה בתל אביב", "קבוצת קיסו תפתח את NIGHT OFFICE במלון פלטין בתל אביב", 'אסף גרניט פתח את "ויוי", חנות פרחים', "מסעדת פריים נפתחה במשכן חדש")] == ["עפריט", "NIGHT OFFICE", "ויוי", "פריים"]
+assert booking.key(booking.place_name("מסעדת השף הכשרה ARC נפתחה במלון The Jaffa ביפו")) == "arc"
+_mv = booking.attach([dict(type="opening", title="עפריט, השיפודייה, נפתחה בתל אביב"), dict(type="coming", title="קבוצת קיסו תפתח את NIGHT OFFICE במלון"), dict(type="opening", title="בורקס פרישמן נפתח בפינת פרישמן"), dict(type="closing", place="X")],
+                     {"1": ("עפריט", "tlv", True), "2": ("קיסו", "tlv", True), "3": ("NIGHT OFFICE", "tlv", False)}, {})
+assert _mv[0]["book"].endswith("/1") and "book" not in _mv[1] and _mv[2]["walkin"] and _mv[3] == dict(type="closing", place="X")      # not by the owner's name, not before it is live
 print("pipeline tests pass")

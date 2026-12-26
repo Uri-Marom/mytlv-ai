@@ -131,7 +131,7 @@ def places():
             continue
         what = "בר יין" if "בר שף ובר יין" in md else d["kitchen"] or "מסעדה"
         p = tidy(d, name, what, [], hood=(re.search(r"📍 ([^⭐\n\d]+?)(?: ⭐|\n)", md) or ["", ""])[1].strip(), en=en and en[1], url=u)
-        p["kind"] = "wine" if "בר שף ובר יין" in md else "eat"
+        p["kind"] = "wine" if "בר שף ובר יין" in md and not p.get("cuisine") else "eat"
         out.append(p)
     for p in out:
         p["id"] = "p-" + key(p["name"])[:40]
@@ -282,7 +282,7 @@ def exhibitions(today):
 
 
 # ── Save ─────────────────────────────────────────────────────────────────────
-def collect():
+def collect(with_db=None):
     today = dt.date.today()
     hand = json.loads((HERE / "around.json").read_text(encoding="utf8"))
     rows, failed = [], set()
@@ -305,14 +305,30 @@ def collect():
         failed.add("opening")
     shows, bad = safe(exhibitions, "exhibitions", today) or ([], list(SHOWS))
     failed |= {"s-" + b for b in bad}
-    rows += [("move", m["id"], m) for m in hand["moves"] + new] + [("night", "n-" + n["id"], n) for n in hand["nights"]]
+    moves = hand["moves"] + (new or [])
+    if with_db:
+        import booking
+        moves = booking.run(with_db, moves + with_db(lambda c: still_waiting(c, moves)), hand)
+    rows += [("move", m["id"], m) for m in moves] + [("night", "n-" + n["id"], n) for n in hand["nights"]]
     rows += [("show", s["id"], s) for s in shows + hand.get("shows", [])]
     return rows, failed
 
 
+def still_waiting(conn, moves):
+    """Places the news page has dropped but that may only now start taking bookings: kept for 200 days."""
+    from booking import key as k, place_name
+    cur = conn.cursor()
+    cur.execute("SELECT to_regclass('around')")
+    if not cur.fetchone()[0]:
+        return []
+    cur.execute("SELECT data FROM around WHERE kind = 'move' AND id LIKE 'new-%%' AND data ? 'title' AND NOT data ? 'book' AND NOT data ? 'walkin' AND (data->>'date')::date > current_date - 200")
+    have, ids = {k(m.get("place") or place_name(m["title"])) for m in moves}, {m["id"] for m in moves}
+    return [d for (d,) in cur.fetchall() if d["id"] not in ids and k(place_name(d["title"])) not in have]
+
+
 def run(with_db):
     from psycopg2.extras import execute_values, Json
-    rows, failed = collect()
+    rows, failed = collect(with_db)
 
     def write(conn):
         cur = conn.cursor()

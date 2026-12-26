@@ -25,7 +25,7 @@ function Ask({ name, quiet }) {
 }
 
 export default function Search({ start, onClose }) {
-  const { events, prefs, follow, around, now, t, lang } = useApp();
+  const { events, prefs, follow, around, showPlace, now, t, lang } = useApp();
   const [q, setQ] = useState(start), [past, setPast] = useState(false);
   const input = useRef(null);
   useEffect(() => { if (!start) input.current?.focus(); }, []);     // eslint-disable-line
@@ -64,7 +64,7 @@ export default function Search({ start, onClose }) {
         <li key={name}><button className="foundname" onClick={() => setQ(name)}><b><bdi>{name}</bdi></b><small>{t.results(L.length)}</small></button>
           <button className="btn ghost" aria-pressed={on} onClick={() => follow(name, !on)}>{on ? t.following : t.follow}</button></li>); })}</ul>}
       {!past && tables.length > 0 && <ul className="found">{tables.map(p => (
-        <li key={p.id}><a className="foundname" href={`#/city/${p.id}`} onClick={onClose}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></a></li>))}</ul>}
+        <li key={p.id}><button className="foundname" onClick={() => showPlace(p.id)}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></button></li>))}</ul>}
       {past ? <Past q={q} /> : terms.length > 0 && (hits.length || !tables.length) && (hits.length
         ? <><p className="count">{t.results(hits.length)}</p><ul className="rows">{hits.slice(0, 80).map(e => <Row key={e.id} ev={e} withDate />)}</ul><Ask name={q.trim().slice(0, 80)} quiet /></>
         : <div className="empty"><h2>{t.searchNone(q)}</h2><button className="quietbtn" onClick={() => setPast(true)}>{t.lookPast}</button><Ask name={q.trim().slice(0, 80)} /></div>)}

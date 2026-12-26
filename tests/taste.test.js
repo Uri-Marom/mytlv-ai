@@ -236,3 +236,26 @@ test("independent and regular cinemas are different styles; markets, tours and b
   assert.equal(m("סיור מודרך בגן הבוטני"), "tours"); assert.equal(m('קריאה ברומן "2666” עם יובל פלוטקין'), "books"); assert.equal(m("בשביל השוק: יריד תקליטים"), "markets");
   assert.equal(m("SecretFM - Tour 2027"), "concerts"); assert.equal(m("גולדרינג / הופעת השקה"), "concerts"); assert.equal(m("The Night Market Band"), "concerts");
 });
+
+import { canBook, placeAway, placeDeck } from "../src/lib/around.js";
+import { MODES, nextWith, oldCity, parseDay } from "../src/lib/modes.js";
+import { STYLES as ALL } from "../src/lib/taste.js";
+test("the day filter: every style belongs to exactly one kind, and links keep working", () => {
+  assert.deepEqual(MODES.flatMap(m => m.styles || []).sort(), [...ALL].sort());
+  assert.deepEqual(parseDay("2026-12-29/eat"), { day: "2026-12-29", mode: "eat", place: null });
+  assert.deepEqual(parseDay("eat/p-%D7%90"), { day: null, mode: "eat", place: "p-א" }); assert.deepEqual(parseDay("2026-12-29"), { day: "2026-12-29", mode: null, place: null }); assert.deepEqual(parseDay("2026-12-29/nonsense").mode, null);
+  assert.deepEqual([oldCity("art"), oldCity("food"), oldCity("p-x")], ["art", "eat", "eat/p-x"]);
+  assert.equal(nextWith({ "2026-12-28": [{ style: "jazz" }], "2026-12-30": [{ style: "tours" }] }, "2026-12-26", ["tours", "markets"]), "2026-12-30");
+});
+test("places: swiping learns traits, never deals a card twice, and leaves room for something different", () => {
+  const mk = (id, cuisine, vibe = []) => ({ id, name: id, kind: cuisine ? "eat" : "bar", cuisine, vibe, reviews: 500, rating: 4.5 });
+  const P = [mk("t1", "thai"), mk("t2", "thai"), mk("i1", "italian"), mk("i2", "italian"), mk("b1", null, ["late"]), mk("b2", null, ["late"])];
+  const f = { yes: ["t1"], no: ["i1"], top: ["i1"], pass: ["b1"] }, r = rankPlaces(P, f), s = i => r.get(i).score;
+  assert.ok(s("t2") > s("b2") && s("b2") > s("i2")); assert.equal(r.get("t2").like.id, "t1");
+  assert.ok(rankPlaces(P, { yes: ["t1"], no: [], top: ["t1"] }).get("t2").score > s("t2") - 0.01);
+  assert.deepEqual(placeDeck(P, f, 9).map(p => p.id).sort(), ["b2", "i2", "t2"]); assert.equal(placeAway(P, f, "x").kind, "bar");
+});
+test("let me know: only what was asked for, only once it takes bookings, even if its headline changed", () => {
+  const M = [{ id: "a", name: "ARC", book: "u" }, { id: "b", name: "OKU" }, { id: "c", name: "עפריט", book: "v" }];
+  assert.deepEqual(canBook(M, { old: { n: "arc" }, b: { n: "OKU" } }).map(m => m.id), ["a"]); assert.deepEqual(canBook(M), []);
+});

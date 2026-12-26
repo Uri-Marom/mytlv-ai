@@ -36,16 +36,48 @@ export function alike(a, b) {
 /** A 5.0 from thirty people is not better than a 4.6 from three thousand. */
 export const standing = p => ((p.rating || 4) * (p.reviews || 0) + 4.1 * 150) / ((p.reviews || 0) + 150);
 
-/** → Map id → { score, like } where `like` is the liked place it most resembles. */
+// What a verdict on one place says about others, and how far it can go.
+const PULL = { group: 2.4, cuisine: 1.8, kind: 1.1, vibe: 0.8, hood: 0.5, price: 0.4 };
+const traits = p => [["group", p.group], ["cuisine", p.cuisine], ["kind", p.kind], ["hood", p.hood], ["price", p.price], ...(p.vibe || []).map(v => ["vibe", v])].filter(x => x[1]);
+/** Everything they said about places, as { id: strength }: ★ 2, ♥ 1, ✕ −1, ⊘ −2. */
+export const verdicts = food => ({ ...Object.fromEntries((food.yes || []).map(i => [i, food.top?.includes(i) ? 2 : 1])), ...Object.fromEntries((food.no || []).map(i => [i, food.top?.includes(i) ? -2 : -1])) });
+
+/** → Map id → { score, like, because } — `like` is the liked place it most resembles, else `because` is a trait [kind, value]. */
 export function rankPlaces(places, food) {
-  const by = new Map(places.map(p => [p.id, p])), yes = food.yes.map(i => by.get(i)).filter(Boolean), no = food.no.map(i => by.get(i)).filter(Boolean);
+  const by = new Map(places.map(p => [p.id, p])), v = verdicts(food), sums = {}, yes = [];
+  for (const [id, n] of Object.entries(v)) {
+    const p = by.get(id); if (!p) continue;
+    if (n > 0) yes.push(p);
+    for (const [k, x] of traits(p)) sums[`${k}:${x}`] = (sums[`${k}:${x}`] || 0) + n;
+  }
   return new Map(places.map(p => {
-    if (food.no.includes(p.id)) return [p.id, { score: -99 }];
-    const near = yes.map(y => [y, alike(p, y)]).sort((a, b) => b[1] - a[1]);
-    const up = near.slice(0, 3).reduce((s, x, i) => s + x[1] / (i + 1), 0), down = Math.max(0, ...no.map(n => alike(p, n)));
-    return [p.id, { score: up - down * 0.7 + (standing(p) - 4.1) * 2 + (food.yes.includes(p.id) ? 3 : 0), like: near[0]?.[1] >= 1.7 ? near[0][0] : null }];
+    if (v[p.id] < 0) return [p.id, { score: -99 }];
+    const near = yes.filter(y => y !== p).map(y => [y, alike(p, y) * (v[y.id] === 2 ? 1.3 : 1)]).sort((a, b) => b[1] - a[1])[0];
+    const w = traits(p).map(([k, x]) => [k, x, PULL[k] * Math.tanh((sums[`${k}:${x}`] || 0) / 2)]).sort((a, b) => b[2] - a[2]);
+    const s = w.reduce((a, x) => a + x[2], 0) + (near ? near[1] * 0.5 : 0) + (standing(p) - 4.1) * 2;
+    return [p.id, { score: s + (v[p.id] || 0) * 2, like: near?.[1] >= 1.7 ? near[0] : null, because: w[0]?.[2] > 0.5 ? w[0].slice(0, 2) : null }];
   }));
 }
+const mix = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+/** Cards for swiping: well-known places first (an opinion is quick), unlike each other, then closer to what they like. */
+export function placeDeck(places, food, n = 5, seed = "", dealt = []) {
+  const v = verdicts(food), used = new Set([...Object.keys(v), ...(food.pass || []), ...dealt.map(p => p.id)]), ranks = rankPlaces(places, food), said = Object.keys(v).length;
+  const pool = places.filter(p => !used.has(p.id)).map(p => ({ p, s: Math.log10((p.reviews || 0) + 10) * 1.2 + Math.max(-2, Math.min(3, ranks.get(p.id).score)) * Math.min(1, said / 6) + (mix(seed + p.id) % 100) / 80 }));
+  const out = [], cost = x => dealt.concat(out).slice(-8).reduce((a, y) => a + alike(x, y), 0) * 0.45;
+  while (out.length < n && pool.length) {
+    let bi = 0, bs = -Infinity;
+    pool.forEach((x, i) => { const k = x.s - cost(x.p); if (k > bs) { bs = k; bi = i; } });
+    out.push(pool.splice(bi, 1)[0].p);
+  }
+  return out;
+}
+/** One well-liked place of a sort they have said nothing about. */
+export function placeAway(places, food, seed) {
+  const v = verdicts(food), known = new Set(Object.keys(v).flatMap(i => { const p = places.find(x => x.id === i); return p ? [p.cuisine || p.kind] : []; }));
+  return places.filter(p => !(p.id in v) && !known.has(p.cuisine || p.kind) && standing(p) >= 4.4).sort((a, b) => mix(seed + a.id) - mix(seed + b.id))[0] || null;
+}
+/** A place they asked about that now takes bookings. */
+export const canBook = (moves, wait = {}) => moves.filter(m => m.book && (wait[m.id] || Object.values(wait).some(w => nameKey(w.n) === nameKey(m.name || m.place))));
 export const similar = (p, places, n = 5) => places.filter(x => !(x.group && x.group === p.group)).map(x => [x, alike(p, x) + (standing(x) - 4.1)]).filter(x => x[1] >= 1.5).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 
 /** Dated and weekly food nights as [{ ...night, on: date }], the next `days` days. */
