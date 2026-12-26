@@ -42,6 +42,7 @@ scraper_indie.py          Matmon (own programme page), Shablul, Felicja, Inbal, 
 scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Conservatory, Eventer
 scraper_city.py           Jaffa Cinema, Lev, city hall's calendar (markets, tours, books, screenings), bookshops
 scraper_classical.py      orchestras, Studio Annette, TAU music school, Kupat Bravo's classical shelf
+scraper_instagram.py, instagram.json   Instagram through Meta's API (off until its keys exist)
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
@@ -205,6 +206,19 @@ just went on sale (14 days) → saved, no tickets yet → sold out → book ahea
   only listed, folded. Without this "sex" matched 36 listings, 6 of them about it. Bands with the word in their name go in `NOT`.
 - Past ones come from `/api/past?any=a|b`. Climate conferences are by hand in `handpicked.json`: no source carries them.
 
+## Instagram and Facebook (researched 26 Dec 2026)
+
+`scraper_instagram.py` uses Meta's Business Discovery API: public posts (caption, picture, link, time) of any business or creator account
+in `instagram.json`. Claude reads each new post once (table `ig_posts`); the date must be clear, near and fit the weekday on the flyer.
+Skipped until `IG_TOKEN` and `ANTHROPIC_API_KEY` exist (`.env.local` + GitHub secrets). Never tried with a real token yet.
+- Setup: Instagram account set to business/creator and linked to a Facebook page; our existing Meta app; a long-lived user token (about 60 days) with
+  instagram_basic, instagram_manage_insights, pages_read_engagement, pages_show_list. Then `python3 scraper_instagram.py --check`: many names come from the venue registry unverified.
+- Open question: Meta's pages do not say whether an app without App Review may look up accounts it does not manage; other sources say it may not. `--check` answers it.
+- `FLYER_MODEL` (GitHub variable) picks a cheaper model. Keep the token in the header: run logs are public.
+- Do NOT scrape instagram.com or facebook.com, logged in or not, or through paid scrapers: both robots.txt and Meta's terms forbid it.
+- Not available at all: stories, personal accounts, events of other Facebook pages (marketing partners only).
+- Listings: Israel Jazz Calendar (`jazzcalendar`) is open to reading. Cultix and Plus Party forbid it in their terms. Radar allows light use but has our sources.
+
 ## Classical (scraper_classical.py)
 
 Style `classical`, in Music. A pop singer in the Philharmonic's hall stays `concerts` (its winter festival is mostly singers).
@@ -263,6 +277,7 @@ Required config:
 | Vercel | `GITHUB_REFRESH_TOKEN` | fine-grained PAT, Actions: read & write |
 | GitHub | `DATABASE_URL`         | Neon connection string (repo secret) |
 | GitHub | `YOUTUBE_API_KEY`      | optional — YouTube search is skipped without it |
+| GitHub | `IG_TOKEN`, `ANTHROPIC_API_KEY` | optional — Instagram is skipped without them |
 | GitHub | `FB_USER_TOKEN`        | optional — Facebook source is skipped without it |
 
 Every source's `venue_name` goes through `venues.canonical_venue()` in

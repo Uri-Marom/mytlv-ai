@@ -505,6 +505,32 @@ def scrape_zygo():
     return out
 
 
+def _jazz_calendar(page):
+    out = []
+    for h in BeautifulSoup(page, "html.parser").find_all("h2"):
+        m = re.match(r"(\d{1,2}) ב(\S+)", _txt(h))
+        if not m or m[2] not in HE_MONTHS or not h.find_parent("section"):
+            continue
+        d = _next_date(int(m[1]), HE_MONTHS.index(m[2]) + 1)
+        for a in h.find_parent("section").find_all("article"):
+            place, title, tm = _txt(a.find("p")), _txt(a.h3), re.search(r"\d\d:\d\d", _txt(a))
+            venue, _, city = place.rpartition("—")
+            if not title or not venue.strip() or not re.search("תל אביב|יפו", city):
+                continue
+            link = next((x["href"] for x in a.find_all("a", href=True) if x["href"].startswith("http")), None)
+            v = canonical_venue(venue)
+            out.append(dict(
+                source="jazzcalendar", source_id=f"{d}-{_slug(venue)}-{_slug(title)}"[:120], title=title, description="",
+                category="music", subcategory="jazz", venue_name=v["name"] if v else venue.strip(), event_date=d, start_time=tm and tm[0],
+                end_time=None, image_url=None, ticket_url=link, source_url="https://israeljazzcalendar.com/", tags=["Jazz", "Live Music"]))
+    return out
+
+
+def scrape_jazzcalendar():
+    """Gathered by hand and machine for the jazz scene: the odd nights at clubs that only post on Instagram."""
+    return _jazz_calendar(_get("https://israeljazzcalendar.com/"))
+
+
 MATMON = "https://matmon.space"
 
 
@@ -555,6 +581,7 @@ SCRAPERS = {
     "venue_hateiva":  scrape_hateiva,
     "venue_yungyidish": scrape_yungyidish,
     "venue_matmon":   scrape_matmon,
+    "jazzcalendar":   scrape_jazzcalendar,
     "handpicked":     scrape_handpicked,
     "technoairlines": scrape_technoairlines,
     "zygo":           scrape_zygo,

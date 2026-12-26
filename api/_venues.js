@@ -66,7 +66,7 @@ export default {
    "tribute"
   ],
   "hood": "City Center",
-  "aka": "gray tel aviv|גריי תל אביב|grayclub",
+  "aka": "gray tel aviv|גריי תל אביב|גריי - תל אביב|grayclub",
   "also": ""
  },
  "Duplex": {
@@ -179,7 +179,7 @@ export default {
    "jazz"
   ],
   "hood": "City Center",
-  "aka": "amama|אמאמא",
+  "aka": "amama|אמאמא|אממה ג'אז",
   "also": ""
  },
  "Jazz Kissa": {

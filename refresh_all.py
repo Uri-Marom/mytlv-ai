@@ -92,6 +92,8 @@ SOURCES = [
     {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
     {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
     {"id": "facebook",           "label": "Facebook Pages"},
+    {"id": "instagram",          "label": "Instagram"},
+    {"id": "jazzcalendar",       "label": "Israel Jazz Calendar", "indie": True},
     {"id": "venue_barby",        "label": "Barby",         "venue": "barby", "browser": True},
 ]
 # Entrio was dropped in Dec 2026: entrio.co.il no longer resolves.
@@ -231,6 +233,12 @@ def _scrape_source(src):
         if not os.environ.get("FB_USER_TOKEN"):
             raise SkipSource("no Facebook token configured")
         from scraper_facebook import scrape
+        return [_norm(e, sid) for e in scrape()]
+
+    if sid == "instagram":
+        if not (os.environ.get("IG_TOKEN") and os.environ.get("ANTHROPIC_API_KEY")):
+            raise SkipSource("not switched on: needs IG_TOKEN and ANTHROPIC_API_KEY")
+        from scraper_instagram import scrape
         return [_norm(e, sid) for e in scrape()]
 
     if sid == "goout":

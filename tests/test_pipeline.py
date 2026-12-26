@@ -135,4 +135,16 @@ from scraper_sta import QUIET_ROOMS, _STA_DATE, _sta_date
 assert _sta_date(_STA_DATE.search("Thu 31 December 2026")) == date(2026, 12, 31)
 assert _sta_date(_STA_DATE.search("Wed 31 December 2026")) is None          # last year's page
 assert all(QUIET_ROOMS.search(x) for x in ("shibush-rafi", "tlv-laughs-hoodna-bar-14", "tzuf-uganda-bar")) and not QUIET_ROOMS.search("rafi-perry-barby")
+from datetime import datetime, timezone
+import scraper_instagram as ig
+_e = dict(title="Trio", date="2026-12-31", weekday="Thursday", start="21:00", venue="", kind="jazz", about="", price=-1, ticket="", clear=True)
+assert ig.sane(_e, date(2026, 12, 26)) and not ig.sane({**_e, "weekday": "Friday"}, date(2026, 12, 26))          # flyer says Friday, date says Thursday
+assert not ig.sane({**_e, "clear": False}, date(2026, 12, 26)) and not ig.sane({**_e, "date": "2025-12-31", "weekday": ""}, date(2026, 12, 26)) and not ig.sane({**_e, "date": "soon"}, date(2026, 12, 26))
+_x = ig.to_event(_e, "9", "https://www.instagram.com/p/x/", {"user": "k", "venue": "Jazz Kissa"})
+assert (_x["venue_name"], _x["start_time"], _x["price_min"], _x["subcategory"]) == ("Jazz Kissa", "21:00", None, "jazz")
+assert ig.to_event({**_e, "venue": "Barby", "start": "late", "price": 0}, "9", "", {"user": "k", "venue": "Jazz Kissa"})["venue_name"] == "Barby"
+assert ig.pictures({"media_type": "VIDEO", "media_url": "v.mp4", "thumbnail_url": "t.jpg"}) == ["t.jpg"] and ig.pictures({"media_type": "VIDEO"}) == []
+from scraper_indie import _jazz_calendar
+_j = _jazz_calendar('<section><div><h2>26 בדצמבר</h2></div><article><h3>Trio</h3><span>21:00</span><p>Jazz Kissa — תל אביב</p></article><article><h3>Duo</h3><p>מועדון — חיפה</p></article></section>')
+assert [(x["title"], x["venue_name"], x["start_time"], x["event_date"].day) for x in _j] == [("Trio", "Jazz Kissa", "21:00", 26)]
 print("pipeline tests pass")

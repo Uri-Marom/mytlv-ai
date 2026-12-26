@@ -58,6 +58,9 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FB_USER_TOKEN: ${{ secrets.FB_USER_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FLYER_MODEL: ${{ vars.FLYER_MODEL }}
           FB_APP_ID: ${{ secrets.FB_APP_ID }}
           FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
           SCRAPER_PROXY: ${{ secrets.SCRAPER_PROXY }}

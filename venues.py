@@ -54,7 +54,7 @@ VENUES = [
          aliases=["reading 3", "reading3", "רדינג 3", "רידינג 3", "reading st 3"]),
     dict(name="Gray Tel Aviv", hood="City Center", kind="concert_hall", size="mid",
          vibes=["israeli", "seated", "tribute"], ig="grayclub.il",
-         aliases=["gray tel aviv", "גריי תל אביב", "grayclub"]),
+         aliases=["gray tel aviv", "גריי תל אביב", "גריי - תל אביב", "grayclub"]),
     dict(name="Duplex", hood="Montefiore", kind="concert_hall", size="mid",
          vibes=["israeli", "mainstream"], ig="duplex.tlv",
          aliases=["duplex", "דופלקס", "ha'shakh st", "hashah 10"]),
@@ -88,7 +88,7 @@ VENUES = [
          aliases=["beit haamudim", "beit ha'amudim", "בית העמודים"]),
     dict(name="Amama Jazz", hood="City Center", kind="jazz_club", size="intimate",
          vibes=["jazz"], ig="amama_jazz",
-         aliases=["amama", "אמאמא"]),
+         aliases=["amama", "אמאמא", "אממה ג'אז"]),
     dict(name="Jazz Kissa", hood="Florentin", kind="jazz_club", size="intimate",
          vibes=["jazz", "listening-bar", "vinyl"], ig="jazzkissa.telaviv",
          aliases=["jazz kissa", "jazzkissa", "kissa jazz", "קיסה", "ג'אז קיסה"]),
@@ -198,7 +198,7 @@ VENUES = [
     # Teder's club room inside Beit Romano — kept separate so a Rafi party and
     # a Teder courtyard show on the same night don't dedup into one.
     dict(name="Rafi", hood="Florentin", kind="underground_club", size="intimate",
-         vibes=["house", "techno", "club-nights"], ig="teder.fm",
+         vibes=["house", "techno", "club-nights"], ig="club.rafi",
          aliases=["rafi", "rafi club", "מועדון רפי", "קלאב רפי"], also=["teder.fm", "התדר"]),
     dict(name="Sputnik", hood="Allenby", kind="bar_dj", size="mid",
          vibes=["garden", "multi-room"], ig="sputnik.tlv",
