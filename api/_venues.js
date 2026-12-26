@@ -980,6 +980,17 @@ export default {
   "aka": "nalaga'at|nalagaat|נא לגעת",
   "also": ""
  },
+ "Beit Mifal HaPais": {
+  "kind": "library",
+  "size": "intimate",
+  "vibes": [
+   "literature",
+   "talks"
+  ],
+  "hood": "City Center",
+  "aka": "beit mifal hapais|בית מפעל הפיס",
+  "also": ""
+ },
  "Beit Ariela": {
   "kind": "library",
   "size": "mid",

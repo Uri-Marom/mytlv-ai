@@ -316,6 +316,8 @@ VENUES = [
     dict(name="Nalaga'at", hood="Jaffa Port", kind="culture_space", size="mid",
          vibes=["theatre", "community"], ig=None,
          aliases=["nalaga'at", "nalagaat", "נא לגעת"]),
+    dict(name="Beit Mifal HaPais", hood="City Center", kind="library", size="intimate",
+         vibes=["literature", "talks"], ig=None, aliases=["beit mifal hapais", "בית מפעל הפיס"]),
     dict(name="Beit Ariela", hood="City Center", kind="library", size="mid",
          vibes=["talks", "literature"], ig=None,
          aliases=["beit ariela", "בית אריאלה"]),

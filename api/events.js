@@ -20,9 +20,11 @@ export default async function handler(req, res) {
         FROM (
           -- When it went on sale, as far as we know. Null for the backlog of a source we had only
           -- just started reading, and for everything from before daily refreshes were reliable.
-          SELECT x.*, CASE WHEN f.seen > GREATEST(x.src_first + INTERVAL '20 hours', TIMESTAMPTZ '2026-12-26 03:00Z') THEN f.seen END AS first_seen
-          FROM (SELECT e.*, MIN(created_at) OVER (PARTITION BY source) AS src_first FROM events e) x
-          CROSS JOIN LATERAL (SELECT LEAST(x.created_at, (SELECT MIN(d.created_at) FROM events d WHERE d.duplicate_of = x.id)) AS seen) f
+          SELECT e.*, CASE WHEN LEAST(e.created_at, d.seen) > GREATEST(f.seen + INTERVAL '20 hours', TIMESTAMPTZ '2026-12-26 03:00Z')
+                           THEN LEAST(e.created_at, d.seen) END AS first_seen
+          FROM events e
+          JOIN (SELECT source, MIN(created_at) AS seen FROM events GROUP BY source) f ON f.source = e.source
+          LEFT JOIN (SELECT duplicate_of, MIN(created_at) AS seen FROM events WHERE duplicate_of IS NOT NULL GROUP BY duplicate_of) d ON d.duplicate_of = e.id
         ) events
         WHERE is_published AND duplicate_of IS NULL
           AND event_date >= (NOW() AT TIME ZONE 'Asia/Jerusalem')::date - 1
