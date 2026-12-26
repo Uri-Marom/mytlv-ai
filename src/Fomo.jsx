@@ -46,6 +46,14 @@ function sharedIn() {
 }
 const SHARED = sharedIn();
 
+/** A request that gets no answer (a weak signal) is dropped after 6 seconds and asked again. */
+async function patient(url) {
+  const c = new AbortController(), id = setTimeout(() => c.abort(), 6000);
+  try { return await fetch(url, { signal: c.signal }); }
+  catch { return fetch(url); }
+  finally { clearTimeout(id); }
+}
+
 const NAV = ["days", "map", "book", "swipe", "mine"];
 
 export default function Fomo() {
@@ -68,7 +76,7 @@ export default function Fomo() {
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "he" ? "rtl" : "ltr"; }, [lang]);
   useEffect(() => { const id = setInterval(() => setNow(today()), 6e4); return () => clearInterval(id); }, []);
 
-  const reload = useCallback(fresh => fetch("/api/events" + (fresh ? `?t=${Date.now()}` : ""))
+  const reload = useCallback(fresh => patient("/api/events" + (fresh ? `?t=${Date.now()}` : ""))
     .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(d => {
       setFeed({ events: d.events, updated: d.updated, error: false });
