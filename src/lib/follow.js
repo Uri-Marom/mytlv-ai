@@ -52,10 +52,12 @@ export function booking(events, scores, prefs, now, at = Date.now()) {
   }
   const buy = e => (e.ticket || e.link) && !full(e) && !free(e);
   const fresh = e => { const t = Date.parse(e.added) || 0; return at - t < NEW_FOR && t; };
-  const hidden = e => prefs.hidden?.includes(e.venue) || signals[e.id]?.v < 0;
+  // Not for them on one date = not for them on any: the next date must not take its place.
+  const nope = new Set(Object.values(signals).filter(s => s.v < 0 && s.series).map(s => s.series));
+  const hidden = e => prefs.hidden?.includes(e.venue) || signals[e.id]?.v < 0 || nope.has(seriesKey(e));
 
   // Tickets came back, or a date was added, for something they wanted.
-  const again = live.filter(e => buy(e) && !have.has(seriesKey(e)) && ((saved[e.id] && back[e.id]) || (!saved[e.id] && mine.has(seriesKey(e)) && fresh(e))))
+  const again = live.filter(e => buy(e) && !(signals[e.id]?.v < 0) && !have.has(seriesKey(e)) && ((saved[e.id] && back[e.id]) || (!saved[e.id] && mine.has(seriesKey(e)) && fresh(e))))
     .map(e => ({ ev: e, why: [saved[e.id] ? "back" : "date"], t: back[e.id] || fresh(e) }));
   const taken = new Set(again.map(x => seriesKey(x.ev)));
 
@@ -73,7 +75,7 @@ export function booking(events, scores, prefs, now, at = Date.now()) {
   const want = live.filter(e => saved[e.id] && !got[e.id] && !e.mine).sort(byDate);
   const ahead = pickTop(live.filter(e => {
     const d = diffDays(nightOf(e), now), k = seriesKey(e);
-    return d > 7 && d <= 120 && buy(e) && !taken.has(k) && !mine.has(k) && !have.has(k) && !signals[e.id] && e.style !== QUIET && e.style !== "film";
+    return d > 7 && d <= 120 && buy(e) && !taken.has(k) && !mine.has(k) && !have.has(k) && !signals[e.id] && !nope.has(k) && e.style !== QUIET && e.style !== "film";
   }).map(e => e), scores, 40);
   return {
     news: all,

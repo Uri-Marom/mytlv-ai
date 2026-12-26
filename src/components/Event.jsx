@@ -4,6 +4,7 @@ import { styleName, genreName, topicName } from "../lib/i18n.js";
 import { nightOf, fmt } from "../lib/dates.js";
 import { stop, toggle, usePlaying, wantClip } from "../lib/player.js";
 import { small } from "../lib/img.js";
+import Away from "./Away.jsx";
 import Icon from "./Icon.jsx";
 
 export function price(ev, t) {
@@ -110,11 +111,12 @@ export function Poster({ ev, lead, wild, withDate }) {
   );
 }
 
-export function Row({ ev, withDate, note, children }) {
+/** `onAway`: the row can be swiped left to remove it. */
+export function Row({ ev, withDate, note, onAway, children }) {
   const { open, t, lang } = useApp();
   const p = price(ev, t);
-  return (
-    <li className={`row s-${ev.style}`}>
+  const cls = `row s-${ev.style}`, body = (
+    <>
       <button className="rowhit" onClick={() => open(ev)}>
         <span className="time">
           {withDate && <em>{fmt(nightOf(ev), lang, { weekday: "short", day: "numeric", month: "numeric" })}</em>}
@@ -129,6 +131,7 @@ export function Row({ ev, withDate, note, children }) {
       <Listen ev={ev} />
       <Heart ev={ev} />
       {children}
-    </li>
+    </>
   );
+  return onAway ? <Away className={cls} onAway={onAway} label={ev.title}>{body}</Away> : <li className={cls}>{body}</li>;
 }

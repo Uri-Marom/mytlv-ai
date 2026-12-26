@@ -374,3 +374,9 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } bo
 @media (max-width: 1019px) { .mapbar { flex-wrap: nowrap; justify-content: space-between; } .mapbar .toggle { white-space: nowrap; } } @media (max-width: 350px) { .mapbar .seg.wideseg button { min-width: 0; } .mapview.full .pcard h2 { font-size: 26px; } }
 @media (max-height: 600px) { .mapview.full .mapbar { margin: 0 0 6px; } .mapview.full .mapkinds { margin-bottom: 6px; } .mapview.full .cards { padding-block: 6px; } .mapbar .toggle, .mapbar .seg.wideseg button { min-height: 44px; } }
 .mapview .row .dot { display: none; }
+/* swiped away: the row slides off a "Not for me" underneath, then the gap closes */
+.away { position: relative; overflow: hidden; transition: height .16s ease-in .16s; } .away.going { height: 0 !important; }
+.away > .row { position: relative; background: var(--wall); touch-action: pan-y; transition: transform .18s ease-out; } .away.held > .row { transition: none; user-select: none; -webkit-user-select: none; } .away.going > .row { transform: translateX(-100%); }
+.awaybg { position: absolute; inset: 0 0 1px; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; padding: 0 18px; background: var(--hot); color: var(--onhot); font-weight: 700; visibility: hidden; } [dir="rtl"] .awaybg { flex-direction: row; } .held > .awaybg, .going > .awaybg { visibility: visible; }
+.away .buy { order: 2; } .touchonly { display: none; }
+@media (hover: none) { .touchonly { display: inline; } .awayx:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; overflow: hidden; clip-path: inset(50%); } }

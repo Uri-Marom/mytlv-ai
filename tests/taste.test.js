@@ -302,6 +302,12 @@ test("just went on sale: followed or to their taste, once per show, never the ba
   assert.equal(bk(E, { topics: { orchestral: 1 }, bookSeen: T0 }).unseen, 0); assert.equal(bk(E, {}).news.length, 0);
   assert.equal(bk(E, { topics: { orchestral: 1 }, hidden: ["V"] }).news.length, 0);
 });
+test("removed from just went on sale: the show stays away on its other dates too", () => {
+  const E = [be(3, "Fresh", N), be(4, "Fresh", N, { date: "2027-01-11" }), be(5, "Other", N)], topics = { orchestral: 1 };
+  const r = bk(E, { topics, signals: { 3: signalOf(E[0], "nope", T0) } });
+  assert.deepEqual(r.news.map(x => x.ev.id), [5]); assert.ok(!r.ahead.some(e => e.title === "Fresh"));
+  assert.equal(bk([be(1, "B", null), be(3, "B", N, { date: "2027-02-01" })], { saved: { 1: 1 }, signals: { 3: { v: -1, t: T0, words: [], tags: [] } } }).news.length, 0);
+});
 test("wanted: needs tickets, sold out, back again, a date added, done", () => {
   const E = [be(1, "A", null), be(2, "B", null, { tags: ["Sold Out"] }), be(3, "B", N, { date: "2027-02-01" })];
   let r = bk(E, { saved: { 1: 1, 2: 1 } });

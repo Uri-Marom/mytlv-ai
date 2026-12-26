@@ -196,6 +196,8 @@ just went on sale (14 days) → saved, no tickets yet → sold out → book ahea
   in its first 20 hours and for everything before 26 Dec 2026, otherwise every new source would look like hundreds of new shows.
 - Another date of a known show is not news, unless they saved that show. Films and free events never count as on sale unless followed.
 - `prefs.topics` follows a kind (any style, or `TOPICS`: orchestral, chamber, voice, festival, set by `topicsOf` in api/_shape.js); it scores +5 and beats a style never wanted.
+- Swipe a row left (`Away.jsx`; ✕ with a mouse) in "Just went on sale" and "Worth booking ahead" = not for me, with Undo. A no on one date hides the
+  show's other dates too (by `series`), or the next date would take its place.
 - `prefs.got` = has tickets; `gone`/`back` = a saved night sold out / has tickets again. All on the device; no push notifications.
 
 ## Following a subject (Dec 2026)

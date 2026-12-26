@@ -19,10 +19,10 @@ function Buy({ ev }) {
       <button className="btn ghost" aria-pressed={have} onClick={() => setGot(ev, !have)}>{have ? t.gotOn : t.gotIt}</button>
     </span>);
 }
-function Item({ ev, why, isNew, quick, buy = true }) {
-  const { t, lang } = useApp(), reason = useReason(ev);
+function Item({ ev, why, isNew, quick, buy = true, away }) {
+  const { act, t, lang } = useApp(), reason = useReason(ev);
   const about = !why ? reason : why[0] === "back" ? t.whyBack : why[0] === "date" ? t.whyDate : why[0] === "topic" ? t.reason.topic(topicName(why[1], lang)) : why[0] === "subject" ? t.reason.topic(why[1]) : why[0] === "venue" ? null : t.reason.follow(why[1]);
-  return <Row ev={ev} withDate note={<>{isNew && <b className="newtag">{t.newTag}</b>}{about && <bdi>{about}</bdi>}{quick && <span className="quick">{t.sellsOut}</span>}</>}>{buy && <Buy ev={ev} />}</Row>;
+  return <Row ev={ev} withDate onAway={away ? () => act(ev, "nope") : null} note={<>{isNew && <b className="newtag">{t.newTag}</b>}{about && <bdi>{about}</bdi>}{quick && <span className="quick">{t.sellsOut}</span>}</>}>{buy && <Buy ev={ev} />}</Row>;
 }
 function Part({ title, sub, children, n }) {
   return n > 0 && <section className="rest"><h2>{title}</h2><p>{sub}</p><ul className="rows">{children}</ul></section>;
@@ -42,13 +42,13 @@ export default function Book() {
     <main className="book">
       <header className="dayhead"><h1>{t.book}</h1><p>{t.bookSub}</p></header>
       <Tables />
-      <section className="rest"><h2>{t.onSale}</h2><p>{t.onSaleSub}</p>
-        {news.length ? <ul className="rows">{news.map(x => <Item key={x.ev.id} ev={x.ev} why={x.why} isNew={x.t > since} quick={book.quick.has(x.ev.venue)} />)}</ul> : <p className="hint">{t.onSaleNone}</p>}
+      <section className="rest"><h2>{t.onSale}</h2><p>{t.onSaleSub}{news.length > 0 && <span className="touchonly">. {t.swipeAway}</span>}</p>
+        {news.length ? <ul className="rows">{news.map(x => <Item key={x.ev.id} ev={x.ev} why={x.why} isNew={x.t > since} quick={book.quick.has(x.ev.venue)} away />)}</ul> : <p className="hint">{t.onSaleNone}</p>}
         {book.news.length > news.length && <button className="btn ghost" onClick={() => setMore(true)}>{t.onSaleMore(book.news.length - news.length)}</button>}
       </section>
       <Part title={t.need} sub={t.needSub} n={book.need.length}>{book.need.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} />)}</Part>
       <Part title={t.soldT} sub={t.outSub} n={book.out.length}>{book.out.map(e => <Item key={e.id} ev={e} buy={false} />)}</Part>
-      <Part title={t.ahead} sub={t.aheadSub} n={book.ahead.length}>{book.ahead.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} />)}</Part>
+      <Part title={t.ahead} sub={t.aheadSub} n={book.ahead.length}>{book.ahead.map(e => <Item key={e.id} ev={e} quick={book.quick.has(e.venue)} away />)}</Part>
       <Part title={t.gotT} sub={t.gotSub} n={book.got.length}>{book.got.map(e => <Item key={e.id} ev={e} />)}</Part>
       {waits.length > 0 && <section className="rest"><h2>{t.waitT}</h2><p>{waits.map((n, i) => <span key={n}>{i > 0 && " · "}<bdi>{n}</bdi></span>)}</p></section>}
       <section className="rest"><h2>{t.subjI}</h2><p>{t.subjSub}</p><Subjects /></section>
