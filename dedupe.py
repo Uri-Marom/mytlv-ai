@@ -204,10 +204,10 @@ def find_duplicates(events):
                 a, b = day_events[i], day_events[j]
                 if find(a["id"]) != find(b["id"]) and is_duplicate(a, b):
                     parent[find(a["id"])] = find(b["id"])
-        # Big houses: Secret Tel Aviv's English title and the hall's Hebrew one share no word. When exactly one
+        # Heichal HaTarbut only (a cinema runs different films at the same minute): Secret Tel Aviv's English title and the hall's Hebrew one share no word. When exactly one
         # Hebrew listing starts there at that very minute, it is the same show.
         for e in day_events:
-            if e["source"] == "secret_tel_aviv" and e["start_time"] and _venue_key(e) in MULTI_HALL and _script(_norm_title(e["title"])) == "en":
+            if e["source"] == "secret_tel_aviv" and e["start_time"] and _venue_key(e) == "heichal hatarbut" and _script(_norm_title(e["title"])) == "en":
                 same = {find(o["id"]) for o in day_events if o["source"] != "secret_tel_aviv" and _venue_key(o) == _venue_key(e)
                         and _tdiff(e, o) == 0 and _script(_norm_title(o["title"])) == "he"}
                 if len(same) == 1:
