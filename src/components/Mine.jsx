@@ -5,7 +5,9 @@ import { exportTaste } from "../lib/store.js";
 import { downloadIcs } from "../lib/calendar.js";
 import { nightOf } from "../lib/dates.js";
 import { nameKey } from "../lib/link.js";
-import { styleName, genreName, STYLE_HINT } from "../lib/i18n.js";
+import { styleName, genreName, STYLE_HINT, topicName } from "../lib/i18n.js";
+import { FOLLOWABLE } from "../lib/follow.js";
+import { useTopic } from "./Follow.jsx";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
 import { read as ownerKey } from "./Requests.jsx";
@@ -75,6 +77,7 @@ function Freshness() {
 export default function Mine() {
   const { around, loadAround, events, prefs, setPrefs, setVenue, follow, model, toast, forget, addMissing, ask, findVenue, now, t, lang } = useApp();
   useEffect(() => { if (prefs.food.yes.length && !around?.places) loadAround(); }, []);      // eslint-disable-line
+  const flip = useTopic();
   const [asking, setAsking] = useState(false);
   const saved = useMemo(() => events.filter(e => prefs.saved[e.id] && nightOf(e) >= now).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [events, prefs.saved, now]);
   const venues = useVenues();
@@ -99,7 +102,7 @@ export default function Mine() {
     <main className="mine">
       <header className="dayhead"><h1>{t.savedTitle}</h1></header>
       {saved.length ? (
-        <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate />)}</ul>
+        <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate note={prefs.got?.[e.id] && t.gotOn} />)}</ul>
           <button className="btn ghost" onClick={() => downloadIcs(saved)}><Icon n="cal" />{t.exportAll}</button></>
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
@@ -123,6 +126,8 @@ export default function Mine() {
           {prefs.people.length ? <Pills list={prefs.people} drop={v => follow(v, false)} /> : <p>{t.peopleNone}</p>}
           {prefs.food.yes.length > 0 && <><h3>{t.placesI}</h3><div className="pills">{prefs.food.yes.map(id => { const n = around?.places?.find(p => p.id === id)?.name || id.slice(2);
             return <button key={id} onClick={() => setPrefs(p => ({ ...p, food: { ...p.food, yes: p.food.yes.filter(x => x !== id) } }))} aria-label={`${t.remove}: ${n}`}><bdi>{n}</bdi><Icon n="x" size={13} /></button>; })}</div></>}
+          <h3>{t.kindsI}</h3><p>{t.kindsSub}</p>
+          <div className="chips kinds">{FOLLOWABLE.map(id => <button key={id} aria-pressed={!!prefs.topics?.[id]} onClick={() => flip(id)}>{topicName(id, lang)}</button>)}</div>
           <h3>{t.perDay}</h3>
           <div className="seg" role="group">{[5, 8, 10, 15].map(n => <button key={n} aria-pressed={prefs.cap === n} onClick={() => setPrefs(p => ({ ...p, cap: n }))}>{n}</button>)}</div>
         </section>

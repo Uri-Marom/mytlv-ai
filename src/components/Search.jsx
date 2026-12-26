@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../ctx.js";
 import { nightOf } from "../lib/dates.js";
 import { nameKey } from "../lib/link.js";
-import { styleName } from "../lib/i18n.js";
+import { styleName, topicNames } from "../lib/i18n.js";
 import { findPeople, peopleOf } from "../lib/people.js";
 import { Past } from "./Been.jsx";
 import { findPlaces } from "../lib/around.js";
+import { findTopics } from "../lib/follow.js";
+import { FollowKind } from "./Follow.jsx";
 import { kindName, hoodName } from "../lib/i18n.js";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
@@ -37,11 +39,12 @@ export default function Search({ start, onClose }) {
   const live = useMemo(() => events.filter(e => nightOf(e) >= now), [events, now]);
   // [event, what it is, everything written about it]
   const index = useMemo(() => live.map(e => {
-    const short = [e.title, ...peopleOf(e), e.venue, e.aka, e.also, e.hood, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he")].join(" ").toLowerCase();
+    const short = [e.title, ...peopleOf(e), e.venue, e.aka, e.also, e.hood, e.artist?.genre, ...e.tags, styleName(e.style, "en"), styleName(e.style, "he"), ...(e.topics || []).flatMap(topicNames)].join(" ").toLowerCase();
     return [e, short, `${short} ${(e.description || "").toLowerCase()}`];
   }), [live]);
   const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const tables = useMemo(() => findPlaces(q, around?.places || []), [q, around]);
+  const kinds = useMemo(() => findTopics(q, topicNames), [q]);
   const who = useMemo(() => findPeople(q, live), [q, live]);
   const hits = useMemo(() => {
     if (!terms.length) return [];
@@ -63,6 +66,7 @@ export default function Search({ start, onClose }) {
       {!past && who.length > 0 && <ul className="found">{who.map(({ name, events: L }) => { const on = prefs.people.includes(name); return (
         <li key={name}><button className="foundname" onClick={() => setQ(name)}><b><bdi>{name}</bdi></b><small>{t.results(L.length)}</small></button>
           <button className="btn ghost" aria-pressed={on} onClick={() => follow(name, !on)}>{on ? t.following : t.follow}</button></li>); })}</ul>}
+      {!past && kinds.length > 0 && <div className="found kindsfound">{kinds.map(id => <FollowKind key={id} id={id} />)}</div>}
       {!past && tables.length > 0 && <ul className="found">{tables.map(p => (
         <li key={p.id}><button className="foundname" onClick={() => showPlace(p.id)}><b><bdi>{p.name}</bdi></b><small>{kindName(p.kind, lang)} · {hoodName(p.hood, lang)}</small></button></li>))}</ul>}
       {past ? <Past q={q} /> : terms.length > 0 && (hits.length || !tables.length) && (hits.length

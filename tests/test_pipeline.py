@@ -43,8 +43,10 @@ assert find_duplicates([ev(id=1, source="venue_barby", title="טונה"), ev(id=
 # Indie sources
 from scraper_indie import SCRAPERS, _in_tel_aviv, _ld, _local, _wix_events, genre_tags
 from refresh_all import SOURCES
+import scraper_classical as _cls
 from venues import canonical_venue
-assert {s["id"] for s in SOURCES if s.get("indie")} == set(SCRAPERS)
+assert {s["id"] for s in SOURCES if s.get("indie")} == {k for k in SCRAPERS if k not in _cls.SHOPS}
+assert {s["id"] for s in SOURCES if s.get("classical")} == set(_cls.SCRAPERS)
 assert f"{_local('2026-12-25T21:00:48.000Z'):%H:%M}" == "23:00"      # UTC → Israel
 assert f"{_local('2026-12-25T22:30'):%H:%M}" == "22:30"              # already local
 assert genre_tags("12 hours RAVE") == ["Techno"] and "Mainstream" in genre_tags("סילבסטר מיינסטרים")
@@ -118,4 +120,9 @@ assert booking.key(booking.place_name("מסעדת השף הכשרה ARC נפתח
 _mv = booking.attach([dict(type="opening", title="עפריט, השיפודייה, נפתחה בתל אביב"), dict(type="coming", title="קבוצת קיסו תפתח את NIGHT OFFICE במלון"), dict(type="opening", title="בורקס פרישמן נפתח בפינת פרישמן"), dict(type="closing", place="X")],
                      {"1": ("עפריט", "tlv", True), "2": ("קיסו", "tlv", True), "3": ("NIGHT OFFICE", "tlv", False)}, {})
 assert _mv[0]["book"].endswith("/1") and "book" not in _mv[1] and _mv[2]["walkin"] and _mv[3] == dict(type="closing", place="X")      # not by the owner's name, not before it is live
+import scraper_classical as _cl
+assert _cl.bravo_sessions('<a data-seance-id="1" data-city="ירושלים" data-date-day="2027-01-24"><span>24.01 &middot; 20:00</span></a><a data-seance-id="2" data-city="תל אביב-יפו" data-date-day="2027-01-26"><span>26.01 &middot; 20:00</span><span data-hall="היכל התרבות"></span><span class="x-session-price">116 </span>') == [("2", __import__("datetime").date(2027, 1, 26), "20:00", "היכל התרבות", 116)]
+assert _cl._music("ים רביב", "גיטרה ופסנתר")[0] == "live" and _cl._music("אוריין לבנת טריו", "ג'אז")[0] == "jazz" and _cl._music("שלישיית עתר", "ג'אז וברהמס")[0] == "classical"
+import scraper_indie as _in
+assert _in.TLV_HALLS.search('מוזיאון ת"א - אולם רקנאטי') and not _in.TLV_HALLS.search("אודיטוריום - היכל התרבות ראשון לציון") and not _in.TLV_HALLS.search("אולם רפפורט")
 print("pipeline tests pass")

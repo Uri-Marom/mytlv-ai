@@ -18,7 +18,7 @@ from enrich import _skeleton, key_of
 log = logging.getLogger("sounds")
 API = "https://www.googleapis.com/youtube/v3/"
 PER_RUN = 90
-STYLES = ["stage", "standup", "dance", "indie", "concerts", "film"]
+STYLES = ["stage", "standup", "dance", "indie", "concerts", "classical", "film"]
 HOUSE = {"Habima": "הבימה|habima", "Cameri": "קאמרי|cameri", "Gesher": "גשר|gesher", "Lessin": "לסין|lessin", "Jaffa Theatre": "תיאטרון יפו|הערבי עברי|jaffa theat",
          "Nalaga": "נא לגעת|נלגעת|nalaga", "Tmuna": "תמונע|tmuna", "Tzavta": "צוותא|tzavta", "Hameretz": "המרץ|hameretz", "Dellal": "סוזן דלל|suzanne dellal",
          "Inbal": "ענבל|inbal", "Levontin": "לבונטין|levontin", "Barby": "בארבי|barby", "Ozen": "האוזן|ozen bar"}

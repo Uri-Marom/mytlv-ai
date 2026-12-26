@@ -10,5 +10,43 @@
    "House"
   ],
   "link": "https://www.mako.co.il/news-money/consumer/Article-d94f1332bf552a1032.htm"
+ },
+ {
+  "date": "2027-01-25",
+  "start": "20:00",
+  "venue": "Heichal HaTarbut",
+  "title": "אנסמבל סולני תל אביב: סטבט מאטר",
+  "description": "מוצרט, אמיר לקנר ופרגולזי, עם מקהלת העפרוני, מאיה עמיר ומאלה וייסברג.",
+  "subcategory": "classical",
+  "tags": [
+   "Classical"
+  ],
+  "link": "https://www.soloists.co.il/"
+ },
+ {
+  "date": "2027-02-21",
+  "start": "20:30",
+  "venue": "Heichal HaTarbut",
+  "title": "אנסמבל סולני תל אביב: גאלה 25 שנה",
+  "description": "ערב גאלה עם יוני רכטר ושלומי שבן. מנצח: ברק טל.",
+  "subcategory": "classical",
+  "tags": [
+   "Classical"
+  ],
+  "link": "https://www.soloists.co.il/"
+ },
+ {
+  "date": "2027-01-12",
+  "start": "17:00",
+  "end": "19:00",
+  "venue": "Beit Mifal HaPais",
+  "title": "ערב ספרים: פרס ספיר",
+  "description": "ערב ספרותי סביב פרס ספיר, הפטמן 3. הכניסה חופשית.",
+  "category": "cultural",
+  "subcategory": "talk",
+  "tags": [
+   "Talk"
+  ],
+  "link": "https://www.maariv.co.il/culture/literature/article-1400903"
  }
 ]

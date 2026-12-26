@@ -29,6 +29,10 @@ QUERY = "[out:json][timeout:90];(" + "".join(
 # Venue → street address (Hebrew, as OpenStreetMap spells it), "=OSM name", or a
 # (lat, lng) pair, for venues whose own name doesn't lead to the right spot.
 ADDRESS = {
+    "Studio Annette": "שביל המרץ 2",
+    "Clairmont Hall": "=אוניברסיטת תל אביב",
+    "Targ Hall": "=אוניברסיטת תל אביב",
+    "Tel Aviv Music Center": "שארית ישראל 10",
     "Jaffa Cinema": "מרזוק ועזר 14",
     "Lev Tel Aviv": "=דיזנגוף סנטר",
     "HaMigdalor Books": "מקווה ישראל 18",

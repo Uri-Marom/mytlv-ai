@@ -8,7 +8,8 @@ import { T } from "./lib/i18n.js";
 import { stop } from "./lib/player.js";
 import Icon from "./components/Icon.jsx";
 import Days from "./components/Days.jsx";
-import Radar from "./components/Radar.jsx";
+import Book from "./components/Book.jsx";
+import { booking, watchSoldOut } from "./lib/follow.js";
 import Swipe from "./components/Swipe.jsx";
 import Mine from "./components/Mine.jsx";
 import Toast from "./components/Toast.jsx";
@@ -21,12 +22,12 @@ import Been from "./components/Been.jsx";
 import PlaceSheet from "./components/Place.jsx";
 import { oldCity, parseDay } from "./lib/modes.js";
 
-// Routes: #/day/2026-12-25 · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/radar · #/swipe · #/mine · #/add · #/e/<id> (event sheet
+// Routes: #/day/2026-12-25 · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/book · #/swipe · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
 // #/been (rate nights they were at) · #/city/… (old links, now a filter over the day)
 // #/requests/<key> (the owner's list of requested places)
 // #/new (what you send a friend: starts without the owner's taste)
-const parse = h => { const [, a, ...b] = h.split("/"); return [a === "teach" ? "swipe" : a || "day", b.join("/")]; };
+const parse = h => { const [, a, ...b] = h.split("/"); return [a === "teach" ? "swipe" : a === "radar" ? "book" : a || "day", b.join("/")]; };
 const replaceHash = h => { history.replaceState(null, "", h); dispatchEvent(new HashChangeEvent("hashchange")); };
 
 function useRoute() {
@@ -45,7 +46,7 @@ function sharedIn() {
 }
 const SHARED = sharedIn();
 
-const NAV = ["days", "map", "radar", "swipe", "mine"];
+const NAV = ["days", "map", "book", "swipe", "mine"];
 
 export default function Fomo() {
   const [prefs, setPrefs] = useState(load);
@@ -58,7 +59,6 @@ export default function Fomo() {
   const base = useRef({ view: "day", day: null });
   const verdict = useRef(null);                  // { id, answer } of the card on top in Swipe
   const pushed = useRef(false);                  // did we open the sheet, or was it a link?
-  const [lastSeen] = useState(prefs.seen);       // before this visit
 
   const ownerKey = useRef(kind === "requests" ? arg : "");
   if (kind === "requests" && arg) ownerKey.current = arg;
@@ -76,10 +76,16 @@ export default function Fomo() {
     })
     .catch(() => setFeed(f => ({ ...f, error: true }))), []);
   useEffect(() => { reload(); }, [reload]);
+  // An app left open on a phone wakes up with yesterday's list: look again after an hour.
+  useEffect(() => {
+    let last = Date.now();
+    const f = () => { if (!document.hidden && Date.now() - last > 36e5) { last = Date.now(); reload(true); } };
+    document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f);
+  }, [reload]);
 
   // ── Taste ──────────────────────────────────────────────────────────────────
   const events = useMemo(() => [...(feed.events || []), ...prefs.custom], [feed.events, prefs.custom]);
-  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people]); // eslint-disable-line
+  const model = useMemo(() => buildModel(prefs), [prefs.signals, prefs.love, prefs.never, prefs.favs, prefs.hidden, prefs.people, prefs.topics]); // eslint-disable-line
   // Any name a venue goes by → its name here, for venues with something listed.
   const findVenue = useMemo(() => {
     const m = new Map();
@@ -98,6 +104,9 @@ export default function Fomo() {
     return d => (memo[d] ||= pickTop(nights[d] || [], scores, prefs.cap));
   }, [nights, scores, prefs.cap]);
 
+  const book = useMemo(() => booking(events, scores, prefs, now), [events, scores, prefs, now]);
+  useEffect(() => { if (feed.events) setPrefs(p => watchSoldOut(feed.events, p) || p); }, [feed.events, prefs.saved]);
+
   // ── Actions ────────────────────────────────────────────────────────────────
   const toast = useCallback(m => setMsg({ ...m, key: Date.now() }), []);
   useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id); }, [msg]);
@@ -106,6 +115,13 @@ export default function Fomo() {
     // A ticket click never overrides a clearer signal.
     if (ev.mine || (action === "open" && p.signals[ev.id]) || (action === "like" && p.saved[ev.id])) return p;
     return { ...p, signals: { ...p.signals, [ev.id]: signalOf(ev, action) } };
+  }), []);
+
+  /** They have tickets: it stays on their list and stops being something to do. */
+  const setGot = useCallback((ev, on) => setPrefs(p => {
+    const got = { ...p.got }; if (on) got[ev.id] = Date.now(); else delete got[ev.id];
+    const keep = on && !p.saved[ev.id];
+    return { ...p, got, ...(keep && { saved: { ...p.saved, [ev.id]: Date.now() }, signals: { ...p.signals, [ev.id]: signalOf(ev, "save") } }) };
   }), []);
 
   const act = useCallback((ev, action) => {
@@ -236,13 +252,13 @@ export default function Fomo() {
   const [placeId, showPlace] = useState(null);
   useEffect(() => { if (base.current.place) { showPlace(base.current.place); base.current.place = null; } }, [kind, arg]);
 
-  const ctx = { showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
-                toast, msg, setMsg, open, reload, updated: feed.updated, lastSeen, now, t, lang };
+  const ctx = { book, setGot, go, showPlace, around, loadAround, events, nights, scores, model, picksFor, prefs, setPrefs, act, note, setVenue, setWhy, rate, removeSignal, follow, find, forget, addCustom, removeCustom, addMissing, ask, findVenue,
+                toast, msg, setMsg, open, reload, updated: feed.updated, now, t, lang };
   const ready = !!feed.events;
   const age = feed.updated ? (Date.now() - Date.parse(feed.updated)) / 36e5 : 0;
   const onboarding = ready && !prefs.setup;
   // Someone new starts from nothing: what they swipe is the only thing it knows.
-  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, see: [] })); go(v); };
+  const start = v => { setPrefs(p => ({ ...p, setup: true, love: [], never: [], favs: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, topics: {}, got: {}, see: [] })); go(v); };
   const active = view === "day" ? "days" : view;
 
   return (
@@ -252,7 +268,7 @@ export default function Fomo() {
           <a className="mark" href="#/day" onClick={e => { e.preventDefault(); go("days"); }}>FOMO</a>
           <span className="city">{CITY[lang]}</span>
           {!onboarding && <nav className="nav">{NAV.map(id => (
-            <button key={id} aria-current={active === id && !searching ? "page" : undefined} onClick={() => go(id)}><Icon n={id} size={22} /><span>{t[id]}</span></button>))}</nav>}
+            <button key={id} aria-current={active === id && !searching ? "page" : undefined} onClick={() => go(id)}><Icon n={id} size={22} />{id === "book" && book.unseen > 0 && <i className="badge" aria-label={t.newT(book.unseen)}>{Math.min(book.unseen, 99)}</i>}<span>{t[id]}</span></button>))}</nav>}
           <span className="spacer" />
           <button className="iconbtn" onClick={() => setSearching(s => !s)} aria-label={t.search} aria-expanded={searching}><Icon n="search" /></button>
           <button className="iconbtn lang" onClick={() => setPrefs(p => ({ ...p, lang: lang === "he" ? "en" : "he" }))} aria-label={lang === "he" ? "English" : "עברית"}>{t.lang}</button>
@@ -272,7 +288,7 @@ export default function Fomo() {
                 <button className="quietbtn" onClick={() => start("days")}>{t.obSkip}</button>
               </div>
             </main>
-          ) : view === "map" ? <MapView /> : view === "radar" ? <Radar /> : view === "swipe" ? <Swipe go={go} verdict={verdict} food={base.current.food} /> : view === "mine" ? <Mine /> : view === "been" ? <Been /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
+          ) : view === "map" ? <MapView /> : view === "book" ? <Book /> : view === "swipe" ? <Swipe go={go} verdict={verdict} food={base.current.food} /> : view === "mine" ? <Mine /> : view === "been" ? <Been /> : view === "add" ? <Missing prefill={prefill} /> : view === "requests" ? <Requests code={ownerKey.current} />
           : <Days day={day} mode={mode} go={goDay} to={go} />)}
 
         {sheet && <Sheet ev={sheet} onClose={close} verdict={verdict} />}

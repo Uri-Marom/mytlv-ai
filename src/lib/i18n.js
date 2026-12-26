@@ -2,6 +2,7 @@ export const STYLE_NAMES = {
   indie:       { en: "Indie & live",    he: "אינדי ולייב" },
   underground: { en: "Underground",     he: "אנדרגראונד" },
   jazz:        { en: "Jazz",            he: "ג׳אז" },
+  classical:   { en: "Classical",       he: "קלאסית" },
   bars:        { en: "Bars & DJs",      he: "ברים ודיג׳יי" },
   concerts:    { en: "Big concerts",    he: "הופעות גדולות" },
   mainstream:  { en: "Mainstream",      he: "מיינסטרים" },
@@ -17,7 +18,7 @@ export const STYLE_NAMES = {
 };
 export const STYLE_HINT = {
   indie: { en: "Barby, Levontin 7", he: "בארבי, לבונטין 7" }, underground: { en: "Audiophil, Gagarin", he: "אודיופיל, גגרין" },
-  jazz: { en: "Shablul, Jazz Kissa", he: "שבלול, ג׳אז קיסה" }, bars: { en: "Teder, Kuli Alma", he: "התדר, כולי עלמא" },
+  jazz: { en: "Shablul, Jazz Kissa", he: "שבלול, ג׳אז קיסה" }, classical: { en: "Philharmonic, Studio Annette", he: "הפילהרמונית, סטודיו אנט" }, bars: { en: "Teder, Kuli Alma", he: "התדר, כולי עלמא" },
   concerts: { en: "Menora, Heichal HaTarbut", he: "מנורה, היכל התרבות" }, mainstream: { en: "Moonchild, Jimmy Who", he: "מון צ׳יילד, ג׳ימי הו" },
   standup: { en: "Comedy Bar", he: "קומדי בר" }, stage: { en: "Tmuna, Tzavta", he: "תמונע, צוותא" },
   dance: { en: "Suzanne Dellal", he: "סוזן דלל" }, film: { en: "Cinematheque, Jaffa Cinema", he: "סינמטק, קולנוע יפו" }, cinema: { en: "Lev", he: "לב" },
@@ -32,7 +33,7 @@ export const styleName = (s, l) => STYLE_NAMES[s]?.[l] || s;
 export const genreName = (g, l) => GENRES[g]?.[l === "he" ? 1 : 0] || g;
 
 const EN = {
-  days: "Days", radar: "Radar", swipe: "Swipe", mine: "Mine",
+  days: "Days", book: "Book", swipe: "Swipe", mine: "Mine",
   tonight: "Tonight", tomorrow: "Tomorrow",
   forYou: n => `${n} for you`, on: n => `${n} on in town`,
   nothing: "Nothing here is your kind of night, going by what I know so far.",
@@ -41,7 +42,7 @@ const EN = {
   next: d => `On to ${d}`, wildcard: "Wildcard", soldOut: "Sold out", free: "Free", noPrice: "",
   reason: {
     mine: () => "You added this", fav: v => `★ ${v}`, artist: a => `You liked ${a}`, word: w => `More like “${w}”`,
-    follow: a => `★ ${a}`, venue: v => `You like ${v}`, genre: g => `${g}`, style: s => s,
+    follow: a => `★ ${a}`, topic: v => `You follow ${v}`, venue: v => `You like ${v}`, genre: g => `${g}`, style: s => s,
   },
   save: "Save", saved: "Saved", nope: "Not for me", tickets: "Tickets", more: "More info", share: "Share", copied: "Link copied",
   clipNote: { found: "Found online", maker: "Another work by the same creator, not this show", person: "The comedian, not necessarily from this show" }, hear: "Listen on Spotify",
@@ -52,11 +53,8 @@ const EN = {
   favVenue: v => `★ Follow ${v}`, unfav: v => `★ Following ${v}`, hideVenue: v => `Hide ${v}`,
   undo: "Undo", tNever: "Super dislike. Much less like that.", tSuper: "Super like! Saved in Mine, and I’ll look hard for more like it.", tSaved: "Saved. I’ll find more like it.", tNope: "Gone. Less of that.", tHidden: v => `${v} is hidden`, tFav: v => `Following ${v}`, tGone: v => `${v} removed from your lists`,
   search: "Search artists, venues, anything", searchNone: q => `Nothing coming up for “${q}”.`, results: n => `${n} coming up`,
-  weekend: "This weekend", weekendSub: "Thursday to Saturday, best first",
   ahead: "Book ahead", aheadSub: "Your kind of thing, further out. These are the ones people miss.",
-  fresh: "Just announced", freshSub: "Added since your last visit",
   yours: "At your places", yoursSub: "Next up at each venue you follow", quiet: "Nothing listed yet",
-  soon: "Saved and close", soonSub: "In the next three days",
   swipeTitle: "Would you go?", swipeSub: "→ yes, ← no, ↑ love, ↓ hate. Tap for more.", superNope: "Super dislike", superLike: "Super like", into: "I’d go", notInto: "Not me", skip: "Skip",
   deckDone: n => (n === 1 ? "Found 1 night for you this week." : `Found ${n} for you this week.`), deckDoneSub: n => `Picked from ${n.toLocaleString("en")} coming up in Tel Aviv. The more you swipe, the closer they get.`,
   deckNone: "I don’t have you yet.", deckNoneSub: "Swipe right on anything you’d even consider. A few yeses are enough to start.", cardOf: (i, n) => `Card ${i} of ${n}`, again: "More cards", seePicks: "See my picks",
@@ -100,6 +98,10 @@ const EN = {
   modeNone: m => `No ${m.toLowerCase()} on this day.`, modeNext: d => `Next: ${d}`, openThat: n => `${n} open`,
   eatTeach: "Teach me where you like to eat", eatTeachSub: "Swipe ten places you know or would try. Then I can suggest others.", eatGo: "Swipe places", eatMore: "Swipe more places", eatNew: "For you", because: v => `Because you like ${v}`, becauseOf: v => `You like ${v}`, other: "Something different", otherSub: "Well liked, and nothing like what you’ve told me", away2: "Different",
   outT: "Going out", eatQ: "Your kind of place?", eatQs: "→ yes, ← no, ↑ love, ↓ never. Skip what you don’t know.", yesP: "My kind", eatDone: "Try these next.", eatDoneSub: "From what you just told me. Tap one for details.", seeEat: "See all of eat & drink", placesI: "Places I like",
+  bookSub: "What to book, and when.", onSale: "Just went on sale", onSaleSub: "New in the last two weeks, for you", onSaleNone: "Nothing new for you right now. Ticket shops are checked three times a day.", onSaleMore: n => `Show ${n} more`, newTag: "New",
+  need: "Get tickets", needSub: "You saved these. No tickets yet?", soldT: "Sold out", outSub: "If tickets come back, they’ll move to the top.", gotT: "You have tickets", gotSub: "All set", gotIt: "I have tickets", gotOn: "✓ Have tickets", whyBack: "Tickets are back", whyDate: "New date added", sellsOut: "Often sells out here", waitT: "Waiting for a table",
+  newT: n => (n === 1 ? "Something you’d like went on sale" : `${n} things you’d like went on sale`), newSee: "See them", newHide: "Hide", newOk: "Got it", tellOn: v => `Following ${v}`, tell: v => `Follow ${v}`, tellSub: "New ones show in Book when they go on sale.", tTell: v => `Following ${v}. When something new goes on sale, you’ll see it in Book.`,
+  kindsI: "Kinds I follow", kindsSub: "I’ll put them first, and tell you when something new goes on sale.", whole: "All of it",
   standing: "Every week", letMe: "Let me know", letMeOn: "I’ll let you know", bookT: "Book a table", bookNow: v => `${v} is taking bookings`, waitOk: v => `I’ll check for ${v} every morning and tell you here when tables open.`, hhDay: "Happy hour that day",
   cityWait: "Looking around", cityFail: "Couldn’t load this.",
   artSub: "Museums, galleries and small spaces. Open for weeks, so no rush, until there is.",
@@ -112,7 +114,7 @@ const EN = {
   lang: "עב", prev: "Earlier", nextB: "Later",
 };
 const HE = {
-  days: "ימים", radar: "רדאר", swipe: "הכר אותי", mine: "שלי",
+  days: "ימים", book: "כרטיסים", swipe: "הכר אותי", mine: "שלי",
   tonight: "הערב", tomorrow: "מחר",
   forYou: n => `${n} בשבילך`, on: n => `${n} קורים בעיר`,
   nothing: "לפי מה שידוע לי עד עכשיו, אין כאן ערב בסגנון שלך.",
@@ -121,7 +123,7 @@ const HE = {
   next: d => `הלאה ל${d}`, wildcard: "הימור", soldOut: "אזל", free: "חינם", noPrice: "",
   reason: {
     mine: () => "הוספה שלך", fav: v => `★ ${v}`, artist: a => `אהבת את ${a}`, word: w => `עוד כמו ”${w}“`,
-    follow: a => `★ ${a}`, venue: v => `אהבת את ${v}`, genre: g => `${g}`, style: s => s,
+    follow: a => `★ ${a}`, topic: v => `במעקב: ${v}`, venue: v => `אהבת את ${v}`, genre: g => `${g}`, style: s => s,
   },
   save: "שמירה", saved: "נשמר", nope: "לא בשבילי", tickets: "כרטיסים", more: "פרטים", share: "שיתוף", copied: "הקישור הועתק",
   clipNote: { found: "נמצא ברשת", maker: "עבודה אחרת של אותו יוצר, לא המופע הזה", person: "הקומיקאי, לא בהכרח מתוך המופע הזה" }, hear: "להאזין ב־Spotify",
@@ -132,11 +134,8 @@ const HE = {
   favVenue: v => `★ לעקוב אחרי ${v}`, unfav: v => `★ במעקב: ${v}`, hideVenue: v => `להסתיר את ${v}`,
   undo: "ביטול", tNever: "סופר דיסלייק. הרבה פחות כאלה.", tSuper: "סופר לייק! נשמר אצלך, ואחפש הרבה כאלה.", tSaved: "נשמר. אחפש עוד כאלה.", tNope: "ירד. פחות מזה.", tHidden: v => `${v} מוסתר`, tFav: v => `במעקב: ${v}`, tGone: v => `${v} הוסר מהרשימות`,
   search: "אמנים, מקומות, כל דבר", searchNone: q => `אין כרגע תוצאות עבור ”${q}“.`, results: n => `${n} בקרוב`,
-  weekend: "הסופ״ש", weekendSub: "חמישי עד שבת, הכי מתאימים קודם",
   ahead: "להזמין מראש", aheadSub: "בסגנון שלך, קצת יותר רחוק. אלה שמפספסים.",
-  fresh: "הוכרזו עכשיו", freshSub: "נוספו מאז הביקור האחרון",
   yours: "במקומות שלך", yoursSub: "הדבר הבא בכל מקום במעקב", quiet: "עדיין אין אירועים",
-  soon: "שמורים וקרובים", soonSub: "בשלושת הימים הקרובים",
   swipeTitle: "הולכים על זה?", swipeSub: "ימינה כן, שמאלה לא, למעלה ממש כן, למטה ממש לא. לחיצה לפרטים.", superNope: "סופר דיסלייק", superLike: "סופר לייק", into: "בשבילי", notInto: "לא בשבילי", skip: "דילוג",
   deckDone: n => (n === 1 ? "מצאתי משהו אחד בשבילך השבוע." : `מצאתי ${n} בשבילך השבוע.`), deckDoneSub: n => `מתוך ${n.toLocaleString("en")} אירועים בתל אביב. ככל שמחליקים יותר, זה מדויק יותר.`,
   deckNone: "עוד לא הבנתי מה הטעם שלך.", deckNoneSub: "כדאי להחליק ימינה על כל מה שאולי מתאים. כמה כאלה מספיקים להתחלה.", cardOf: (i, n) => `קלף ${i} מתוך ${n}`, again: "עוד קלפים", seePicks: "להמלצות שלי",
@@ -180,6 +179,10 @@ const HE = {
   modeNone: m => `אין ${m} ביום הזה.`, modeNext: d => `הבא: ${d}`, openThat: n => `${n} פתוחים`,
   eatTeach: "איפה טעים לך?", eatTeachSub: "עשרה מקומות שמכירים או שהיו מנסים, ואז אפשר להציע אחרים.", eatGo: "להחליק על מקומות", eatMore: "עוד מקומות להחליק", eatNew: "בשבילך", because: v => `כי אהבת את ${v}`, becauseOf: v => `אהבת ${v}`, other: "משהו אחר", otherSub: "אהוב מאוד, ולא דומה למה שסיפרת לי", away2: "אחר",
   outT: "לצאת", eatQ: "מקום בשבילך?", eatQs: "ימינה כן, שמאלה לא, למעלה ממש כן, למטה ממש לא. לא מכירים? לדלג.", yesP: "בשבילי", eatDone: "כדאי לנסות.", eatDoneSub: "לפי מה שסיפרת עכשיו. לחיצה לפרטים.", seeEat: "לכל האוכל והשתייה", placesI: "מקומות שאהבתי",
+  bookSub: "מה להזמין, ומתי.", onSale: "יצאו למכירה", onSaleSub: "חדשים מהשבועיים האחרונים, בשבילך", onSaleNone: "אין כרגע משהו חדש בשבילך. אתרי הכרטיסים נבדקים שלוש פעמים ביום.", onSaleMore: n => `להראות עוד ${n}`, newTag: "חדש",
+  need: "לקנות כרטיסים", needSub: "שמרת את אלה. עוד אין כרטיסים?", soldT: "אזלו", outSub: "אם יחזרו כרטיסים, הם יעלו לראש הרשימה.", gotT: "יש לך כרטיסים", gotSub: "הכול מסודר", gotIt: "יש לי כרטיסים", gotOn: "✓ יש כרטיסים", whyBack: "חזרו כרטיסים", whyDate: "נוסף תאריך", sellsOut: "כאן נגמר מהר", waitT: "מחכים לשולחן",
+  newT: n => (n === 1 ? "משהו בשבילך יצא למכירה" : `${n} אירועים בשבילך יצאו למכירה`), newSee: "להראות", newHide: "להסתיר", newOk: "ראיתי", tellOn: v => `במעקב: ${v}`, tell: v => `לעקוב: ${v}`, tellSub: "אירועים חדשים יופיעו ב״כרטיסים״ כשייצאו למכירה.", tTell: v => `במעקב: ${v}. כשמשהו חדש יצא למכירה, הוא יופיע ב״כרטיסים״.`,
+  kindsI: "סוגים במעקב", kindsSub: "יופיעו ראשונים, ואודיע כשמשהו חדש יוצא למכירה.", whole: "הכול",
   standing: "כל שבוע", letMe: "להודיע לי", letMeOn: "אעדכן אותך", bookT: "הזמנת שולחן", bookNow: v => `אפשר להזמין שולחן ב־${v}`, waitOk: v => `אבדוק כל בוקר את ${v}, ואודיע כאן כשאפשר להזמין.`, hhDay: "האפי האוור באותו יום",
   cityWait: "מסתכל מה יש", cityFail: "הטעינה לא הצליחה.",
   artSub: "מוזיאונים, גלריות וחללים קטנים. פתוח שבועות, אז אין לחץ, עד שיש.",
@@ -207,3 +210,6 @@ export const dealText = (d, lang) => (lang === "he" ? d : (d || "").replace(/^(\
   .replace(/^(\d+)%(?: הנחה)? על (?:ה)?אוכל$/, "$1% off food").replace(/^1\+1 על (?:ה)?שתייה$/, "1+1 on drinks").replace(/^1\+1 על שתייה ואוכל$/, "1+1 on food and drinks").replace(/^תפריט מוזל$/, "Cheaper menu").replace(/^כל התפריט ב-(\d+) ₪$/, "Everything ₪$1"));
 const VIBE = { date: ["good for a date", "לדייט"], cocktails: ["cocktails", "קוקטיילים"], wine: ["wine", "יין"], group: ["good for a group", "לחבורה"], late: ["open late", "פתוח מאוחר"], intimate: ["intimate", "אינטימי"], outside: ["sitting outside", "בחוץ"], kosher: ["kosher", "כשר"], music: ["music", "מוזיקה"], vegan: ["vegan", "טבעוני"], sport: ["sport on screen", "ספורט על המסך"], roof: ["rooftop", "גג"], sea: ["by the sea", "ליד הים"] };
 export const vibeName = (v, lang) => say(VIBE, v, lang);
+const TOPIC = { orchestral: ["Orchestral", "תזמורתית", "Orchestra", "תזמורת", "Symphony", "סימפונית"], chamber: ["Chamber music", "קאמרית", "מוזיקה קאמרית", "Recital", "רסיטל"], voice: ["Opera & voice", "אופרה וקול", "אופרה", "Choir", "מקהלה"], festival: ["Festivals", "פסטיבלים", "פסטיבל"] };
+export const topicName = (id, lang) => say(TOPIC, id, lang) || styleName(id, lang);
+export const topicNames = id => TOPIC[id] || [STYLE_NAMES[id]?.en, STYLE_NAMES[id]?.he].filter(Boolean);

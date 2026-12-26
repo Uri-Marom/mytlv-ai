@@ -16,7 +16,8 @@ scrapers → refresh_all.py → Neon → api/events.js (+ api/_shape.js) → src
 ```
 src/
   main.jsx, Fomo.jsx      app shell: state, actions, hash routes
-  components/             Days · Radar · Swipe (events, and places at #/swipe/eat; "הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
+  components/             Days · Book · Swipe (events, and places at #/swipe/eat; "הכר אותי" in Hebrew; #/teach still works) · Mine · Sheet · Search · Missing (#/add) · Map (#/map) · Event (poster/row)
+  components/Book.jsx, Follow.jsx         what to book and when; following a kind · lib/follow.js: its logic, tested
   components/Eat.jsx, Art.jsx, Place.jsx   food and drink, exhibitions, one place; Been.jsx (#/been), Why.jsx
   lib/modes.js            "What do you feel like?": the filter over a day — pure, tested
   lib/around.js           places: taste, swipe deck, happy hours, similar, urgency — pure, tested
@@ -38,6 +39,7 @@ scraper_culture.py        Levontin 7, Cinematheque, Suzanne Dellal, Leaan, Luma 
 scraper_indie.py          Shablul, Felicja, Inbal, HaEzor, EPGB, FOMA, CCA, Hateiva, Yung Yidish, Techno Airlines, Zygo
 scraper_stages.py         Cameri, Habima, Beit Lessin, Opera, Philharmonic, Conservatory, Eventer
 scraper_city.py           Jaffa Cinema, Lev, city hall's calendar (markets, tours, books, screenings), bookshops
+scraper_classical.py      orchestras, Studio Annette, TAU music school, Kupat Bravo's classical shelf
 scraper_sta / goout / tickchak / venues.py   the other sources
 enrich.py                 artist → genre + 30 s preview (iTunes Search API)
 sounds.py                 something to hear per show: act, clip/trailer, what it is made of, vibe
@@ -178,6 +180,23 @@ people think in what they feel like doing, not in "has a start time". Every styl
   people from them. The deck starts with well-known places. Quick ♥/✕ on every row; rows never move when tapped.
 - Weekly markets from `around.json` show under `out`. Old `#/city/...` links still work.
 
+## Book tab (Dec 2026, replaced Radar)
+
+The app should help people book what they like as soon as it goes on sale, in every category. `booking()` in `src/lib/follow.js`:
+just went on sale (14 days) → saved, no tickets yet → sold out → book ahead → have tickets → what they follow.
+- No shop publishes "sale opened at": a listing's first sighting stands for it. `added` (api/events.js) is null for the backlog of a source
+  in its first 20 hours and for everything before 26 Dec 2026, otherwise every new source would look like hundreds of new shows.
+- Another date of a known show is not news, unless they saved that show. Films and free events never count as on sale unless followed.
+- `prefs.topics` follows a kind (any style, or `TOPICS`: orchestral, chamber, voice, festival, set by `topicsOf` in api/_shape.js); it scores +5 and beats a style never wanted.
+- `prefs.got` = has tickets; `gone`/`back` = a saved night sold out / has tickets again. All on the device; no push notifications.
+
+## Classical (scraper_classical.py)
+
+Style `classical`, in Music. A pop singer in the Philharmonic's hall stays `concerts` (its winter festival is mostly singers).
+- Orchestras tour: `only=TLV_HALLS` in `scraper_indie.SMART` keeps Tel Aviv dates. Tel Aviv Soloists are by hand in `handpicked.json`.
+- Kupat Bravo: only /list and /announce pages (robots.txt). Meitar's own site refuses bots; its concerts come through Studio Annette.
+- Felicja Blumental festival (spring 2027, museum) had no dates yet on 26 Dec 2026.
+
 ## Let me know (booking.py)
 
 An opening shows "Book a table" once a booking page is found, else "Let me know" (`prefs.wait`, on the device only); a yellow bar in Days says when.
@@ -244,7 +263,7 @@ set -a; source .env.local; set +a; python3 refresh_all.py --only venue_ozen,secr
 set -a; source .env.local; set +a; python3 refresh_all.py --http-only     # skip browser sources
 ```
 
-The workflow also runs daily at 04:00 UTC.
+The workflow also runs at 04:00, 10:00 and 16:00 UTC, so new tickets show the day they go on sale.
 
 ## Redeploying to Vercel
 

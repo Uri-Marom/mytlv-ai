@@ -131,7 +131,7 @@ IN_TEXT = re.compile(rf"(?<![א-ת\w])ו?(?:בהשתתפות|משתתפים|שח
 LINEUP = re.compile(r"(?:line[\s-]?up|ליינ?[\s-]?אפ|music by|on the decks|על העמדה|תקליטנים|djs?\s*:)\W*(.{3,500})", re.I | re.S)
 LINEUP_END = re.compile(r"\n\s*\n|https?:|₪|כרטיס|ticket|doors|מחיר|כניסה|where|when|location|address|\d{1,2}:\d\d|\d{1,2}[./]\d{1,2}|[א-ת]{2,} [א-ת]{2,} [א-ת]{2,} [א-ת]{2,}", re.I)
 GENRE = re.compile(r"\s*[-–—(]\s*(?:techno|trance|house|disco|live|dj set|progressive|psy|hybrid|all night|b-?day|minimal|melodic|goa|tribal|deep).*$", re.I)
-BILLED = {"standup", "indie", "jazz", "concerts"}
+BILLED = {"standup", "indie", "jazz", "concerts", "classical"}
 AFTER = re.compile(r"\s+(?:ב?מופע\b|מופיע|סטנד[\s-]?אפ|בהופעת|בהופעה|בבית |בהיכל |בהאנגר |בבארבי|בזאפה|ברדינג|באולם|לייב|במרתף|והלהקה|השקת|- |live\b).*$|\s*[-–—|·:(].*$", re.I)
 NOT_ACT = re.compile(r"מחווה|tribute|מרתון|שירי|מיטב|מסיב|party|open mic|קומדי בר|פקטורי|תזמורת|הקוורטט|להקת|טריו|רביעיית|שלישיית|מועדון|אוזן קשבת", re.I)
 

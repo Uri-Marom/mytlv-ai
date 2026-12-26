@@ -153,7 +153,7 @@ DEFAULT = {"underground": ("electronic", "אלקטרוני", "Bicep | Glue"),
            "mainstream": ("club hits", "להיטי מועדונים", "Calvin Harris | One Kiss"),
            "jazz": ("jazz", "ג'אז", "Dave Brubeck | Take Five")}
 ORCHESTRA = ("orchestra", "תזמורת", "Beethoven | Symphony No. 7 Allegretto")
-MUSICAL = {"concerts", "indie", "jazz", "underground", "mainstream", "bars"}
+MUSICAL = {"concerts", "classical", "indie", "jazz", "underground", "mainstream", "bars"}
 NAMED = re.compile(r"\(([A-Z][\w'’.-]+(?: [A-Z&][\w'’.-]*){0,3})\)")
 FILMS = ("film", "cinema")
 FILM_EN = re.compile(r"\|\s*([A-Za-z0-9][^|\n]*?)(?=\s+[א-ת]|\s*[|\n]|$)")
@@ -169,7 +169,7 @@ def made_of(style, title, desc, source=""):
         return None
     # A play or a party may merely mention a name in its blurb.
     # and a jazz band's lists influences, unless the night is a tribute or a recital.
-    works = style in ("concerts", "jazz") and (source in CLASSICAL or WORKS.search(f"{title} {desc[:300]}"))
+    works = style in ("concerts", "classical", "jazz") and (source in CLASSICAL or WORKS.search(f"{title} {desc[:300]}"))
     for text in (title, desc[:300]) if works else (title,):
         best = min(((m.start(), en, he, q) for rx, en, he, q in MADE_OF if (m := rx.search(text))), default=None)
         if best:
@@ -195,7 +195,7 @@ def vibe(style, title, desc, source=""):
     if style not in MUSICAL:
         return None
     # An unknown band's blurb lists influences; only its title may name the genre.
-    text = title if style in ("indie", "concerts") else f"{title} {desc[:500]}"
+    text = title if style in ("indie", "concerts", "classical") else f"{title} {desc[:500]}"
     for rx, en, he, q in VIBES:
         if rx.search(text):
             return en, he, q
@@ -481,7 +481,7 @@ def find_sounds(events, known, budget=240):
             if clip.get(t):
                 out[t] = clip[t]
                 continue
-            names = [] if style not in MUSICAL else [n for n in billed(t, NAMED.findall(d))[:1] + (candidates(t) if style in ("indie", "jazz", "concerts") else [])
+            names = [] if style not in MUSICAL else [n for n in billed(t, NAMED.findall(d))[:1] + (candidates(t) if style in ("indie", "jazz", "concerts", "classical") else [])
                                                       if key_of(n) not in cache]
             m = made_of(style, t, d, e["source"])
             if m:

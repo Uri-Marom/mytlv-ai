@@ -3,7 +3,7 @@ import { DEFAULT_TASTE, STYLES } from "./taste.js";
 
 const KEY = "fomo_v1", OLD = "mytlv_prefs";
 
-export const EMPTY = { setup: false, lang: "en", ...DEFAULT_TASTE, signals: {}, saved: {}, custom: [], asked: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, see: [], seen: null };
+export const EMPTY = { setup: false, lang: "en", ...DEFAULT_TASTE, signals: {}, saved: {}, custom: [], asked: [], people: [], food: { yes: [], no: [], top: [], pass: [] }, wait: {}, topics: {}, got: {}, gone: {}, back: {}, bookSeen: null, see: [], seen: null };
 
 /** Carry over what the old myTLV app learned. */
 export function migrate(old, now = Date.now()) {
@@ -43,7 +43,7 @@ const b64 = {
 export function exportTaste(p) {
   const sig = Object.entries(p.signals).sort((a, b) => b[1].t - a[1].t).slice(0, 60)
     .map(([id, s]) => [id, s.a, Math.round(s.t / 864e5), s.venue, s.style, s.genre, s.artist, s.words.slice(0, 4), s.series, (s.people || []).slice(0, 4), s.why || 0, s.been ? 1 : 0]);
-  return b64.enc(JSON.stringify({ l: p.love, n: p.never, f: p.favs, h: p.hidden, c: p.cap, p: p.people, y: p.food?.yes, z: p.food?.no, x: p.food?.top, e: p.see, s: Object.keys(p.saved), g: sig }));
+  return b64.enc(JSON.stringify({ l: p.love, n: p.never, f: p.favs, h: p.hidden, c: p.cap, p: p.people, y: p.food?.yes, z: p.food?.no, x: p.food?.top, e: p.see, k: Object.keys(p.topics || {}), s: Object.keys(p.saved), g: sig }));
 }
 
 export function importTaste(code, p, ACTION) {
@@ -54,6 +54,6 @@ export function importTaste(code, p, ACTION) {
     if (a in ACTION) signals[id] ||= { v: ACTION[a], a, t: day * 864e5, venue, style, genre, artist, tags: [], words: strs(words), series,
                                          ...(people?.length && { people: strs(people) }), ...(why && { why: strs(why) }), ...(been && { been: true }) };
   for (const id of strs(d.s)) saved[id] ||= Date.now();
-  return { ...p, setup: true, love: strs(d.l), never: strs(d.n), favs: strs(d.f), hidden: strs(d.h), people: strs(d.p), food: { yes: strs(d.y), no: strs(d.z), top: strs(d.x), pass: [] }, see: strs(d.e),
+  return { ...p, setup: true, love: strs(d.l), never: strs(d.n), favs: strs(d.f), hidden: strs(d.h), people: strs(d.p), food: { yes: strs(d.y), no: strs(d.z), top: strs(d.x), pass: [] }, see: strs(d.e), topics: Object.fromEntries(strs(d.k).map(id => [id, Date.now()])),
            cap: +d.c || p.cap, signals, saved };
 }

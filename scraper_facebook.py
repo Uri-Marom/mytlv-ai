@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 
 GRAPH = "https://graph.facebook.com/v19.0"
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; myTLV-bot/1.0)",
+    "User-Agent": "Mozilla/5.0 (compatible; events-reader)",
 }
 
 # ── Page registry ─────────────────────────────────────────────────────────────

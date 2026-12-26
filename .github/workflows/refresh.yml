@@ -16,7 +16,10 @@ on:
         required: false
         default: ""
   schedule:
-    - cron: "0 4 * * *"   # 04:00 UTC daily
+    # Morning, midday and evening, so new tickets show up the day they go on sale.
+    - cron: "0 4 * * *"
+    - cron: "0 10 * * *"
+    - cron: "0 16 * * *"
 
 concurrency:
   group: refresh-events

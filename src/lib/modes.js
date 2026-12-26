@@ -2,7 +2,7 @@
 // Events carry a style; eating out and exhibitions have no start time, so they have views of their own.
 export const MODES = [
   { id: "eat" },
-  { id: "music", styles: ["indie", "jazz", "concerts", "mainstream"] },
+  { id: "music", styles: ["indie", "jazz", "classical", "concerts", "mainstream"] },
   { id: "party", styles: ["underground", "bars"] },
   { id: "stage", styles: ["stage", "standup", "dance"] },
   { id: "film", styles: ["film", "cinema"] },

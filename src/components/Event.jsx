@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../ctx.js";
-import { styleName, genreName } from "../lib/i18n.js";
+import { styleName, genreName, topicName } from "../lib/i18n.js";
 import { nightOf, fmt } from "../lib/dates.js";
 import { stop, toggle, usePlaying, wantClip } from "../lib/player.js";
 import { small } from "../lib/img.js";
@@ -19,7 +19,7 @@ export function useReason(ev) {
   if (!r) return null;
   const [k, arg] = r;
   if (k === "style" || k === "fav") return null;      // the tag and the ★ already say it
-  return t.reason[k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : arg);
+  return t.reason[k](k === "style" ? styleName(arg, lang) : k === "genre" ? genreName(arg, lang) : k === "topic" ? topicName(arg, lang) : arg);
 }
 
 /** The flyer: shrunk, else the original, else a typeset poster. */
@@ -110,7 +110,7 @@ export function Poster({ ev, lead, wild, withDate }) {
   );
 }
 
-export function Row({ ev, withDate, note }) {
+export function Row({ ev, withDate, note, children }) {
   const { open, t, lang } = useApp();
   const p = price(ev, t);
   return (
@@ -128,6 +128,7 @@ export function Row({ ev, withDate, note }) {
       </button>
       <Listen ev={ev} />
       <Heart ev={ev} />
+      {children}
     </li>
   );
 }

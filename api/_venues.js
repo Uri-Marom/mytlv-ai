@@ -779,7 +779,7 @@ export default {
    "seated"
   ],
   "hood": "City Center",
-  "aka": "opera house|בית האופרה|tel aviv performing arts center|המשכן לאמנויות הבמה",
+  "aka": "opera house|בית האופרה|tel aviv performing arts center|המשכן לאמנויות הבמה|המשכן לאמנויות, תל|האופרה הישראלית",
   "also": ""
  },
  "Tmuna Theater": {
@@ -1003,6 +1003,47 @@ export default {
   "aka": "israeli conservatory|הקונסרבטוריון הישראלי|קונסרבטוריון תל אביב",
   "also": ""
  },
+ "Studio Annette": {
+  "kind": "recital_hall",
+  "size": "intimate",
+  "vibes": [
+   "classical",
+   "experimental"
+  ],
+  "hood": "Kiryat HaMelacha",
+  "aka": "studio annette|סטודיו אנט|שביל המרץ 2",
+  "also": "F|e|l|i|c|j|a| |B|l|u|m|e|n|t|a|l| |פ|ל|י|צ|י|ה| |ב|ל|ו|מ|נ|ט|ל"
+ },
+ "Clairmont Hall": {
+  "kind": "recital_hall",
+  "size": "mid",
+  "vibes": [
+   "classical"
+  ],
+  "hood": "Ramat Aviv",
+  "aka": "clairmont|קלרמונט",
+  "also": "B|u|c|h|m|a|n|n|-|M|e|h|t|a| |א|ו|נ|י|ב|ר|ס|י|ט|ת| |ת|ל| |א|ב|י|ב| |ב|ו|כ|מ|ן|-|מ|ה|ט|ה"
+ },
+ "Targ Hall": {
+  "kind": "recital_hall",
+  "size": "intimate",
+  "vibes": [
+   "classical"
+  ],
+  "hood": "Ramat Aviv",
+  "aka": "targ hall|טארג",
+  "also": "B|u|c|h|m|a|n|n|-|M|e|h|t|a| |א|ו|נ|י|ב|ר|ס|י|ט|ת| |ת|ל| |א|ב|י|ב| |ב|ו|כ|מ|ן|-|מ|ה|ט|ה"
+ },
+ "Tel Aviv Music Center": {
+  "kind": "recital_hall",
+  "size": "mid",
+  "vibes": [
+   "classical"
+  ],
+  "hood": "Jaffa",
+  "aka": "tel aviv music center|מרכז המוסיקה|מרכז המוזיקה|שארית ישראל 10",
+  "also": ""
+ },
  "Tel Aviv Cinematheque": {
   "kind": "cinema",
   "size": "mid",
@@ -1141,7 +1182,7 @@ export default {
    "classical"
   ],
   "hood": "City Center",
-  "aka": "tel aviv museum of art|מוזיאון תל אביב לאומנות|מוזיאון תל אביב לאמנות",
+  "aka": "tel aviv museum of art|מוזיאון תל אביב לאומנות|מוזיאון תל אביב לאמנות|מוזיאון תל אביב|מוזיאון תל-אביב|רקנאטי|רקאנטי|recanati",
   "also": ""
  },
  "Nahum Gutman Museum": {

@@ -6,7 +6,7 @@ const mins = (date, time) => Date.parse(`${date}T${time}:00Z`) / 6e4;
 export const nowMins = at => { const n = cityNow(at); return mins(n.date, n.time); };
 
 // Most listings have no end time. A club night runs long, a film doesn't.
-const LONG = { underground: 360, mainstream: 360, bars: 300, film: 120, cinema: 120, tours: 120, books: 100, markets: 360, stage: 120, standup: 100 };
+const LONG = { underground: 360, mainstream: 360, bars: 300, film: 120, classical: 110, cinema: 120, tours: 120, books: 100, markets: 360, stage: 120, standup: 100 };
 export const SOON = 60;
 
 export function span(ev) {

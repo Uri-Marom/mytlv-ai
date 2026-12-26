@@ -28,7 +28,7 @@ const Clip = ({ sound, title }) => (sound.site === "mp4"
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />);
 
 export default function Sheet({ ev, onClose, verdict }) {
-  const { events, scores, prefs, act, note, toast, setVenue, removeCustom, open, find, now, t, lang } = useApp();
+  const { events, scores, prefs, act, note, setGot, toast, setVenue, removeCustom, open, find, now, t, lang } = useApp();
   const ref = useRef(null), body = useRef(null);
   const reason = useReason(ev);
   useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); body.current.focus({ preventScroll: true }); return () => d.close(); }, []);
@@ -80,6 +80,7 @@ export default function Sheet({ ev, onClose, verdict }) {
             {url && <a className="btn" href={url} target="_blank" rel="noopener noreferrer" onClick={() => note(ev, "open")}>{ev.ticket ? t.tickets : t.more}</a>}
             <button className={`btn ghost ${saved ? "on" : ""}`} aria-pressed={saved} onClick={() => { act(ev, "save"); if (judging && !saved) decide(1); }}><Icon n={judging ? "mine" : "heart"} fill={saved} />{saved ? t.saved : t.save}</button>
           </div>
+          {!judging && !ev.mine && (saved || prefs.got?.[ev.id]) && <button className="btn ghost gotbtn" aria-pressed={!!prefs.got?.[ev.id]} onClick={() => setGot(ev, !prefs.got?.[ev.id])}>{prefs.got?.[ev.id] ? t.gotOn : t.gotIt}</button>}
           {clip !== ev.id && <Listen ev={ev} label onClip={() => { setClip(ev.id); body.current.scrollTo({ top: 0, behavior: "smooth" }); }} />}
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
           {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipNote[sound.note] || t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}

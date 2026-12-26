@@ -90,6 +90,8 @@ def _next_date(day, month):
 
 # ── SmarTicket (one template, many venues) ───────────────────────────────────
 
+TLV_HALLS = re.compile(r"תל[\s-]?אביב|ת[\"״]א|רקנאטי|רקאנטי|סטודיו אנט|קלרמונט|טארג|היכל התרבות(?! ראשון)|בית האופרה|יפו")
+
 SMART = {
     "venue_shablul": dict(host="shablul", venue="Shablul Jazz",
                           default=("music", "jazz", "Jazz")),
@@ -105,6 +107,13 @@ SMART = {
     "venue_nalagaat": dict(host="nalagaat", venue="Nalaga'at", default=("cultural", "theater", "Theater")),
     "venue_jaffatheatre": dict(host="jaffatheatre", venue="Jaffa Theatre", default=("cultural", "theater", "Theater")),
     "venue_beitariela": dict(host="beitariela", venue="Beit Ariela", default=("cultural", "talk", "Talk")),
+    # Orchestras (scraper_classical.py). `only`: keep the dates in these halls, and name the hall.
+    "venue_ico":     dict(host="ico", venue="Tel Aviv Museum of Art", only=TLV_HALLS, skip=r"פנטזיה", default=("music", "classical", "Classical")),
+    "venue_isorl":   dict(host="isorl", venue="Tel Aviv Opera House", only=TLV_HALLS, default=("music", "classical", "Classical")),
+    "venue_jcamerata": dict(host="jcamerata", venue="Tel Aviv Museum of Art", only=TLV_HALLS, default=("music", "classical", "Classical")),
+    "venue_jso":     dict(host="jso", venue="Heichal HaTarbut", only=TLV_HALLS, default=("music", "classical", "Classical")),
+    "venue_barrocade": dict(host="barrocade", venue="Studio Annette", only=TLV_HALLS, default=("music", "classical", "Classical")),
+    "venue_tau":     dict(host="tau", venue="Clairmont Hall", only=TLV_HALLS, skip=r"שיעור|הרצאות|עתודה|כיתת אמן|כיתות אמן", default=("music", "classical", "Classical")),
 }
 # Season tickets, vouchers, term-long courses, online classes, museum entry.
 SKIP_RE = re.compile(r"סמסטר|\b(?:20)?\d\d[/-](?:20)?2?\d\b\s*$|קורס|מקוון|אונליין|\bzoom\b|זום|\bvod\b|מנוי|גיפט|gift ?card|שובר|כרטיס כניסה|כניסה למוזיאון|"
@@ -131,6 +140,10 @@ def scrape_smarticket(source):
         if (not a or not m or not title or FAMILY_RE.search(f"{title} {brief}") or SKIP_RE.search(title)
                 or NOT_TLV.search(f"{title} {hall}")):
             continue
+        if cfg.get("skip") and re.search(cfg["skip"], f"{title} {_txt(cube.select_one('.pages'))}"):
+            continue
+        if cfg.get("only") and not cube.select_one(".additional_show_dates") and not cfg["only"].search(hall):
+            continue
         d = date(int(m[3]), HE_MONTHS.index(m[2]) + 1, int(m[1]))
         if d < date.today():
             continue
@@ -152,6 +165,9 @@ def scrape_smarticket(source):
             for a in BeautifulSoup(text, "html.parser").select("a[href*='id=']"):
                 m, t = SMART_DATE.search(_txt(a)), re.search(r"\d{1,2}:\d{2}", _txt(a))
                 if m and t and not NOT_TLV.search(_txt(a.find_parent("tr"))):
+                    row = _txt(a.find_parent("tr"))
+                    if cfg.get("only") and not cfg["only"].search(row):
+                        continue
                     d = date(int(m[3]), HE_MONTHS.index(m[2]) + 1, int(m[1]))
                     s.setdefault("dates", {})[(d, t[0].zfill(5))] = urljoin(
                         base, quote(html.unescape(a["href"]), safe="/?=&%:"))
@@ -188,10 +204,14 @@ def scrape_smarticket(source):
             place = cfg["venue"]
             if cfg.get("home") and s["hall"] and not re.search(cfg["home"], s["hall"]):
                 place = re.sub(r"\s*(?:תל אביב|\btlv\b)\s*$", "", s["hall"], flags=re.I)
+            if cfg.get("only") and cfg["only"].search(s["hall"]):
+                place = s["hall"]
             runs = [(s["date"], s["time"], s["url"])]
-            last = date.today() + timedelta(150)
+            last = date.today() + timedelta(300 if cfg.get("only") else 150)
             runs += [(d, t, u) for (d, t), u in sorted(s.get("dates", {}).items())
                      if (d, t) != (s["date"], s["time"]) and date.today() <= d <= last]
+            if cfg.get("only") and not cfg["only"].search(s["hall"]):        # the first date is out of town
+                runs = runs[1:]
             for d, t, url in runs:
                 sid = re.search(r"id=(\d+)", url)
                 out.append(dict(

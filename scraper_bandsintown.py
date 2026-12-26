@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 APP_ID   = "mytlv_ai"
 API_BASE = "https://rest.bandsintown.com"
 
-HEADERS = {"Accept": "application/json", "User-Agent": "mytlv-bot/1.0"}
+HEADERS = {"Accept": "application/json", "User-Agent": "Mozilla/5.0"}
 
 # Map Bandsintown genres to our categories
 GENRE_MAP = {

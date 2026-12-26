@@ -23,7 +23,7 @@ from scraper_culture import _get, _slug, _txt
 from scraper_indie import FAMILY_RE
 
 log = logging.getLogger("city")
-UA = {"User-Agent": "Mozilla/5.0 (FOMO events)"}
+UA = {"User-Agent": "Mozilla/5.0"}
 AHEAD = 120
 
 # What a listing is, by its own words. Order matters: a book fair is a fair.

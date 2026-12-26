@@ -79,6 +79,14 @@ SOURCES = [
     {"id": "venue_lev", "label": "Lev cinema", "city": True},
     {"id": "tlv_city", "label": "City hall: markets, tours, books", "city": True},
     {"id": "bookshops", "label": "Bookshops", "city": True},
+    {"id": "venue_annette", "label": "Studio Annette", "classical": True},
+    {"id": "venue_ico", "label": "Israel Chamber Orchestra", "classical": True},
+    {"id": "venue_isorl", "label": "Rishon LeZion Symphony", "classical": True},
+    {"id": "venue_jcamerata", "label": "Israel Camerata", "classical": True},
+    {"id": "venue_jso", "label": "Jerusalem Symphony", "classical": True},
+    {"id": "venue_barrocade", "label": "Barrocade", "classical": True},
+    {"id": "venue_tau", "label": "University music school", "classical": True},
+    {"id": "kupatbravo", "label": "Kupat Bravo classical", "classical": True},
     {"id": "handpicked",           "label": "Hand-picked",        "indie": True},
     {"id": "technoairlines",       "label": "Techno Airlines",    "indie": True},
     {"id": "zygo",                 "label": "Zygo (parties)",     "indie": True},
@@ -242,6 +250,10 @@ def _scrape_source(src):
 
     if src.get("stages"):
         from scraper_stages import SCRAPERS
+        return [_norm(e, sid) for e in SCRAPERS[sid]()]
+
+    if src.get("classical"):
+        from scraper_classical import SCRAPERS
         return [_norm(e, sid) for e in SCRAPERS[sid]()]
 
     if src.get("city"):

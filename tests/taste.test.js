@@ -259,3 +259,32 @@ test("let me know: only what was asked for, only once it takes bookings, even if
   const M = [{ id: "a", name: "ARC", book: "u" }, { id: "b", name: "OKU" }, { id: "c", name: "עפריט", book: "v" }];
   assert.deepEqual(canBook(M, { old: { n: "arc" }, b: { n: "OKU" } }).map(m => m.id), ["a"]); assert.deepEqual(canBook(M), []);
 });
+
+import { FOLLOWABLE, booking, watchSoldOut } from "../src/lib/follow.js";
+import { topicsOf as topicsFor } from "../api/_shape.js";
+test("classical is its own style, with orchestral, chamber and voice to follow", () => {
+  const s = (title, o = {}, v = { kind: "arena", vibes: ["classical"] }) => styleOf({ category: "music", subcategory: "live", tags: [], title, ...o }, v);
+  assert.equal(s("בטהובן ועוד", { subcategory: "classical" }), "classical"); assert.equal(s("רוקברי סיסטרז – Shake, Twist & Shout"), "concerts"); assert.equal(s("מוצרט ובטהובן"), "classical"); assert.equal(s("איה כורם", { tags: ["Classical"], description: "פסטיבל החורף - היכל התרבות" }), "concerts"); assert.notEqual(s("BarlevY quartet", { subcategory: "classical" }, { kind: "live_club", vibes: ["indie"] }), "classical"); assert.deepEqual(topicsFor({ title: "PURIM FESTIVAL" }, "mainstream"), []);
+  const k = (title, source = "x", description = "") => topicsFor({ title, source, description }, "classical").join();
+  assert.equal(k("הצ'לו הרומנטי", "venue_ico"), "orchestral"); assert.equal(k("רביעיית רחביה. שלוש יצירות מופת", "venue_annette", "חברי התזמורת הפילהרמונית"), "chamber");
+  assert.equal(k("הרקוויאם של ורדי - התזמורת הסימפונית ירושלים"), "orchestral,voice"); assert.equal(k("אנסמבל סולני תל אביב: גאלה"), "orchestral"); assert.deepEqual(topicsFor({ title: "פסטיבל הסרטים" }, "film"), ["festival"]);
+  assert.equal(new Set(FOLLOWABLE).size, FOLLOWABLE.length);
+});
+const bk = (E, prefs) => { const p = { saved: {}, signals: {}, people: [], favs: [], hidden: [], love: [], never: [], ...prefs }; const m = buildModel(p, T0); return booking(E, new Map(E.map(e => [e.id, score(e, m, 1)])), p, "2026-12-26", T0); };
+const T0 = Date.parse("2026-12-27T10:00:00Z"), be = (id, title, added, o = {}) => ({ id, title, venue: "V", date: "2027-01-10", start: "20:00", style: "classical", topics: ["orchestral"], tags: [], ticket: "u", added, ...o }), N = "2026-12-27T00:00:00Z";
+test("just went on sale: followed or to their taste, once per show, never the backlog", () => {
+  const E = [be(1, "Old", null), be(2, "Old", N), be(3, "Fresh", N), be(4, "Fresh", N, { date: "2027-01-11" }), be(5, "Quartet", N, { topics: ["chamber"] }), be(6, "Full", N, { tags: ["Sold Out"] }), be(7, "Gratis", N, { price_min: 0 })];
+  const r = bk(E, { topics: { orchestral: 1 } });
+  assert.deepEqual(r.news.map(x => [x.ev.id, x.why]), [[3, ["topic", "orchestral"]]]); assert.equal(r.unseen, 1);
+  assert.equal(bk(E, { topics: { orchestral: 1 }, bookSeen: T0 }).unseen, 0); assert.equal(bk(E, {}).news.length, 0);
+  assert.equal(bk(E, { topics: { orchestral: 1 }, hidden: ["V"] }).news.length, 0);
+});
+test("wanted: needs tickets, sold out, back again, a date added, done", () => {
+  const E = [be(1, "A", null), be(2, "B", null, { tags: ["Sold Out"] }), be(3, "B", N, { date: "2027-02-01" })];
+  let r = bk(E, { saved: { 1: 1, 2: 1 } });
+  assert.deepEqual([r.need.map(e => e.id), r.out.map(e => e.id), r.news.map(x => [x.ev.id, x.why[0]])], [[1], [2], [[3, "date"]]]);
+  assert.deepEqual(bk(E, { saved: { 1: 1 }, got: { 1: 1 } }).need, []);
+  const p = watchSoldOut(E, { saved: { 2: 1 } }, 5); assert.equal(p.gone[2], 5); assert.equal(watchSoldOut(E, p), null);
+  const F = E.map(e => ({ ...e, tags: [] })), q = watchSoldOut(F, p, T0); assert.equal(q.back[2], T0);
+  r = bk(F.slice(0, 2), q); assert.deepEqual(r.news.map(x => [x.ev.id, x.why[0]]), [[2, "back"]]);
+});

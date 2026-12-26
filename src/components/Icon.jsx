@@ -7,7 +7,7 @@ const P = {
   stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" />,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></>,
   days: <><rect x="3.5" y="5" width="17" height="15.5" /><path d="M3.5 10h17M8 2.5v4M16 2.5v4" /></>,
-  radar: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 12 18 6" /></>,
+  book: <><path d="M3.5 6.5h17v3.6a2 2 0 0 0 0 3.8v3.6h-17v-3.6a2 2 0 0 0 0-3.8z" /><path d="M14 7v2M14 11v2M14 15v2" /></>,
   swipe: <><rect x="7.5" y="4" width="12" height="16" transform="rotate(8 13 12)" /><path d="M5.5 7.5 3 18l5 1.5" /></>,
   mine: <path d="M5.5 3.5h13v17L12 15.8 5.5 20.5z" />,
   share: <path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12v8.5h14V12" />,
