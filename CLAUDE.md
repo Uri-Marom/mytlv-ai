@@ -82,7 +82,7 @@ npm run build
   to every date, and `SKIP_RE` / `NOT_TLV` drop courses, season tickets and touring dates.
   Tickchak venue pages: the whole sitemap was read on 25 Dec 2026, see `VENUE_PAGES`. Zygo is filtered to electronic nights on purpose.
 - HaEzor and Techno Airlines do not answer GitHub runners. Load them from a home IP:
-  `python refresh_all.py --only venue_haezor,technoairlines`.
+  `set -a; source .env.local; set +a; python3 refresh_all.py --only venue_haezor,technoairlines`.
 
 ## Requested places
 
@@ -91,8 +91,8 @@ and an optional link to `api/requests.js`, which stores it in `place_requests`.
 Nothing is scraped automatically: the endpoint is public, so a person decides.
 The owner decides on `#/requests` (private: `REQUESTS_KEY` in Vercel and
 `.env.local`; `wanted.py --link` prints the address). "Add the requested places"
-means the `yes` ones in `python3 wanted.py`; add a source, then
-`python3 wanted.py --close ID added` (or `no "why"`). The app shows a request as
+means the `yes` ones in `set -a; source .env.local; set +a; python3 wanted.py`; add a source, then
+`set -a; source .env.local; set +a; python3 wanted.py --close ID added` (or `no "why"`). The app shows a request as
 listed once a venue with that name has events.
 
 **One night** (second tab of `#/add`): goes to their own saved nights and, unless they untick it, to the table `spotted`. The owner sees it on
@@ -119,7 +119,7 @@ empty; the owner's own taste moves with `#/taste/<code>` (Mine → Copy my link)
 
 Nights announced only on Instagram or in the press go in `handpicked.json`
 (title, venue, date; optional start, end, description, link, ticket, tags), then
-`refresh_all.py --only handpicked`. `also` in `venues.py` adds search-only names.
+`set -a; source .env.local; set +a; python3 refresh_all.py --only handpicked`. `also` in `venues.py` adds search-only names.
 
 ## Swipe card
 
@@ -334,7 +334,7 @@ become `Barby`. At the end of every refresh `dedupe.py` groups listings of the
 same night (same venue + close time, or a near-identical title when the venue
 differs or is missing) and sets `duplicate_of` on all but the best row;
 api/events.js serves only `duplicate_of IS NULL`. Inspect with
-`python dedupe.py --dry-run`. The same step re-applies the venue registry to
+`set -a; source .env.local; set +a; python3 dedupe.py --dry-run`. The same step re-applies the venue registry to
 rows already in the DB, so a new alias takes effect on the next refresh.
 
 Run the same refresh from the CLI:
