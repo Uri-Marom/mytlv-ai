@@ -16,6 +16,9 @@ const P = {
   map: <><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z" /><path d="M9 4v13.5M15 6.5V20" /></>,
   city: <><path d="M6 3.5h12l-1.2 7.2a4.9 4.9 0 0 1-9.6 0zM12 15v5.5M8 20.5h8M6.6 7.5h10.8" /></>,
   bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" />,
+  plus: <path d="M12 4.5v15M4.5 12h15" />,
+  minus: <path d="M4.5 12h15" />,
+  poll: <><path d="M4 6h9M4 12h16M4 18h5" /><path d="M17 3.5v5M14.5 6h5M14 18h5" /></>,
   arrow: <path d="M4 12h15M13 5.5l6.5 6.5L13 18.5" />,
 };
 export default function Icon({ n, size = 20, fill }) {

@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/p/:id",
+      "destination": "/api/polls?page=:id"
+    }
+  ],
   "images": {
     "sizes": [
       828

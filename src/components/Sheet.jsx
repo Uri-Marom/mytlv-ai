@@ -9,6 +9,8 @@ import { takeClip } from "../lib/player.js";
 import Icon from "./Icon.jsx";
 import Toast from "./Toast.jsx";
 import Why from "./Why.jsx";
+import { AskFriends } from "./Poll.jsx";
+import { pack } from "../lib/poll.js";
 import { peopleOf } from "../lib/people.js";
 
 const APPLE = /iPhone|iPad|Macintosh/;
@@ -87,6 +89,8 @@ export default function Sheet({ ev, onClose, verdict }) {
           {clip !== ev.id && <Listen ev={ev} label onClip={() => { setClip(ev.id); body.current.scrollTo({ top: 0, behavior: "smooth" }); }} />}
           {ev.artist?.preview && <p className="fine">{t.preview}{ev.artist.url && <> · <a href={ev.artist.url} target="_blank" rel="noopener noreferrer"><bdi>{ev.artist.track}</bdi></a></>}</p>}
           {sound && <p className="fine">{sound.kind === "clip" ? (sound.site === "dm" ? t.clipDm : t.clipNote[sound.note] || t.clipFrom) : sound.kind === "vibe" ? t.vibeNote : t.preview}{sound.track && <> · <a href={sound.url} target="_blank" rel="noopener noreferrer"><bdi>{sound.track}</bdi></a></>}</p>}
+
+          {!judging && <AskFriends key={ev.id} option={pack(ev)} onDone={() => note(ev, "share")} />}
 
           {!judging && <Why id={ev.id} />}
 

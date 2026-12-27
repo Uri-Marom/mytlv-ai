@@ -10,6 +10,7 @@ import { FOLLOWABLE } from "../lib/follow.js";
 import { Subjects, useTopic } from "./Follow.jsx";
 import { Row } from "./Event.jsx";
 import Icon from "./Icon.jsx";
+import { MyPolls } from "./Poll.jsx";
 import { read as ownerKey } from "./Requests.jsx";
 import { useVenues, VenueList } from "./Missing.jsx";
 
@@ -105,6 +106,7 @@ export default function Mine() {
         <><ul className="rows">{saved.map(e => <Row key={e.id} ev={e} withDate note={prefs.got?.[e.id] && t.gotOn} word={t.remove} onAway={() => unsave(e)} />)}</ul>
           <button className="btn ghost" onClick={() => downloadIcs(saved)}><Icon n="cal" />{t.exportAll}</button></>
       ) : <div className="empty"><h2>{t.savedNone}</h2><p>{t.savedNoneSub}</p></div>}
+      <MyPolls />
       <button className="addmore" onClick={() => addMissing()}><b>{t.missing}</b><span>{t.missingSub}</span></button>
       {ownerKey() && <a className="btn ghost" href="#/requests">{t.rqTitle}</a>}
       <a className="addmore" href="#/been"><b>{t.been}</b><span>{t.beenLink}</span></a>

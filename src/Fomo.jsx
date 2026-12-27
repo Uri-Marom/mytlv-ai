@@ -19,6 +19,7 @@ import Search from "./components/Search.jsx";
 import Missing from "./components/Missing.jsx";
 import Requests from "./components/Requests.jsx";
 import Ahead from "./components/Ahead.jsx";
+import Poll from "./components/Poll.jsx";
 import MapView from "./components/Map.jsx";
 import Been from "./components/Been.jsx";
 import PlaceSheet from "./components/Place.jsx";
@@ -26,6 +27,7 @@ import { oldCity, parseDay } from "./lib/modes.js";
 
 // Routes: #/day/2026-12-25 · #/day/next (two weeks, for you) · #/day/2026-12-25/eat (one kind of thing, lib/modes.js) · #/day/eat/<place id> · #/swipe/eat · #/map · #/book · #/swipe · #/mine · #/add · #/e/<id> (event sheet
 // over whatever was open) · #/taste/<code> (import from another device)
+// #/poll (start one) · #/poll/<id> (a group votes on where to go; shared as /p/<id>)
 // #/been (rate nights they were at) · #/city/… (old links, now a filter over the day)
 // #/requests/<key> (the owner's list of requested places)
 // #/new (what you send a friend: starts without the owner's taste)
@@ -233,7 +235,7 @@ export default function Fomo() {
   }), []);
 
   // ── Navigation ─────────────────────────────────────────────────────────────
-  if (kind !== "e" && kind !== "taste" && kind !== "new" && kind !== "diary") base.current = kind === "day" || kind === "city" ? { view: "day", ...parseDay(kind === "city" ? oldCity(arg) : arg) } : { ...base.current, view: kind, food: kind === "swipe" && arg === "eat" };
+  if (kind !== "e" && kind !== "taste" && kind !== "new" && kind !== "diary") base.current = kind === "day" || kind === "city" ? { view: "day", ...parseDay(kind === "city" ? oldCity(arg) : arg) } : { ...base.current, place: null, view: kind, food: kind === "swipe" && arg === "eat", poll: kind === "poll" ? arg : null };
   const view = base.current.view;
   const day = base.current.day >= now ? base.current.day : now, mode = view === "day" ? base.current.mode : null;
   const go = useCallback(v => { stop(); setSearching(false); setPrefill(null); location.hash = v === "days" ? `#/day/${now}` : `#/${v}`; scrollTo(0, 0); }, [now]);
@@ -291,7 +293,7 @@ export default function Fomo() {
   const [around, setAround] = useState(null);
   const loadAround = useCallback(() => { setAround(a => (a?.places ? a : null)); fetch("/api/around").then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(setAround).catch(() => setAround(a => a || { bad: true })); }, []);
   const waiting = Object.keys(prefs.wait || {}).length > 0;
-  useEffect(() => { if ((["eat", "art", "out"].includes(mode) || base.current.food || searching || waiting) && !around?.places) loadAround(); }, [mode, view, arg, !!searching, waiting]);   // eslint-disable-line
+  useEffect(() => { if ((["eat", "art", "out"].includes(mode) || base.current.food || searching || waiting || view === "poll") && !around?.places) loadAround(); }, [mode, view, arg, !!searching, waiting]);   // eslint-disable-line
 
   // One place, over whatever is open.
   const [placeId, showPlace] = useState(null);
@@ -312,7 +314,7 @@ export default function Fomo() {
         <header className="top">
           <a className="mark" href="#/day" onClick={e => { e.preventDefault(); go("days"); }}>FOMO</a>
           <span className="city">{CITY[lang]}</span>
-          {!onboarding && <nav className="nav">{NAV.map(id => (
+          {!onboarding && (prefs.setup || view !== "poll") && <nav className="nav">{NAV.map(id => (
             <button key={id} aria-current={active === id && !searching ? "page" : undefined} onClick={() => go(id)}><Icon n={id} size={22} />{id === "book" && book.unseen > 0 && <i className="badge" aria-label={t.newT(book.unseen)}>{Math.min(book.unseen, 99)}</i>}<span>{t[id]}</span></button>))}</nav>}
           {ready && !onboarding && !searching && view === "swipe" && <Switch food={!!base.current.food} />}
           <span className="spacer" />
@@ -320,11 +322,13 @@ export default function Fomo() {
           <button className="iconbtn lang" onClick={() => setPrefs(p => ({ ...p, lang: lang === "he" ? "en" : "he" }))} aria-label={lang === "he" ? "English" : "עברית"}>{t.lang}</button>
         </header>
 
-        {!ready && !feed.error && <main className="empty loading"><h2>{t.loading}</h2></main>}
-        {!ready && feed.error && <main className="empty"><h2>{t.loadFail}</h2><button className="btn" onClick={() => reload(true)}>{t.retry}</button></main>}
+        {!ready && !feed.error && view !== "poll" && <main className="empty loading"><h2>{t.loading}</h2></main>}
+        {!ready && feed.error && view !== "poll" && <main className="empty"><h2>{t.loadFail}</h2><button className="btn" onClick={() => reload(true)}>{t.retry}</button></main>}
         {ready && age > 48 && <p className="stale">{t.stale(t.hAgo(Math.floor(age)))}</p>}
 
+        {!ready && view === "poll" && <Poll key={base.current.poll} id={base.current.poll} guest={!prefs.setup} />}
         {ready && (searching ? <Search key={searching} start={searching === true ? "" : searching} onClose={() => setSearching(false)} />
+          : view === "poll" ? <Poll key={base.current.poll} id={base.current.poll} guest={onboarding} />
           : onboarding ? (
             <main className="onboard">
               <h1>{t.ob1}</h1><p>{t.ob1b(events.filter(e => nightOf(e) >= now).length)}</p>

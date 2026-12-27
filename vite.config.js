@@ -32,6 +32,23 @@ function devApi() {
         if (req.method === "PATCH") asked.find(x => x.id === d.id).status = d.status;
         res.end(JSON.stringify({ requests: asked }));
       });
+      // Polls run the real code on a throwaway Postgres, so trying them never touches the live database.
+      let db;
+      const polls = async () => {
+        db ||= import("@electric-sql/pglite").then(({ PGlite }) => new PGlite());
+        const pg = await db, sql = async (s, ...v) => (await pg.query(s.reduce((a, x, i) => `${a}$${i}${x}`), v)).rows;
+        return { sql, api: await server.ssrLoadModule("/api/polls.js") };
+      };
+      server.middlewares.use("/api/polls", async (req, res) => {
+        let body = ""; for await (const c of req) body += c;
+        const { sql, api } = await polls(), id = new URL(req.url, "http://x").searchParams.get("id");
+        const r = req.method === "POST" ? await api.change(sql, JSON.parse(body)) : await api.look(sql, id, req.headers["x-voter"]).catch(() => null).then(p => ({ status: p ? 200 : 404, body: p || { error: "gone" } }));
+        res.statusCode = r.status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(r.body));
+      });
+      server.middlewares.use("/p/", async (req, res) => {
+        const { sql, api } = await polls(), id = req.url.slice(1);
+        res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(api.page(await api.look(sql, id).catch(() => null), id, `http://${req.headers.host}`));
+      });
       for (const path of ["/api/past", "/api/around"])
         server.middlewares.use(path, async (req, res) => {
           const r = await fetch(`https://tlv-events.vercel.app${req.originalUrl}`);

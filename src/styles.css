@@ -418,3 +418,27 @@ body:has(main.swipe):not(:has(dialog[open])) .toast { pointer-events: none; } bo
 .ahead h2 span { white-space: nowrap; } @media (max-width: 350px) { .ahead h2 button { gap: 7px; } .ahead h2 { font-size: 36px; } }
 .rownote.about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 400; margin-top: 3px; white-space: pre-line; unicode-bidi: plaintext; text-align: left; } [dir=rtl] .rownote.about { text-align: right; }
 .cinemas summary small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; color: var(--dim); }
+
+/* ── Search: a day next to the words ── */
+.whenbar label { flex: none; position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; background: var(--paper); font-size: 14px; font-weight: 500; cursor: pointer; } .whenbar label.on { background: var(--ink); color: var(--wall); }
+.whenbar input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; } .whenbar input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; } .whenbar label:focus-within { outline: 3px solid var(--hot); outline-offset: 2px; }
+.egline button { min-height: 44px; color: var(--dim); } .egline bdi { text-decoration: underline; text-underline-offset: 4px; color: var(--ink); } .nextup > .rows { margin-top: 10px; } .nextup h2 { font-size: 34px; }
+
+/* ── Group poll ── */
+.poll { max-width: 760px; } .poll .dayhead h1 { font-size: clamp(56px, 14vw, 104px); line-height: .82; overflow-wrap: anywhere; } .poll .dayhead { padding-bottom: 8px; } .poll .dayhead p { margin-top: 12px; font-size: 16px; }
+.pollbar { display: flex; gap: 8px; margin: 8px 0 14px; } .pollbar .btn { flex: 1; padding: 0 8px; white-space: nowrap; font-size: 15px; }
+.opts { display: grid; gap: 12px; margin: 14px 0; } .chosen + .btn { margin-bottom: 14px; }
+.opt { background: var(--paper); border-inline-start: 6px solid var(--c); min-width: 0; } .opt.lead1 { box-shadow: 0 0 0 3px var(--hot); }
+.optmain { position: relative; display: flex; gap: 12px; padding: 10px; }
+.optart { position: relative; flex: none; width: 80px; height: 96px; } .optart .type { padding: 7px; } .optart .type b { margin-top: 0; font-size: 20px; -webkit-line-clamp: 4; } .optart .type i { display: none; } .optart .listen { position: absolute; bottom: 0; inset-inline-start: 0; }
+.opttext { flex: 1; min-width: 0; text-align: start; text-decoration: none; } .opttext h3 { font-size: 26px; margin: 2px 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-top: .05em; }
+.optabout { font-size: 14px; line-height: 1.35; color: var(--dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .optlead { position: absolute; top: -8px; inset-inline-end: 8px; font-size: 13px; }
+.votes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-top: 1px solid var(--line); } .votes button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; } .votes button + button { border-inline-start: 1px solid var(--line); } .votes b { font: 700 32px/1 var(--display); padding-top: .1em; min-width: 1ch; }
+.votes .plus[aria-pressed="true"] { background: #00b67a; color: #04150f; } .votes .minus[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.votenames { display: flex; flex-wrap: wrap; gap: 2px 18px; flex: 1 1 100px; min-width: 0; padding: 6px 12px; font-size: 14px; overflow-wrap: anywhere; } .optfoot { display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); } .optown { display: flex; font-size: 14px; } .picker .searchbar + .picklist { border-top: 0; }
+.picklist { border-top: 2px solid var(--ink); } .pickrow { display: flex; width: 100%; align-items: center; gap: 12px; padding: 8px 0; min-height: 52px; border-bottom: 1px solid var(--line); text-align: start; } .pickrow > span { flex: 1; min-width: 0; } .pickrow strong { display: block; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } .pickrow small { font-size: 14px; color: var(--dim); }
+.pickrow > i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--ink); color: var(--wall); font-style: normal; } .pickrow:disabled { opacity: .55; cursor: default; } .pickrow .btn { flex: none; min-height: 44px; padding: 0 14px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .picker h3 { font-size: 30px; margin: 18px 0 8px; } .picker .searchbar { margin-top: 6px; } .picker .searchbar input { flex: 1; width: 100%; min-width: 0; font-size: 17px; }
+.poll .spot h2 { font-size: 34px; margin: 6px 0 8px; } .finalgo p { color: var(--dim); font-size: 14px; margin-top: 6px; } .cutlist summary { cursor: pointer; font-weight: 600; min-height: 44px; }
+.askfriends { margin: 10px 0; } .askfriends > .btn { width: 100%; } .askfriends ul { border: 2px solid var(--ink); border-top: 0; } .askfriends li button { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; } .askfriends li + li { border-top: 1px solid var(--line); }
+.whodlg .sheetmain { width: 100%; padding: 22px var(--pad) 26px; } .whodlg input { width: 100%; margin-top: 14px; font-size: 18px; }

@@ -6,6 +6,8 @@ import { dealText, foodName, hoodName, kindName, vibeName } from "../lib/i18n.js
 import { nameKey } from "../lib/link.js";
 import Icon from "./Icon.jsx";
 import Toast from "./Toast.jsx";
+import { AskFriends } from "./Poll.jsx";
+import { packPlace } from "../lib/poll.js";
 import Table from "./Table.jsx";
 
 const dayName = (i, lang) => fmt(`2026-12-${20 + i}`, lang, { weekday: "short" });      // 20 Dec 2026 was a Sunday
@@ -63,6 +65,7 @@ export default function PlaceSheet({ id, onClose }) {
             <a className="btn ghost" href={p.url} target="_blank" rel="noopener noreferrer">{t.detailsC}</a>
           </div>
           <Table key={p.id} p={p} day={location.hash.match(/day\/(\d{4}-\d\d-\d\d)/)?.[1]} />
+          <AskFriends key={`v${p.id}`} option={packPlace(p)} leave={onClose} />
           {others.length > 0 && <><h3><a href={g.src} target="_blank" rel="noopener noreferrer">{t.sameWho(lang === "he" ? g.he : g.en)}</a></h3><Chips list={others} /></>}
           <h3>{t.sameVibe}</h3><Chips list={similar(p, places)} />
         </div>

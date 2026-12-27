@@ -33,6 +33,15 @@ export const styleName = (s, l) => STYLE_NAMES[s]?.[l] || s;
 export const genreName = (g, l) => GENRES[g]?.[l === "he" ? 1 : 0] || g;
 
 const EN = {
+  anyDay: "Any day", weekendW: "Weekend", otherDay: "Another date", askEgT: "For example:", askEg: "Teder or Radical on Saturday", resultsOn: n => (n === 1 ? "1 thing on" : `${n} things on`),
+  noneThat: v => `Nothing listed for “${v}” then`, nextThere: "The next ones:", noneAtAll: "Nothing coming up later either.", noneDay: "Nothing listed for that day.",
+  pollT: "Where are we going?", pollAsk: "Vote on it with friends", pollMine: "Going out together", pollMineSub: "Put up a few options, send a link, and everyone votes. No sign-up.", pollNew: "New poll",
+  pollNewSub: "Add a few options and send the link. Your friends can add their own.", pollName: "What’s it for?", pollNameEg: "Saturday night", pollYou: "Your name", pollOpts: n => `Options (${n})`, pollGo: "Create and send", pollNoOpts: "Search below, or pick from your saved nights.",
+  pollAddTo: v => `Add to “${v}”`, pollAddDraft: n => `Add to the poll you’re making (${n})`, pollIn: v => `Added to “${v}”`, pollSee: "Open", pollShare: "Send link", pollShareText: (v, n) => `${v}: ${n} ${n === 1 ? "option" : "options"} so far. Vote + or −, or add your own.`,
+  pollLeft: n => (n === 1 ? "1 left for you to vote on" : `${n} left for you to vote on`), pollDone: "You’ve voted on everything", pollVoted: "In so far:", pollFirst: "No votes yet. You’re first.", pollLead: "Leading", pollLevel: "Level at the top", pollNewOpt: "New",
+  pollPlus: "Up for it", pollMinus: "Not for me", pollAdd: "Add option", pollAddQ: "Artist, place, or “Radical on Saturday”", pollSaved: "Your saved nights", pollPicks: "Coming up this weekend", pollOwn: "Something else", pollOwnT: "What", pollOwnW: "Where", pollOwnD: "Date (optional)", pollOwnH: "Time (optional)", pollOwnL: "Link (optional)", pollAdded: "In the poll",
+  pollWho: "What’s your name?", pollWhoSub: "So the others know whose vote it is.", pollWhoGo: "Vote", pollWhoAdd: "Add it", pollAs: v => `You’re voting as ${v}`, pollRename: "Change", pollFinal: "Cut to the top 3", pollFinalSub: "Ties stay in, the rest fold away. Votes stay, and anyone can still change theirs.", pollFinalOn: "The final", pollReopen: "Bring them all back",
+  pollCut: n => `Out of the running (${n})`, pollDrop: "Take out", pollPick: "Go with this one", pollUnpick: "Undo the choice", pollChosen: "We’re going", pollGone: "This poll doesn’t exist, or it was deleted. Polls go 90 days after the last vote.", pollFail: "That didn’t save. Check your connection and try again.", pollMany: "This poll is full.", pollLoad: "Getting the options", pollForget: "Remove from my list", pollWhat: "What else is on in Tel Aviv?", pollStale: "Not up to date. Trying again.",
   days: "Days", book: "Book", swipe: "Swipe", mine: "Mine",
   twoWeeks: "Two weeks", twoA: "Next", twoB: "days", wholeDay: "All of it", moreForYou: n => `${n} more`, moreDates: n => (n === 1 ? "1 more date" : `${n} more dates`),
   tonight: "Tonight", tomorrow: "Tomorrow",
@@ -120,6 +129,15 @@ const EN = {
   lang: "עב", prev: "Earlier", nextB: "Later",
 };
 const HE = {
+  anyDay: "כל יום", weekendW: "סוף השבוע", otherDay: "תאריך אחר", askEgT: "למשל:", askEg: "תדר או רדיקל ביום שבת", resultsOn: n => (n === 1 ? "אירוע אחד" : `${n} אירועים`),
+  noneThat: v => `אין אז כלום עבור ”${v}“`, nextThere: "הבאים בתור:", noneAtAll: "גם אחר כך אין כרגע כלום.", noneDay: "אין כלום ביום הזה.",
+  pollT: "לאן הולכים?", pollAsk: "להצביע על זה עם חברים", pollMine: "יוצאים ביחד", pollMineSub: "מציעים כמה אפשרויות, שולחים קישור וכולם מצביעים. בלי הרשמה.", pollNew: "סקר חדש",
+  pollNewSub: "מוסיפים כמה אפשרויות ושולחים את הקישור. גם החברים יכולים להוסיף.", pollName: "למה הסקר?", pollNameEg: "שבת בערב", pollYou: "השם שלך", pollOpts: n => `אפשרויות (${n})`, pollGo: "ליצור ולשלוח", pollNoOpts: "אפשר לחפש למטה, או לבחור מהערבים השמורים.",
+  pollAddTo: v => `להוסיף ל”${v}“`, pollAddDraft: n => `להוסיף לסקר שבהכנה (${n})`, pollIn: v => `נוסף ל”${v}“`, pollSee: "לפתוח", pollShare: "לשלוח קישור", pollShareText: (v, n) => `${v}: ${n === 1 ? "אפשרות אחת" : `${n} אפשרויות`} בינתיים. מצביעים + או −, ואפשר להוסיף עוד.`,
+  pollLeft: n => (n === 1 ? "נשארה לך הצבעה אחת" : `נשארו לך ${n} הצבעות`), pollDone: "הצבעת על הכול", pollVoted: "כבר כאן:", pollFirst: "עוד אין הצבעות. הראשונה שלך.", pollLead: "מוביל", pollLevel: "תיקו בראש", pollNewOpt: "חדש",
+  pollPlus: "בעד", pollMinus: "לא בשבילי", pollAdd: "להוסיף אפשרות", pollAddQ: "אמן, מקום, או ”רדיקל בשבת“", pollSaved: "הערבים ששמרת", pollPicks: "בסוף השבוע הקרוב", pollOwn: "משהו אחר", pollOwnT: "מה", pollOwnW: "איפה", pollOwnD: "תאריך (לא חובה)", pollOwnH: "שעה (לא חובה)", pollOwnL: "קישור (לא חובה)", pollAdded: "בסקר",
+  pollWho: "איך קוראים לך?", pollWhoSub: "כדי שכולם יידעו של מי ההצבעה.", pollWhoGo: "להצביע", pollWhoAdd: "להוסיף", pollAs: v => `ההצבעה בשם ${v}`, pollRename: "לשנות", pollFinal: "להשאיר רק את 3 המובילים", pollFinalSub: "מי שבתיקו נשאר, השאר מתקפלים. ההצבעות נשמרות, ואפשר עדיין לשנות.", pollFinalOn: "הגמר", pollReopen: "להחזיר את כולם",
+  pollCut: n => `ירדו מהסקר (${n})`, pollDrop: "להוריד", pollPick: "הולכים על זה", pollUnpick: "לבטל את הבחירה", pollChosen: "הולכים!", pollGone: "הסקר לא קיים או נמחק. סקרים נמחקים 90 יום אחרי ההצבעה האחרונה.", pollFail: "זה לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.", pollMany: "הסקר מלא.", pollLoad: "טוען את האפשרויות", pollForget: "להסיר מהרשימה שלי", pollWhat: "מה עוד יש בתל אביב?", pollStale: "לא מעודכן. מנסה שוב.",
   days: "ימים", book: "כרטיסים", swipe: "הכר אותי", mine: "שלי",
   twoWeeks: "שבועיים", twoA: "הבאים", twoB: "ימים", wholeDay: "כל היום", moreForYou: n => `עוד ${n}`, moreDates: n => (n === 1 ? "עוד מועד" : `עוד ${n} מועדים`),
   tonight: "הערב", tomorrow: "מחר",
