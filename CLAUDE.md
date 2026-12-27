@@ -130,6 +130,7 @@ the heading is for screen readers only, and anything added to `.cardcap` takes h
 
 ## Sold out (soldout.py)
 
+Radical is not asked here: its calendar cards say `outofstock`, so `scraper_venues.py` tags them (its robots.txt wants 10 s between pages).
 Runs after every refresh and asks each shop's public record (Pres.Global, Eventer, go-out, Luma, HaMeretz 2) → `events.sold_out`, which wins over the listing's tag.
 No answer keeps the last one. Pres.Global's seat maps are behind a bot check: leave them, so "a few odd seats left" still counts as on sale, as in the shop.
 
@@ -184,6 +185,9 @@ straight in it: no explanation, no sign-up; the name is asked on the first vote.
 - + or − on each option, with names. Order: points (+ minus −), then fewer −. Order is set when the poll opens and never jumps while voting.
 - Anyone adds; adding counts as their +, and adding what is there already is a + for it. Whoever added an option or opened the poll takes it out; anyone brings it back.
 - Whoever opened it can cut to the top 3 (ties stay, votes stay) and choose. Votes teach nobody's taste: a group's choice is not theirs.
+- `night` (and a rough `time`) = one evening, only where is open: set when it is made (on by itself when started from a dated event) or later by whoever opened it.
+  The server refuses options on another evening; ones already there are left out while it lasts (worked out in `view`, not stored). Undated options (restaurants, dinner at mine) always fit;
+  a restaurant closed at that hour says so. The hour only sorts: "Other times that evening" lists the rest.
 - Tables `polls`, `poll_voters`, `poll_options`, `poll_votes`. A device's secret (`prefs.me.key`) is stored hashed and never sent back. Deleted 90 days after the last change.
 - `npm run dev` and the tests run the real code on PGlite (a throwaway Postgres), never on Neon.
 

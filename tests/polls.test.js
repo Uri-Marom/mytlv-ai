@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { change, look, page } from "../api/polls.js";
-import { cleanOption, finalists, leaders, mine, optionKey, withVote } from "../src/lib/poll.js";
+import { around as near, cleanOption, dateIn, likelyNight, sharedNight, finalists, leaders, mine, optionKey, withVote } from "../src/lib/poll.js";
 import { answer, indexOf, readAsk } from "../src/lib/ask.js";
 
 const db = new PGlite();
@@ -57,6 +57,29 @@ test("a group poll: open, add, vote, final, choose", async () => {
   assert.equal((await change(sql, { do: "vote", id, ...dana, option: other.options[0].id, v: 1 })).status, 404);
   assert.equal(await look(sql, "nope"), null);
   assert.equal((await change(sql, { do: "vote", id: "AAAAAAAAAAAA", ...dana, option: a, v: 1 })).status, 404);
+});
+
+test("one evening: only where is open", async () => {
+  const late = opt("Late set", { date: "2027-01-03", start: "01:00" }), other = opt("Sunday", { date: "2027-01-03", start: "20:00" }), dinner = opt("Dinner", { date: null });
+  assert.equal((await change(sql, { do: "new", ...uri, title: "Sat", night: "2027-01-02", options: [other] })).body.error, "night");
+  let p = (await change(sql, { do: "new", ...uri, title: "Sat", night: "2027-01-02", time: "21:00", options: [late, dinner] })).body;
+  assert.deepEqual([p.night, p.time, p.options.length], ["2027-01-02", "21:00", 2]);
+  assert.equal((await change(sql, { do: "add", id: p.id, ...dana, option: other })).body.error, "night");
+  // An open poll that settles on an evening: the rest wait outside, and cannot come back while it lasts.
+  p = (await change(sql, { do: "new", ...uri, title: "Any", options: [late, dinner, other] })).body;
+  const id = p.id, sunday = p.options[2].id;
+  assert.equal((await change(sql, { do: "when", id, ...dana, night: "2027-01-02" })).status, 403);
+  await change(sql, { do: "choose", id, ...uri, option: sunday });
+  p = (await change(sql, { do: "when", id, ...uri, night: "2027-01-02", time: "x" })).body;
+  assert.deepEqual([p.options.map(o => o.cut), p.time, p.chosen], [[false, false, true], null, null]);
+  assert.equal((await change(sql, { do: "cut", id, ...uri, option: sunday, on: false })).body.error, "night");
+  p = (await change(sql, { do: "final", id, ...uri, on: false })).body;
+  assert.equal(p.options[2].cut, true);
+  p = (await change(sql, { do: "when", id, ...uri, night: null })).body;       // back by itself
+  assert.deepEqual([p.night, p.options[2].cut], [null, false]);
+  assert.deepEqual([near({ start: "01:00" }, "23:00"), near({ start: "19:00" }, "21:00"), near({}, "21:00")], [true, false, true]);
+  assert.deepEqual([likelyNight([other, late, dinner, late], "2026-12-27"), likelyNight([dinner], "2026-12-27")], ["2027-01-02", "2026-12-27"]);
+  assert.deepEqual([sharedNight([late, dinner]), sharedNight([late, other]), dateIn("2027-01-02", "01:00")], ["2027-01-02", null, "2027-01-03"]);
 });
 
 test("the page behind the link names the options and escapes them", () => {

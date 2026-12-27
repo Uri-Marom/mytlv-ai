@@ -29,7 +29,7 @@ function Ask({ name, quiet }) {
 }
 
 /** Any day, the coming week, the weekend, or a date. */
-export function WhenBar({ days, onPick }) {
+export function WhenBar({ days, onPick, single }) {
   const { now, t, lang } = useApp();
   const weekend = weekendOf(now), is = L => !!days && days.join() === L.join(), week = Array.from({ length: 7 }, (_, i) => [addDays(now, i)]);
   const bar = useRef(null), key = (days || []).join();
@@ -37,11 +37,11 @@ export function WhenBar({ days, onPick }) {
   const other = days && !is(weekend) && !week.some(is) ? days : null;
   return (
     <div className="chips whenbar" ref={bar} role="group" aria-label={t.when}>
-      <button aria-pressed={!days} onClick={() => onPick(null)}>{t.anyDay}</button>
-      {week.map((d, i) => <button key={d[0]} aria-pressed={is(d)} onClick={() => onPick(is(d) ? null : d)}>{i === 0 ? t.tonight : i === 1 ? t.tomorrow : fmt(d[0], lang, { weekday: "long" })}</button>)}
-      {weekend.length > 1 && <button aria-pressed={is(weekend)} onClick={() => onPick(is(weekend) ? null : weekend)}>{t.weekendW}</button>}
+      {!single && <button aria-pressed={!days} onClick={() => onPick(null)}>{t.anyDay}</button>}
+      {week.map((d, i) => <button key={d[0]} type="button" aria-pressed={is(d)} onClick={() => onPick(is(d) && !single ? null : d)}>{i === 0 ? t.tonight : i === 1 ? t.tomorrow : fmt(d[0], lang, { weekday: "long" })}</button>)}
+      {!single && weekend.length > 1 && <button aria-pressed={is(weekend)} onClick={() => onPick(is(weekend) ? null : weekend)}>{t.weekendW}</button>}
       <label className={other ? "on" : ""}><span>{other ? other.map(d => fmt(d, lang, { day: "numeric", month: "numeric" })).join(", ") : t.otherDay}</span>
-        <input type="date" aria-label={t.otherDay} min={now} value={other?.[0] || ""} onChange={e => { const d = e.target.value; onPick(d && diffDays(d, now) >= 0 ? [d] : null); }} /></label>
+        <input type="date" aria-label={t.otherDay} min={now} value={other?.[0] || ""} onChange={e => { const d = e.target.value; (d || !single) && onPick(d && diffDays(d, now) >= 0 ? [d] : null); }} /></label>
     </div>);
 }
 

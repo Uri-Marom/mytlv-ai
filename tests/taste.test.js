@@ -375,7 +375,7 @@ import { AHEAD, ahead } from "../src/lib/taste.js";
 import { byNight as nightly } from "../src/lib/taste.js";
 import { longGone } from "../src/lib/dates.js";
 test("two weeks ahead: taste only, a few a day, a run once, saved nights always", () => {
-  const mon = [...Array(6)].map((_, i) => ev({ date: "2031-01-06", venue: `V${i}` })), run = ["2031-01-07", "2031-01-08", "2031-01-20"].map(date => ev({ title: "Run", date }));
+  const mon = [...Array(6)].map((_, i) => ev({ date: "2031-01-06", start: "23:59", venue: `V${i}` })), run = ["2031-01-07", "2031-01-08", "2031-01-20"].map(date => ev({ title: "Run", date }));
   const off = ev({ date: "2031-01-09", style: "standup" }), kept = ev({ date: "2031-01-10", style: "standup", title: "Kept" }), late = ev({ date: "2031-01-20", title: "Too far" });
   const all = [...mon, ...run, off, kept, late], m = buildModel(prefs({ love: ["indie"] })), sc = new Map(all.map(e => [e.id, score(e, m)]));
   const get = (saved = {}, styles) => ahead(nightly(all), sc, "2031-01-06", saved, styles), a = get({ [kept.id]: 1 });

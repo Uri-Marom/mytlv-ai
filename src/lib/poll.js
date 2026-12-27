@@ -1,5 +1,6 @@
 // A group decides where to go: anyone with the link adds options and says + or − to each. Pure, shared with api/polls.js, tested.
 import { cleanLink, nameKey } from "./link.js";
+import { addDays, nightOf, sortTime } from "./dates.js";
 
 export const POLL_ID = /^[A-Za-z0-9]{12}$/;
 export const FINALISTS = 3;
@@ -20,6 +21,28 @@ export function cleanOption(o) {
     style: /^[a-z]{2,20}$/.test(o.style) ? o.style : null, link: link || null, price_min: money(o.price_min), price_max: money(o.price_max), about: line(o.about, 300),
     image: /^https:\/\/\S{4,490}$/.test(o.image) ? o.image : null };
 }
+const isTime = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x ?? ""), isDay = x => /^\d{4}-\d\d-\d\d$/.test(x ?? "") && !isNaN(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
+/** "One evening, only where is open": { night, time } (time is a rough one, and may be missing), or both null. */
+export const cleanWhen = w => (isDay(w?.night) ? { night: w.night, time: isTime(w.time) ? w.time : null } : { night: null, time: null });
+/** Does it fit a poll about one evening? What has no date (a restaurant, dinner at mine) fits any. 01:00 belongs to the evening before. */
+export const fits = (o, night) => !night || !o.date || nightOf(o) === night;
+/** The calendar date of an hour in that evening. */
+export const dateIn = (night, start) => (start && start < "06:00" ? addDays(night, 1) : night);
+const mins = hm => +hm.slice(0, 2) * 60 + +hm.slice(3);
+/** Starts around then: up to an hour and a half before, two and a half after. */
+export function around(o, time) {
+  if (!time || !o.start) return true;
+  const d = mins(sortTime(o)) - mins(sortTime({ start: time }));
+  return d >= -90 && d <= 150;
+}
+/** The evening most options are on, among those still to come. */
+export function likelyNight(options, now) {
+  const n = {}; for (const o of options) if (o.date && nightOf(o) >= now) n[nightOf(o)] = (n[nightOf(o)] || 0) + 1;
+  return Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || now;
+}
+/** The one evening all dated options share, else null. */
+export const sharedNight = options => { const n = new Set(options.filter(o => o.date).map(nightOf)); return n.size === 1 ? [...n][0] : null; };
+
 /** The same thing twice in one poll is one option; the same show on another date is another. */
 export const optionKey = o => (o.ref ? `r:${o.ref}` : `t:${nameKey(o.title)}:${o.date || ""}`).slice(0, 200);
 

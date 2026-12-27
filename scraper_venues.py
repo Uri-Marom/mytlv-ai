@@ -706,8 +706,9 @@ def _scrape_beit_radical(cfg) -> list[VenueEvent]:
             if not (pid and href and title and when):
                 continue
             cats = set(re.findall(r"product_cat-([\w-]+)", item[:2000]))
+            cls = re.search(rf'class="([^"]*e-loop-item-{pid.group(1)}\b[^"]*)"', item)
             cards[pid.group(1)] = dict(
-                url=href.group(1), cats=cats,
+                url=href.group(1), cats=cats, sold=bool(cls and re.search(r"\boutofstock\b", cls.group(1))),
                 title=html.unescape(re.sub(r"<[^>]+>", "", title.group(1))).strip(),
                 day=int(when.group(1)), month=int(when.group(2)),
                 year=int(when.group(3)) if when.group(3) else None,
@@ -768,7 +769,7 @@ def _scrape_beit_radical(cfg) -> list[VenueEvent]:
             ticket_url=c["url"], source_url=c["url"],
             price_min=pmin, price_max=pmax if pmax and pmax != pmin else None,
             description=re.sub(r"\s+", " ", desc).strip()[:600],
-            tags=["HaMartef"] if basement else [],
+            tags=(["HaMartef"] if basement else []) + (["Sold Out"] if c["sold"] else []),
         ))
     log.info(f"Radical: {len(events)} events parsed "
              f"({sum(e.venue_name != cfg['label'] for e in events)} in HaMartef)")
